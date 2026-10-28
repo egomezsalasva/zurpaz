@@ -29,6 +29,19 @@ const timeLabel = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
+const dateLabel = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+const clockLabel = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+  hourCycle: "h23",
+});
+
 export function Visibility({
   prompts,
   initialRuns,
@@ -41,7 +54,13 @@ export function Visibility({
   const [progress, setProgress] = useState("");
   const [note, setNote] = useState("");
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
+  const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
   const active = prompts.filter((prompt) => prompt.active);
+  const samples = samplesOf(runs);
+  const activeSample =
+    samples.find((sample) => sample.sampleId === chosenSampleId) ??
+    samples[samples.length - 1] ??
+    null;
   const overall = shareOf(runs);
   const failed = failedCount(runs);
   const newestFirst = [...runs].reverse();
@@ -49,6 +68,7 @@ export function Visibility({
   async function runSample() {
     if (running || active.length === 0) return;
     const sampleId = crypto.randomUUID();
+    setChosenSampleId(sampleId);
     setRunning(true);
     setNote("");
     for (let index = 0; index < active.length; index += 1) {
@@ -97,7 +117,7 @@ export function Visibility({
           <p className={styles.gaugeCaption}>
             {overall.total === 0
               ? "No answers yet."
-              : `${overall.mentioned} of ${overall.total} answers name 21 Analytics or 21 Travel Rule.`}
+              : "Answers for 21 Analytics or 21 Travel Rule"}
           </p>
           {failed > 0 ? (
             <p className={styles.summary}>
@@ -117,8 +137,7 @@ export function Visibility({
             {running ? progress : "Run"}
           </button>
           <p className={styles.summary}>
-            {active.length} active {active.length === 1 ? "prompt" : "prompts"},
-            once on ChatGPT, Perplexity, and Gemini.
+            {active.length} active {active.length === 1 ? "prompt" : "prompts"}
           </p>
           {note ? <p className={styles.error}>{note}</p> : null}
         </div>
@@ -139,11 +158,25 @@ export function Visibility({
         </span>
       </div>
 
-      {runs.length > 0 ? <RunChart runs={runs} /> : null}
+      {runs.length > 0 ? (
+        <RunChart
+          runs={runs}
+          activeSampleId={activeSample?.sampleId ?? ""}
+          onSelectSample={setChosenSampleId}
+        />
+      ) : null}
 
-      {newestFirst.length > 0 ? (
+      {activeSample ? (
         <div className={styles.answers}>
-          <h2>Answers</h2>
+          <div className={styles.answersHead}>
+            <h2>Answers</h2>
+            <p className={styles.activeRun}>
+              <span>{dateLabel.format(new Date(activeSample.startedAt))}</span>
+              <span>
+                {clockLabel.format(new Date(activeSample.startedAt))} UTC
+              </span>
+            </p>
+          </div>
           <div
             className={`${styles.tabList} ${styles.answerTabs}`}
             role="tablist"
@@ -164,7 +197,11 @@ export function Visibility({
           </div>
           <div className={styles.runList}>
             {newestFirst
-              .filter((run) => run.engine === answerEngine)
+              .filter(
+                (run) =>
+                  run.engine === answerEngine &&
+                  runInSample(run, activeSample, samples),
+              )
               .map((run) => (
                 <article key={run.id} className={styles.run}>
                   <p className={styles.runMeta}>
@@ -221,22 +258,42 @@ export function Visibility({
   );
 }
 
-function RunChart({ runs }: { runs: Run[] }) {
+function runInSample(
+  run: Run,
+  sample: SamplePoint,
+  samples: SamplePoint[],
+): boolean {
+  if (run.sampleId) return run.sampleId === sample.sampleId;
+  if (!sample.sampleId.startsWith("legacy-")) return false;
+  const index = samples.findIndex((item) => item.sampleId === sample.sampleId);
+  const next = samples[index + 1];
+  const at = Date.parse(run.createdAt);
+  const start = Date.parse(sample.startedAt);
+  const end = next ? Date.parse(next.startedAt) : Number.POSITIVE_INFINITY;
+  return at >= start && at < end;
+}
+
+function RunChart({
+  runs,
+  activeSampleId,
+  onSelectSample,
+}: {
+  runs: Run[];
+  activeSampleId: string;
+  onSelectSample: (sampleId: string) => void;
+}) {
   const samples = samplesOf(runs);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const width = 640;
-  const height = 220;
+  const height = 236;
   const padLeft = 36;
   const padRight = 16;
   const padTop = 16;
-  const padBottom = 44;
+  const padBottom = 60;
   const innerWidth = width - padLeft - padRight;
   const innerHeight = height - padTop - padBottom;
-  const xCenter = (index: number) =>
-    samples.length === 1
-      ? padLeft + innerWidth / 2
-      : padLeft + (index * innerWidth) / (samples.length - 1);
+  const xCenter = (index: number) => padLeft + ((index + 1) * innerWidth) / 8;
   const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
   const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
     xCenter(index) + sameRateShift(sample, engine);
@@ -290,7 +347,11 @@ function RunChart({ runs }: { runs: Run[] }) {
         {samples.map((sample, index) => (
           <rect
             key={`${sample.sampleId}-mark`}
-            className={styles.runMark}
+            className={
+              sample.sampleId === activeSampleId
+                ? `${styles.runMark} ${styles.runMarkActive}`
+                : styles.runMark
+            }
             x={xCenter(index) - 4}
             y={runMarkY - 4}
             width="8"
@@ -324,12 +385,21 @@ function RunChart({ runs }: { runs: Run[] }) {
           ? samples.map((sample, index) => (
               <text
                 key={`${sample.sampleId}-label`}
-                className={styles.axisLabel}
+                className={
+                  sample.sampleId === activeSampleId
+                    ? `${styles.axisLabel} ${styles.axisLabelActive}`
+                    : styles.axisLabel
+                }
                 x={xCenter(index)}
-                y={height - 6}
+                y={height - 22}
                 textAnchor="middle"
               >
-                {timeLabel.format(new Date(sample.startedAt))}
+                <tspan x={xCenter(index)}>
+                  {dateLabel.format(new Date(sample.startedAt))}
+                </tspan>
+                <tspan x={xCenter(index)} dy="12">
+                  {clockLabel.format(new Date(sample.startedAt))}
+                </tspan>
               </text>
             ))
           : null}
@@ -343,6 +413,7 @@ function RunChart({ runs }: { runs: Run[] }) {
               y={runMarkY - 8}
               width="16"
               height="16"
+              onClick={() => onSelectSample(sample.sampleId)}
               onMouseEnter={(event) => showTip(event, sample, null)}
               onMouseLeave={() => setTip(null)}
             >

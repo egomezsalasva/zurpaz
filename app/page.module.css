@@ -357,6 +357,25 @@
 
 .runMark {
   fill: var(--text-primary);
+  opacity: 0.28;
+}
+
+.runMarkActive {
+  opacity: 1;
+  stroke: var(--text-primary);
+  stroke-width: 3;
+}
+
+.axisLabelActive {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.activeRun {
+  display: flex;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .hit {
@@ -393,10 +412,16 @@
   margin-top: 24px;
 }
 
+.answersHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .answers h2 {
   font-size: 16px;
   font-weight: 600;
-  margin-bottom: 12px;
 }
 
 .answerTabs {
@@ -407,8 +432,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 520px;
-  overflow: auto;
 }
 
 .run {

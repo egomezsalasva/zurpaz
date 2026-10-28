@@ -231,7 +231,8 @@
 }
 
 .chatgptSwatch,
-.perplexitySwatch {
+.perplexitySwatch,
+.geminiSwatch {
   width: 10px;
   height: 10px;
   border-radius: 999px;
@@ -243,6 +244,10 @@
 
 .perplexitySwatch {
   background: #0f8f78;
+}
+
+.geminiSwatch {
+  background: #d4a017;
 }
 
 .chartWrap {
@@ -279,6 +284,12 @@
   stroke-width: 2;
 }
 
+.geminiLine {
+  fill: none;
+  stroke: #d4a017;
+  stroke-width: 2;
+}
+
 .chatgptDot {
   fill: #2f6fed;
 }
@@ -287,8 +298,13 @@
   fill: #0f8f78;
 }
 
+.geminiDot {
+  fill: #d4a017;
+}
+
 .chatgptRing,
-.perplexityRing {
+.perplexityRing,
+.geminiRing {
   stroke-width: 1.5;
 }
 
@@ -300,6 +316,11 @@
 .perplexityRing {
   fill: var(--surface);
   stroke: #0f8f78;
+}
+
+.geminiRing {
+  fill: var(--surface);
+  stroke: #d4a017;
 }
 
 .hit {

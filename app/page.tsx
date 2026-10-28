@@ -11,8 +11,8 @@ export default function Home() {
       <header className={styles.header}>
         <h1>21 Analytics</h1>
         <p>
-          Share of ChatGPT and Perplexity answers that name 21 Analytics or 21
-          Travel Rule.
+          Share of ChatGPT, Perplexity, and Gemini answers that name 21
+          Analytics or 21 Travel Rule.
         </p>
       </header>
       <Suspense fallback={<p className={styles.summary}>Loading…</p>}>

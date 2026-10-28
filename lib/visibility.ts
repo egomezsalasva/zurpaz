@@ -31,6 +31,7 @@ export type EngineSample = {
   mentioned: number;
   total: number;
   costUsd: number | null;
+  model: string;
 };
 
 export type SamplePoint = {
@@ -38,6 +39,7 @@ export type SamplePoint = {
   startedAt: string;
   chatgpt: EngineSample;
   perplexity: EngineSample;
+  gemini: EngineSample;
 };
 
 const SAMPLE_GAP_MS = 60_000;
@@ -63,6 +65,7 @@ export function samplesOf(runs: Run[]): SamplePoint[] {
       startedAt: startedAt(group),
       chatgpt: engineSample(group, "chatgpt"),
       perplexity: engineSample(group, "perplexity"),
+      gemini: engineSample(group, "gemini"),
     }));
 }
 
@@ -87,6 +90,9 @@ function engineSample(group: Run[], engine: Engine): EngineSample {
   const calls = group.filter((run) => run.engine === engine);
   const answered = calls.filter((run) => run.status === "ok");
   const recorded = calls.every((run) => run.costUsd !== null);
+  const models = [
+    ...new Set(calls.map((run) => run.model).filter((model) => model !== "")),
+  ];
   return {
     calls: calls.length,
     mentioned: answered.filter((run) => run.mentioned).length,
@@ -94,6 +100,7 @@ function engineSample(group: Run[], engine: Engine): EngineSample {
     costUsd: recorded
       ? roundUsd(calls.reduce((sum, run) => sum + (run.costUsd ?? 0), 0))
       : null,
+    model: models.join(", "),
   };
 }
 

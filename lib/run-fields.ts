@@ -1,6 +1,6 @@
 import type { Language } from "@/lib/prompt-fields";
 
-export const ENGINES = ["chatgpt", "perplexity"] as const;
+export const ENGINES = ["chatgpt", "perplexity", "gemini"] as const;
 
 export type Engine = (typeof ENGINES)[number];
 
@@ -29,11 +29,13 @@ export type Run = {
 };
 
 export function isEngine(value: string): value is Engine {
-  return value === "chatgpt" || value === "perplexity";
+  return (ENGINES as readonly string[]).includes(value);
 }
 
 export function engineLabel(engine: Engine): string {
-  return engine === "chatgpt" ? "ChatGPT" : "Perplexity";
+  if (engine === "chatgpt") return "ChatGPT";
+  if (engine === "perplexity") return "Perplexity";
+  return "Gemini";
 }
 
 export function isRun(value: unknown): value is Run {

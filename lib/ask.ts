@@ -5,6 +5,7 @@ import { type Citation, type Engine, engineLabel } from "@/lib/run-fields";
 
 const OPENAI_MODEL = "gpt-5.5";
 const PERPLEXITY_MODEL = "perplexity/sonar";
+const GEMINI_MODEL = "gemini-3.8-flash";
 const REQUEST_TIMEOUT_MS = 120_000;
 
 export type EngineAnswer = {
@@ -22,11 +23,17 @@ export async function askEngine(
   await connection();
   const key = apiKey(engine);
   if (engine === "chatgpt") return askOpenAI(prompt, key);
-  return askPerplexity(prompt, key);
+  if (engine === "perplexity") return askPerplexity(prompt, key);
+  return askGemini(prompt, key);
 }
 
 function apiKey(engine: Engine): string {
-  const name = engine === "chatgpt" ? "OPENAI_KEY" : "PERPLEXITYAI_KEY";
+  const name =
+    engine === "chatgpt"
+      ? "OPENAI_KEY"
+      : engine === "perplexity"
+        ? "PERPLEXITYAI_KEY"
+        : "GEMINIAPI_KEY";
   const key = process.env[name];
   if (!key) throw new Error(`${name} is not set.`);
   return key;
@@ -77,21 +84,54 @@ async function askPerplexity(
   return readAnswer(record, "perplexity", PERPLEXITY_MODEL);
 }
 
+const COUNTRY_POINT: Record<string, { latitude: number; longitude: number }> = {
+  CH: { latitude: 46.95, longitude: 7.45 },
+  DE: { latitude: 52.52, longitude: 13.4 },
+  LI: { latitude: 47.14, longitude: 9.52 },
+  FR: { latitude: 48.86, longitude: 2.35 },
+  GB: { latitude: 51.51, longitude: -0.13 },
+  SE: { latitude: 59.33, longitude: 18.07 },
+  IT: { latitude: 41.9, longitude: 12.5 },
+};
+
+async function askGemini(prompt: Prompt, key: string): Promise<EngineAnswer> {
+  const retrieval: Record<string, unknown> = {
+    language_code: prompt.language,
+  };
+  const point = COUNTRY_POINT[prompt.country];
+  if (point) retrieval.lat_lng = point;
+  const record = await postJson(
+    "gemini",
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    key,
+    {
+      contents: [{ role: "user", parts: [{ text: prompt.text }] }],
+      tools: [{ google_search: {} }],
+      tool_config: { retrieval_config: retrieval },
+    },
+    "goog",
+  );
+  return readGemini(record);
+}
+
 async function postJson(
   engine: Engine,
   url: string,
   key: string,
   body: unknown,
+  auth: "bearer" | "goog" = "bearer",
 ): Promise<Record<string, unknown>> {
   const label = engineLabel(engine);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (auth === "goog") headers["x-goog-api-key"] = key;
+  else headers.Authorization = `Bearer ${key}`;
   let response: Response;
   try {
     response = await fetch(url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -153,6 +193,67 @@ function readAnswer(
     model,
     costUsd: readCost(engine, record, items),
   };
+}
+
+function readGemini(record: Record<string, unknown>): EngineAnswer {
+  const candidate = asRecord(
+    Array.isArray(record.candidates) ? record.candidates[0] : null,
+  );
+  const content = asRecord(candidate?.content);
+  const answer = Array.isArray(content?.parts)
+    ? content.parts
+        .map((part) => {
+          const row = asRecord(part);
+          return typeof row?.text === "string" ? row.text : "";
+        })
+        .join("\n")
+        .trim()
+    : "";
+  if (!answer) throw new Error("Gemini returned no answer.");
+
+  const grounding = asRecord(candidate?.groundingMetadata);
+  const queries = Array.isArray(grounding?.webSearchQueries)
+    ? grounding.webSearchQueries.flatMap((query) =>
+        typeof query === "string" && query.trim() ? [query.trim()] : [],
+      )
+    : [];
+  const citations = groundingCitations(grounding);
+  const usage = asRecord(record.usageMetadata);
+  const model =
+    typeof record.modelVersion === "string" && record.modelVersion
+      ? record.modelVersion
+      : GEMINI_MODEL;
+
+  return {
+    answer,
+    citations,
+    searched: queries.length > 0 || citations.length > 0,
+    model,
+    costUsd: usage
+      ? estimateCostUsd("gemini", {
+          inputTokens: nonNegative(usage.promptTokenCount),
+          cachedTokens: nonNegative(usage.cachedContentTokenCount),
+          outputTokens:
+            nonNegative(usage.candidatesTokenCount) +
+            nonNegative(usage.thoughtsTokenCount),
+          searchCalls: new Set(queries).size,
+        })
+      : null,
+  };
+}
+
+function groundingCitations(
+  grounding: Record<string, unknown> | null,
+): Citation[] {
+  if (!grounding || !Array.isArray(grounding.groundingChunks)) return [];
+  const citations: Citation[] = [];
+  const seen = new Set<string>();
+  for (const chunk of grounding.groundingChunks) {
+    const web = asRecord(asRecord(chunk)?.web);
+    if (!web) continue;
+    addCitation(citations, seen, web.uri, web.title);
+  }
+  return citations;
 }
 
 function readCost(

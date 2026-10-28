@@ -56,6 +56,7 @@ export function Visibility({
       const pair = await Promise.all([
         askPrompt(prompt.id, "chatgpt", sampleId),
         askPrompt(prompt.id, "perplexity", sampleId),
+        askPrompt(prompt.id, "gemini", sampleId),
       ]);
       const saved = pair.filter((run) => run !== null);
       if (saved.length > 0) {
@@ -116,7 +117,7 @@ export function Visibility({
           </button>
           <p className={styles.summary}>
             {active.length} active {active.length === 1 ? "prompt" : "prompts"},
-            once on ChatGPT and once on Perplexity.
+            once on ChatGPT, Perplexity, and Gemini.
           </p>
           {note ? <p className={styles.error}>{note}</p> : null}
         </div>
@@ -130,6 +131,10 @@ export function Visibility({
         <span className={styles.legendItem}>
           <span className={styles.perplexitySwatch} />
           Perplexity {formatShare(shareOf(runs, "perplexity"))}
+        </span>
+        <span className={styles.legendItem}>
+          <span className={styles.geminiSwatch} />
+          Gemini {formatShare(shareOf(runs, "gemini"))}
         </span>
       </div>
 
@@ -264,6 +269,10 @@ function RunChart({ runs }: { runs: Run[] }) {
           className={styles.perplexityLine}
           d={enginePath(samples, "perplexity", xAt, yAt)}
         />
+        <ChartLine
+          className={styles.geminiLine}
+          d={enginePath(samples, "gemini", xAt, yAt)}
+        />
         {samples.flatMap((sample, index) =>
           ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
             <circle
@@ -313,7 +322,12 @@ function RunChart({ runs }: { runs: Run[] }) {
           style={{ left: tip.left, top: tip.top }}
           role="tooltip"
         >
-          <p>{engineLabel(tip.engine)}</p>
+          <p>
+            {engineLabel(tip.engine)}
+            {tip.sample[tip.engine].model
+              ? ` · ${tip.sample[tip.engine].model}`
+              : ""}
+          </p>
           <p>{rateText(tip.sample[tip.engine])}</p>
           <p>{formatCost(tip.sample[tip.engine].costUsd)}</p>
           <p>
@@ -355,10 +369,14 @@ function dotHeight(point: EngineSample): number {
 }
 
 function dotClass(engine: Engine, point: EngineSample): string {
-  if (point.total === 0) {
-    return engine === "chatgpt" ? styles.chatgptRing : styles.perplexityRing;
+  const hollow = point.total === 0;
+  if (engine === "chatgpt") {
+    return hollow ? styles.chatgptRing : styles.chatgptDot;
   }
-  return engine === "chatgpt" ? styles.chatgptDot : styles.perplexityDot;
+  if (engine === "perplexity") {
+    return hollow ? styles.perplexityRing : styles.perplexityDot;
+  }
+  return hollow ? styles.geminiRing : styles.geminiDot;
 }
 
 function rateText(point: EngineSample): string {
@@ -369,7 +387,10 @@ function rateText(point: EngineSample): string {
 function tipText(sample: SamplePoint, engine: Engine): string {
   const point = sample[engine];
   const calls = `${point.calls} ${point.calls === 1 ? "call" : "calls"}`;
-  return `${engineLabel(engine)} · ${rateText(point)} · ${formatCost(point.costUsd)} · ${calls}`;
+  const name = point.model
+    ? `${engineLabel(engine)} · ${point.model}`
+    : engineLabel(engine);
+  return `${name} · ${rateText(point)} · ${formatCost(point.costUsd)} · ${calls}`;
 }
 
 function tipAlignClass(align: Tip["align"]): string {

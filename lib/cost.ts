@@ -14,6 +14,7 @@ export function estimateCostUsd(engine: Engine, usage: CallUsage): number {
   const cached = Math.min(usage.cachedTokens, usage.inputTokens);
   const fresh = usage.inputTokens - cached;
   if (engine === "chatgpt") return openAICost(usage, fresh, cached);
+  if (engine === "gemini") return geminiCost(usage, fresh, cached);
   return roundUsd(
     fresh * (0.25 / MILLION) +
       cached * (0.0625 / MILLION) +
@@ -30,6 +31,15 @@ export function formatCost(costUsd: number | null): string {
   if (costUsd === null) return "Cost not recorded";
   if (costUsd === 0 || costUsd >= 0.01) return `$${costUsd.toFixed(2)}`;
   return `$${costUsd.toFixed(4)}`;
+}
+
+function geminiCost(usage: CallUsage, fresh: number, cached: number): number {
+  return roundUsd(
+    fresh * (0.75 / MILLION) +
+      cached * (0.075 / MILLION) +
+      usage.outputTokens * (3.75 / MILLION) +
+      usage.searchCalls * 0.014,
+  );
 }
 
 function openAICost(usage: CallUsage, fresh: number, cached: number): number {

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "21 Analytics",
   description:
-    "Share of ChatGPT and Perplexity answers that name 21 Analytics.",
+    "Share of ChatGPT, Perplexity, and Gemini answers that name 21 Analytics.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

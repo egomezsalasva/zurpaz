@@ -19,7 +19,8 @@ export function shareOf(runs: Run[], engine?: Engine): EngineShare {
 
 export function formatShare(share: EngineShare): string {
   if (share.total === 0) return "—";
-  return `${((share.mentioned / share.total) * 100).toFixed(1)}%`;
+  const percent = ((share.mentioned / share.total) * 100).toFixed(1);
+  return `${percent.endsWith(".0") ? percent.slice(0, -2) : percent}%`;
 }
 
 export function failedCount(runs: Run[]): number {

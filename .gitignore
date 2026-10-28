@@ -47,3 +47,7 @@ next-env.d.ts
 # stored answers
 /data/runs.json
 /data/.runs-*.tmp
+
+# brand names and domains
+/data/brand.json
+/data/.brand-*.tmp

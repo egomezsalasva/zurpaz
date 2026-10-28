@@ -1,11 +1,9 @@
 import { connection } from "next/server";
 import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
+import { CHATGPT_MODEL, GEMINI_MODEL, PERPLEXITY_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
 import { type Citation, type Engine, engineLabel } from "@/lib/run-fields";
 
-const OPENAI_MODEL = "gpt-5.6-luna";
-const PERPLEXITY_MODEL = "perplexity/sonar";
-const GEMINI_MODEL = "gemini-3.8-flash";
 const REQUEST_TIMEOUT_MS = 120_000;
 
 export type EngineAnswer = {
@@ -45,7 +43,7 @@ async function askOpenAI(prompt: Prompt, key: string): Promise<EngineAnswer> {
     "https://api.openai.com/v1/responses",
     key,
     {
-      model: OPENAI_MODEL,
+      model: CHATGPT_MODEL,
       input: prompt.text,
       store: false,
       reasoning: { effort: "none" },
@@ -60,7 +58,7 @@ async function askOpenAI(prompt: Prompt, key: string): Promise<EngineAnswer> {
       ],
     },
   );
-  return readAnswer(record, "chatgpt", OPENAI_MODEL);
+  return readAnswer(record, "chatgpt", CHATGPT_MODEL);
 }
 
 async function askPerplexity(
@@ -87,6 +85,7 @@ async function askPerplexity(
 }
 
 const COUNTRY_POINT: Record<string, { latitude: number; longitude: number }> = {
+  US: { latitude: 38.91, longitude: -77.04 },
   CH: { latitude: 46.95, longitude: 7.45 },
   DE: { latitude: 52.52, longitude: 13.4 },
   LI: { latitude: 47.14, longitude: 9.52 },

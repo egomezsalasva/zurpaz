@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { askEngine } from "@/lib/ask";
+import { readBrand } from "@/lib/brand";
 import { answerMentionsBrand } from "@/lib/mentions";
 import { readPrompts } from "@/lib/prompts";
 import { type Engine, isEngine, type Run } from "@/lib/run-fields";
@@ -54,12 +55,13 @@ export async function POST(request: Request) {
 
   try {
     const answer = await askEngine(job.engine, prompt);
+    const brand = await readBrand();
     const run: Run = {
       ...base,
       status: "ok",
       answer: answer.answer,
       citations: answer.citations,
-      mentioned: answerMentionsBrand(answer.answer),
+      mentioned: answerMentionsBrand(answer.answer, brand.names),
       searched: answer.searched,
       model: answer.model,
       error: "",

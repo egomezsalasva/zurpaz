@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  addBrandDomain,
+  addBrandName,
+  removeBrandDomain,
+  removeBrandName,
+} from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
 
 export type ActionState = { error: string } | null;
@@ -37,6 +43,44 @@ export async function updatePromptAction(
   }
   revalidatePath("/");
   return null;
+}
+
+export async function addBrandNameAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await addBrandName(String(formData.get("value") ?? ""));
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function removeBrandNameAction(formData: FormData): Promise<void> {
+  await removeBrandName(String(formData.get("value") ?? ""));
+  revalidatePath("/");
+}
+
+export async function addBrandDomainAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await addBrandDomain(String(formData.get("value") ?? ""));
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function removeBrandDomainAction(
+  formData: FormData,
+): Promise<void> {
+  await removeBrandDomain(String(formData.get("value") ?? ""));
+  revalidatePath("/");
 }
 
 export async function setPromptActiveAction(formData: FormData): Promise<void> {

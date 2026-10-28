@@ -38,6 +38,10 @@
   cursor: pointer;
 }
 
+.tabFar {
+  margin-left: auto;
+}
+
 .tab[aria-selected="true"] {
   color: var(--text-primary);
   border-bottom-color: var(--text-primary);
@@ -87,15 +91,13 @@
   margin-bottom: 12px;
 }
 
-.addForm,
-.editForm {
+.addForm {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.addForm label,
-.editForm label {
+.addForm label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -105,10 +107,7 @@
 
 .addForm textarea,
 .addForm input,
-.addForm select,
-.editForm textarea,
-.editForm input,
-.editForm select {
+.addForm select {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -118,20 +117,35 @@
   padding: 8px 10px;
 }
 
-.addForm textarea,
-.editForm textarea {
+.addForm select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 36px;
+  background-color: var(--background);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235c5852' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .addForm select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23aaa59c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+.addForm textarea {
   resize: vertical;
 }
 
 .fields {
   display: grid;
-  grid-template-columns: 120px 120px auto;
+  grid-template-columns: minmax(260px, 1fr) 120px auto;
   gap: 12px;
   align-items: end;
 }
 
-.addForm button,
-.rowActions button {
+.addForm button {
   height: 38px;
   padding: 0 14px;
   border-radius: 8px;
@@ -143,14 +157,7 @@
   cursor: pointer;
 }
 
-.rowActions button[type="button"],
-.rowActions form button {
-  background: transparent;
-  color: var(--text-primary);
-}
-
-.addForm button:disabled,
-.rowActions button:disabled {
+.addForm button:disabled {
   cursor: wait;
   opacity: 0.6;
 }
@@ -162,9 +169,54 @@
   gap: 12px;
 }
 
+.promptHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.promptHead > div {
+  min-width: 0;
+}
+
 .promptText {
   font-size: 16px;
   line-height: 1.45;
+}
+
+.toggle {
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin-top: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.toggleOn {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+.toggleKnob {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--text-primary);
+}
+
+.toggleOn .toggleKnob {
+  background: var(--background);
+  transform: translateX(16px);
+}
+
+.toggle:disabled {
+  cursor: wait;
 }
 
 .meta {
@@ -180,12 +232,6 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.rowActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
 }
 
 .rowInactive {
@@ -219,6 +265,9 @@
 }
 
 .gaugeCaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
   max-width: 420px;
   line-height: 1.4;
@@ -461,10 +510,251 @@
   font-size: 14px;
 }
 
+.mentionGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mentionBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mentionOn,
+.mentionOff {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.nameToggle {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.nameToggle:hover {
+  border-color: var(--text-secondary);
+}
+
+.nameToggle:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.nameToggle:focus-visible {
+  outline: 2px solid #0f8f78;
+  outline-offset: 2px;
+}
+
+.mentionOn {
+  background: #0f8f78;
+  border-color: #0f8f78;
+  color: #f4fffb;
+}
+
+.nameToggle.mentionOn {
+  border-color: #0c7a66;
+  box-shadow: 0 1px 0 #0a6554;
+}
+
+.nameToggle.mentionOn:hover {
+  background: #12a088;
+  border-color: #0f8f78;
+}
+
+.mentionOff {
+  color: var(--text-secondary);
+}
+
+.tagSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tagSection h2,
+.stack > div h2,
+.tagSection h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tagList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tagRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px 12px;
+}
+
+.tagForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tagForm input {
+  width: min(320px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-primary);
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.tagForm button,
+.tagRemove {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tagForm button {
+  background: var(--text-primary);
+  color: var(--background);
+}
+
+.tagForm button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.tagRemove {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.modelName {
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+
 .answer {
   margin-top: 8px;
   line-height: 1.5;
-  white-space: pre-wrap;
+}
+
+.answer h1,
+.answer h2,
+.answer h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.answer h1 {
+  font-size: 20px;
+}
+
+.answer h2 {
+  font-size: 17px;
+}
+
+.answer h3 {
+  font-size: 15px;
+}
+
+.answer p,
+.answer ul,
+.answer ol,
+.answer table,
+.answer pre,
+.answer blockquote,
+.answer h1,
+.answer h2,
+.answer h3 {
+  margin-top: 10px;
+}
+
+.answer ul,
+.answer ol {
+  padding-left: 1.2em;
+}
+
+.answer li + li {
+  margin-top: 4px;
+}
+
+.answer a {
+  text-decoration: underline;
+}
+
+.answer strong {
+  font-weight: 600;
+}
+
+.answer code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.92em;
+  background: var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.answer pre {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.answer pre code {
+  background: none;
+  padding: 0;
+}
+
+.answer table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.answer th,
+.answer td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.answer th {
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.answer blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  color: var(--text-secondary);
 }
 
 .citations {

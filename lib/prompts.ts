@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { connection } from "next/server";
-import { isLanguage, type Language, type Prompt } from "@/lib/prompt-fields";
+import {
+  isCountry,
+  isLanguage,
+  type Language,
+  type Prompt,
+} from "@/lib/prompt-fields";
 
 const dataDir = path.join(process.cwd(), "data");
 const promptsPath = path.join(dataDir, "prompts.json");
@@ -179,10 +184,14 @@ function requireText(value: unknown): string {
 }
 
 function requireCountry(value: unknown): string {
-  if (typeof value !== "string" || !/^[A-Za-z]{2}$/.test(value)) {
-    throw new Error("Country must be a two-letter code.");
+  if (typeof value !== "string") {
+    throw new Error("Country must be one of the listed countries.");
   }
-  return value.toUpperCase();
+  const country = value.trim().toUpperCase();
+  if (!isCountry(country)) {
+    throw new Error("Country must be one of the listed countries.");
+  }
+  return country;
 }
 
 function requireLanguage(value: unknown): Language {

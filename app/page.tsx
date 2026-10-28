@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import { BrandSettings } from "@/app/brand-settings";
 import { PromptList } from "@/app/prompt-list";
 import { Tabs } from "@/app/tabs";
 import { Visibility } from "@/app/visibility";
+import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
 import styles from "./page.module.css";
@@ -27,10 +29,14 @@ async function Dashboard() {
   try {
     const prompts = await readPrompts();
     const runs = await readRuns();
+    const brand = await readBrand();
     return (
       <Tabs
-        dashboard={<Visibility prompts={prompts} initialRuns={runs} />}
+        dashboard={
+          <Visibility prompts={prompts} initialRuns={runs} brand={brand} />
+        }
         prompts={<PromptList prompts={prompts} />}
+        settings={<BrandSettings brand={brand} />}
       />
     );
   } catch (error) {

@@ -1,7 +1,10 @@
 "use client";
 
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { AnswerMarkdown } from "@/app/answer-markdown";
+import type { BrandSettings } from "@/lib/brand-fields";
 import { formatCost, roundUsd } from "@/lib/cost";
+import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompt-fields";
 import {
   ENGINES,
@@ -45,9 +48,11 @@ const clockLabel = new Intl.DateTimeFormat("en-GB", {
 export function Visibility({
   prompts,
   initialRuns,
+  brand,
 }: {
   prompts: Prompt[];
   initialRuns: Run[];
+  brand: BrandSettings;
 }) {
   const [runs, setRuns] = useState(initialRuns);
   const [running, setRunning] = useState(false);
@@ -55,15 +60,23 @@ export function Visibility({
   const [note, setNote] = useState("");
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
   const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
+  const [offNames, setOffNames] = useState<string[]>([]);
   const active = prompts.filter((prompt) => prompt.active);
-  const samples = samplesOf(runs);
+  const selectedNames = brand.names.filter((name) => !offNames.includes(name));
+  const scopedRuns = runs.map((run) => ({
+    ...run,
+    mentioned:
+      run.status === "ok" &&
+      selectedNames.some((name) => answerMentionsAlias(run.answer, name)),
+  }));
+  const samples = samplesOf(scopedRuns);
   const activeSample =
     samples.find((sample) => sample.sampleId === chosenSampleId) ??
     samples[samples.length - 1] ??
     null;
-  const overall = shareOf(runs);
+  const overall = shareOf(scopedRuns);
   const failed = failedCount(runs);
-  const newestFirst = [...runs].reverse();
+  const newestFirst = [...scopedRuns].reverse();
 
   async function runSample() {
     if (running || active.length === 0) return;
@@ -114,11 +127,33 @@ export function Visibility({
       <div className={styles.metrics}>
         <div>
           <p className={styles.gaugeValue}>{formatShare(overall)}</p>
-          <p className={styles.gaugeCaption}>
+          <div className={styles.gaugeCaption}>
             {overall.total === 0
               ? "No answers yet."
-              : "Answers for 21 Analytics or 21 Travel Rule"}
-          </p>
+              : brand.names.length === 0
+                ? "No names to search."
+                : brand.names.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className={
+                        selectedNames.includes(name)
+                          ? `${styles.nameToggle} ${styles.mentionOn}`
+                          : `${styles.nameToggle} ${styles.mentionOff}`
+                      }
+                      aria-pressed={selectedNames.includes(name)}
+                      onClick={() =>
+                        setOffNames((current) =>
+                          current.includes(name)
+                            ? current.filter((item) => item !== name)
+                            : [...current, name],
+                        )
+                      }
+                    >
+                      {name}
+                    </button>
+                  ))}
+          </div>
           {failed > 0 ? (
             <p className={styles.summary}>
               {failed} {failed === 1 ? "call" : "calls"} failed. This rate uses
@@ -146,21 +181,21 @@ export function Visibility({
       <div className={styles.legend}>
         <span className={styles.legendItem}>
           <span className={styles.chatgptSwatch} />
-          ChatGPT {formatShare(shareOf(runs, "chatgpt"))}
+          ChatGPT {formatShare(shareOf(scopedRuns, "chatgpt"))}
         </span>
         <span className={styles.legendItem}>
           <span className={styles.perplexitySwatch} />
-          Perplexity {formatShare(shareOf(runs, "perplexity"))}
+          Perplexity {formatShare(shareOf(scopedRuns, "perplexity"))}
         </span>
         <span className={styles.legendItem}>
           <span className={styles.geminiSwatch} />
-          Gemini {formatShare(shareOf(runs, "gemini"))}
+          Gemini {formatShare(shareOf(scopedRuns, "gemini"))}
         </span>
       </div>
 
       {runs.length > 0 ? (
         <RunChart
-          runs={runs}
+          runs={scopedRuns}
           activeSampleId={activeSample?.sampleId ?? ""}
           onSelectSample={setChosenSampleId}
         />
@@ -196,9 +231,20 @@ export function Visibility({
             ))}
           </div>
           <div className={styles.runList}>
+            {newestFirst.filter(
+              (run) =>
+                run.mentioned &&
+                run.engine === answerEngine &&
+                runInSample(run, activeSample, samples),
+            ).length === 0 ? (
+              <p className={styles.summary}>
+                No answers for the selected names.
+              </p>
+            ) : null}
             {newestFirst
               .filter(
                 (run) =>
+                  run.mentioned &&
                   run.engine === answerEngine &&
                   runInSample(run, activeSample, samples),
               )
@@ -231,7 +277,7 @@ export function Visibility({
                           ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
                           : ""}
                       </summary>
-                      <p className={styles.answer}>{run.answer}</p>
+                      <AnswerMarkdown text={run.answer} />
                       {run.citations.length > 0 ? (
                         <ul className={styles.citations}>
                           {run.citations.map((citation) => (
@@ -249,12 +295,48 @@ export function Visibility({
                       ) : null}
                     </details>
                   )}
+                  {run.status === "ok" ? (
+                    <div className={styles.mentionGroups}>
+                      <div className={styles.mentionBadges}>
+                        {brand.names.map((name) => (
+                          <MentionBadge
+                            key={name}
+                            name={name}
+                            present={answerMentionsAlias(run.answer, name)}
+                          />
+                        ))}
+                      </div>
+                      {brand.domains.length > 0 ? (
+                        <div className={styles.mentionBadges}>
+                          {brand.domains.map((domain) => (
+                            <MentionBadge
+                              key={domain}
+                              name={domain}
+                              present={sourceMatchesDomain(
+                                run.answer,
+                                run.citations.map((citation) => citation.url),
+                                domain,
+                              )}
+                            />
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </article>
               ))}
           </div>
         </div>
       ) : null}
     </section>
+  );
+}
+
+function MentionBadge({ name, present }: { name: string; present: boolean }) {
+  return (
+    <span className={present ? styles.mentionOn : styles.mentionOff}>
+      {name}
+    </span>
   );
 }
 
@@ -285,8 +367,20 @@ function RunChart({
   const samples = samplesOf(runs);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
+  const [chartWidth, setChartWidth] = useState(0);
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const update = () => setChartWidth(wrap.getBoundingClientRect().width);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, []);
   const width = 640;
   const height = 236;
+  const scale = chartWidth > 0 ? chartWidth / width : 1;
+  const sameRateStep = DOT_RADIUS * 2 - SAME_RATE_OVERLAP_PX / scale;
   const padLeft = 36;
   const padRight = 16;
   const padTop = 16;
@@ -296,7 +390,7 @@ function RunChart({
   const xCenter = (index: number) => padLeft + ((index + 1) * innerWidth) / 8;
   const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
   const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
-    xCenter(index) + sameRateShift(sample, engine);
+    xCenter(index) + sameRateShift(sample, engine, sameRateStep);
   const runMarkY = yAt(0) + 16;
 
   function showTip(
@@ -377,7 +471,7 @@ function RunChart({
               className={dotClass(engine, sample[engine])}
               cx={xAt(sample, index, engine)}
               cy={yAt(dotHeight(sample[engine]))}
-              r="4.5"
+              r={DOT_RADIUS}
             />
           )),
         )}
@@ -430,7 +524,9 @@ function RunChart({
                 aria-label={tipText(sample, engine)}
                 cx={xAt(sample, index, engine)}
                 cy={yAt(dotHeight(sample[engine]))}
-                r="12"
+                r={
+                  enginesAtSameRate(sample, engine).length < 2 ? 12 : DOT_RADIUS
+                }
                 onMouseEnter={(event) => showTip(event, sample, engine)}
                 onMouseLeave={() => setTip(null)}
               >
@@ -496,13 +592,24 @@ function enginePath(
   return path;
 }
 
-function sameRateShift(sample: SamplePoint, engine: Engine): number {
-  const present = ENGINES.filter((item) => sample[item].calls > 0);
-  const height = dotHeight(sample[engine]);
-  const same = present.filter((item) => dotHeight(sample[item]) === height);
+const DOT_RADIUS = 4.5;
+const SAME_RATE_OVERLAP_PX = 2;
+
+function sameRateShift(
+  sample: SamplePoint,
+  engine: Engine,
+  step: number,
+): number {
+  const same = enginesAtSameRate(sample, engine);
   if (same.length < 2) return 0;
   const slot = same.indexOf(engine);
-  return (slot - (same.length - 1) / 2) * 16;
+  return (slot - (same.length - 1) / 2) * step;
+}
+
+function enginesAtSameRate(sample: SamplePoint, engine: Engine): Engine[] {
+  const present = ENGINES.filter((item) => sample[item].calls > 0);
+  const height = dotHeight(sample[engine]);
+  return present.filter((item) => dotHeight(sample[item]) === height);
 }
 
 function dotHeight(point: EngineSample): number {

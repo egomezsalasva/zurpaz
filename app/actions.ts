@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import {
   addBrandDomain,
   addBrandName,
+  addCompetitor,
   removeBrandDomain,
   removeBrandName,
+  removeCompetitor,
 } from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
 
@@ -80,6 +82,26 @@ export async function removeBrandDomainAction(
   formData: FormData,
 ): Promise<void> {
   await removeBrandDomain(String(formData.get("value") ?? ""));
+  revalidatePath("/");
+}
+
+export async function addCompetitorAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await addCompetitor(String(formData.get("value") ?? ""));
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function removeCompetitorAction(
+  formData: FormData,
+): Promise<void> {
+  await removeCompetitor(String(formData.get("value") ?? ""));
   revalidatePath("/");
 }
 

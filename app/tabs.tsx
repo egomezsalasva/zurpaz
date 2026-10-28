@@ -19,10 +19,12 @@ type DashboardTabId = (typeof DASHBOARD_TABS)[number]["id"];
 
 export function Tabs({
   dashboard,
+  competitors,
   prompts,
   settings,
 }: {
   dashboard: React.ReactNode;
+  competitors: React.ReactNode;
   prompts: React.ReactNode;
   settings: React.ReactNode;
 }) {
@@ -84,7 +86,7 @@ export function Tabs({
           className={styles.subTabPanel}
           hidden={dashboardTab !== "competitors"}
         >
-          <p className={styles.summary}>No competitors yet.</p>
+          {competitors}
         </div>
       </div>
       {TABS.filter((item) => item.id !== "dashboard").map((item) => (

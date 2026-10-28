@@ -52,6 +52,22 @@ export async function removeBrandDomain(value: string): Promise<void> {
   });
 }
 
+export async function addCompetitor(value: string): Promise<void> {
+  await updateBrand((brand) => {
+    const name = requireName(value);
+    if (brand.competitors.some((item) => sameText(item, name))) {
+      throw new Error("That name is already in the list.");
+    }
+    brand.competitors.push(name);
+  });
+}
+
+export async function removeCompetitor(value: string): Promise<void> {
+  await updateBrand((brand) => {
+    brand.competitors = brand.competitors.filter((item) => item !== value);
+  });
+}
+
 async function updateBrand(
   change: (brand: BrandSettings) => void,
 ): Promise<void> {
@@ -82,6 +98,7 @@ async function readStoredBrand(): Promise<BrandSettings> {
     return {
       names: [...DEFAULT_BRAND.names],
       domains: [...DEFAULT_BRAND.domains],
+      competitors: [...DEFAULT_BRAND.competitors],
     };
   }
 }
@@ -112,6 +129,9 @@ function parseBrand(raw: string): BrandSettings {
   return {
     names: parsed.names.map((item) => requireName(item)),
     domains: parsed.domains.map((item) => requireDomain(item)),
+    competitors: Array.isArray(parsed.competitors)
+      ? parsed.competitors.map((item) => requireName(item))
+      : [...DEFAULT_BRAND.competitors],
   };
 }
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BrandSettings } from "@/app/brand-settings";
+import { Competitors } from "@/app/competitors";
 import { PromptList } from "@/app/prompt-list";
 import { Tabs } from "@/app/tabs";
 import { Visibility } from "@/app/visibility";
@@ -35,6 +36,7 @@ async function Dashboard() {
         dashboard={
           <Visibility prompts={prompts} initialRuns={runs} brand={brand} />
         }
+        competitors={<Competitors runs={runs} names={brand.competitors} />}
         prompts={<PromptList prompts={prompts} />}
         settings={<BrandSettings brand={brand} />}
       />

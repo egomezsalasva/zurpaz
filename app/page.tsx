@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { PromptList } from "@/app/prompt-list";
+import { Tabs } from "@/app/tabs";
 import { Visibility } from "@/app/visibility";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
@@ -27,13 +28,10 @@ async function Dashboard() {
     const prompts = await readPrompts();
     const runs = await readRuns();
     return (
-      <div className={styles.sections}>
-        <Visibility prompts={prompts} initialRuns={runs} />
-        <section>
-          <h2 className={styles.sectionTitle}>Prompts</h2>
-          <PromptList prompts={prompts} />
-        </section>
-      </div>
+      <Tabs
+        dashboard={<Visibility prompts={prompts} initialRuns={runs} />}
+        prompts={<PromptList prompts={prompts} />}
+      />
     );
   } catch (error) {
     const message =

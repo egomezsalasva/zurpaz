@@ -216,8 +216,9 @@ function RunChart({ runs }: { runs: Run[] }) {
     samples.length === 1
       ? padLeft + innerWidth / 2
       : padLeft + (index * innerWidth) / (samples.length - 1);
-  const xAt = (index: number) => xCenter(index);
   const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
+  const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
+    xCenter(index) + sameRateShift(sample, engine);
 
   function showTip(
     event: MouseEvent<SVGCircleElement>,
@@ -278,7 +279,7 @@ function RunChart({ runs }: { runs: Run[] }) {
             <circle
               key={`${sample.sampleId}-${engine}`}
               className={dotClass(engine, sample[engine])}
-              cx={xAt(index)}
+              cx={xAt(sample, index, engine)}
               cy={yAt(dotHeight(sample[engine]))}
               r="4.5"
             />
@@ -304,7 +305,7 @@ function RunChart({ runs }: { runs: Run[] }) {
               <circle
                 className={styles.hit}
                 aria-label={tipText(sample, engine)}
-                cx={xAt(index)}
+                cx={xAt(sample, index, engine)}
                 cy={yAt(dotHeight(sample[engine]))}
                 r="12"
                 onMouseEnter={(event) => showTip(event, sample, engine)}
@@ -349,7 +350,7 @@ function ChartLine({ className, d }: { className: string; d: string }) {
 function enginePath(
   samples: SamplePoint[],
   engine: Engine,
-  xAt: (index: number) => number,
+  xAt: (sample: SamplePoint, index: number, engine: Engine) => number,
   yAt: (value: number) => number,
 ): string {
   let path = "";
@@ -357,10 +358,19 @@ function enginePath(
   samples.forEach((sample, index) => {
     const point = sample[engine];
     if (point.total === 0) return;
-    path += `${drawing ? "L" : "M"}${xAt(index).toFixed(1)} ${yAt(dotHeight(point)).toFixed(1)}`;
+    path += `${drawing ? "L" : "M"}${xAt(sample, index, engine).toFixed(1)} ${yAt(dotHeight(point)).toFixed(1)}`;
     drawing = true;
   });
   return path;
+}
+
+function sameRateShift(sample: SamplePoint, engine: Engine): number {
+  const present = ENGINES.filter((item) => sample[item].calls > 0);
+  const height = dotHeight(sample[engine]);
+  const same = present.filter((item) => dotHeight(sample[item]) === height);
+  if (same.length < 2) return 0;
+  const slot = same.indexOf(engine);
+  return (slot - (same.length - 1) / 2) * 16;
 }
 
 function dotHeight(point: EngineSample): number {

@@ -355,6 +355,10 @@
   stroke: #d4a017;
 }
 
+.runMark {
+  fill: var(--text-primary);
+}
+
 .hit {
   fill: transparent;
   cursor: pointer;

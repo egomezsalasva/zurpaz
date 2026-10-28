@@ -1,7 +1,7 @@
 "use client";
 
 import { type MouseEvent, useRef, useState } from "react";
-import { formatCost } from "@/lib/cost";
+import { formatCost, roundUsd } from "@/lib/cost";
 import type { Prompt } from "@/lib/prompt-fields";
 import {
   ENGINES,
@@ -205,11 +205,11 @@ function RunChart({ runs }: { runs: Run[] }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const width = 640;
-  const height = 200;
+  const height = 220;
   const padLeft = 36;
   const padRight = 16;
   const padTop = 16;
-  const padBottom = 28;
+  const padBottom = 44;
   const innerWidth = width - padLeft - padRight;
   const innerHeight = height - padTop - padBottom;
   const xCenter = (index: number) =>
@@ -219,11 +219,12 @@ function RunChart({ runs }: { runs: Run[] }) {
   const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
   const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
     xCenter(index) + sameRateShift(sample, engine);
+  const runMarkY = yAt(0) + 16;
 
   function showTip(
-    event: MouseEvent<SVGCircleElement>,
+    event: MouseEvent<SVGElement>,
     sample: SamplePoint,
-    engine: Engine,
+    engine: Engine | null,
   ) {
     const wrap = wrapRef.current?.getBoundingClientRect();
     const dot = event.currentTarget.getBoundingClientRect();
@@ -246,7 +247,7 @@ function RunChart({ runs }: { runs: Run[] }) {
         className={styles.chart}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label="Each run. Hover a dot for that engine's cost."
+        aria-label="Each run. Hover a dot for that engine, or the square for the whole run."
       >
         {[0, 50, 100].map((tick) => (
           <g key={tick}>
@@ -261,6 +262,19 @@ function RunChart({ runs }: { runs: Run[] }) {
               {tick}
             </text>
           </g>
+        ))}
+        <text className={styles.axisLabel} x={0} y={runMarkY + 4}>
+          runs
+        </text>
+        {samples.map((sample, index) => (
+          <rect
+            key={`${sample.sampleId}-mark`}
+            className={styles.runMark}
+            x={xCenter(index) - 4}
+            y={runMarkY - 4}
+            width="8"
+            height="8"
+          />
         ))}
         <ChartLine
           className={styles.chatgptLine}
@@ -298,6 +312,23 @@ function RunChart({ runs }: { runs: Run[] }) {
               </text>
             ))
           : null}
+        {samples.map((sample, index) => (
+          <g key={`${sample.sampleId}-mark-hit`}>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG run marks are the hover targets */}
+            <rect
+              className={styles.hit}
+              aria-label={runTipText(sample)}
+              x={xCenter(index) - 8}
+              y={runMarkY - 8}
+              width="16"
+              height="16"
+              onMouseEnter={(event) => showTip(event, sample, null)}
+              onMouseLeave={() => setTip(null)}
+            >
+              <title>{runTipText(sample)}</title>
+            </rect>
+          </g>
+        ))}
         {samples.flatMap((sample, index) =>
           ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
             <g key={`${sample.sampleId}-${engine}-hit`}>
@@ -323,19 +354,28 @@ function RunChart({ runs }: { runs: Run[] }) {
           style={{ left: tip.left, top: tip.top }}
           role="tooltip"
         >
-          <p>
-            {engineLabel(tip.engine)}
-            {tip.sample[tip.engine].model
-              ? ` · ${tip.sample[tip.engine].model}`
-              : ""}
-          </p>
-          <p>{rateText(tip.sample[tip.engine])}</p>
-          <p>{formatCost(tip.sample[tip.engine].costUsd)}</p>
-          <p>
-            {tip.sample[tip.engine].calls}{" "}
-            {tip.sample[tip.engine].calls === 1 ? "call" : "calls"} ·{" "}
-            {timeLabel.format(new Date(tip.sample.startedAt))} UTC
-          </p>
+          {tip.engine === null ? (
+            <>
+              <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
+              <p>{formatCost(sampleCost(tip.sample))}</p>
+            </>
+          ) : (
+            <>
+              <p>
+                {engineLabel(tip.engine)}
+                {tip.sample[tip.engine].model
+                  ? ` · ${tip.sample[tip.engine].model}`
+                  : ""}
+              </p>
+              <p>{rateText(tip.sample[tip.engine])}</p>
+              <p>{formatCost(tip.sample[tip.engine].costUsd)}</p>
+              <p>
+                {tip.sample[tip.engine].calls}{" "}
+                {tip.sample[tip.engine].calls === 1 ? "call" : "calls"} ·{" "}
+                {timeLabel.format(new Date(tip.sample.startedAt))} UTC
+              </p>
+            </>
+          )}
         </div>
       ) : null}
     </div>
@@ -389,6 +429,21 @@ function dotClass(engine: Engine, point: EngineSample): string {
   return hollow ? styles.geminiRing : styles.geminiDot;
 }
 
+function sampleCost(sample: SamplePoint): number | null {
+  const points = ENGINES.map((engine) => sample[engine]).filter(
+    (point) => point.calls > 0,
+  );
+  if (points.length === 0 || points.some((point) => point.costUsd === null)) {
+    return null;
+  }
+  return roundUsd(points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0));
+}
+
+function runTipText(sample: SamplePoint): string {
+  const when = `${timeLabel.format(new Date(sample.startedAt))} UTC`;
+  return `${when} · ${formatCost(sampleCost(sample))}`;
+}
+
 function rateText(point: EngineSample): string {
   if (point.total === 0) return "No answers came back";
   return `${formatShare(point)} · ${point.mentioned} of ${point.total}`;
@@ -411,7 +466,7 @@ function tipAlignClass(align: Tip["align"]): string {
 
 type Tip = {
   sample: SamplePoint;
-  engine: Engine;
+  engine: Engine | null;
   left: number;
   top: number;
   align: "start" | "center" | "end";

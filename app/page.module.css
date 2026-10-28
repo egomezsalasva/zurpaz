@@ -399,6 +399,10 @@
   margin-bottom: 12px;
 }
 
+.answerTabs {
+  margin-bottom: 12px;
+}
+
 .runList {
   display: flex;
   flex-direction: column;

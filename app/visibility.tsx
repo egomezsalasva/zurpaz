@@ -40,6 +40,7 @@ export function Visibility({
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState("");
   const [note, setNote] = useState("");
+  const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
   const active = prompts.filter((prompt) => prompt.active);
   const overall = shareOf(runs);
   const failed = failedCount(runs);
@@ -143,56 +144,76 @@ export function Visibility({
       {newestFirst.length > 0 ? (
         <div className={styles.answers}>
           <h2>Answers</h2>
-          <div className={styles.runList}>
-            {newestFirst.map((run) => (
-              <article key={run.id} className={styles.run}>
-                <p className={styles.runMeta}>
-                  <span>{engineLabel(run.engine)}</span>
-                  <span>
-                    {run.status === "failed"
-                      ? "Failed"
-                      : run.mentioned
-                        ? "Mentioned"
-                        : "Not mentioned"}
-                  </span>
-                  {run.status === "ok" && !run.searched ? (
-                    <span>No web search</span>
-                  ) : null}
-                  <time dateTime={run.createdAt}>
-                    {timeLabel.format(new Date(run.createdAt))} UTC
-                  </time>
-                </p>
-                <p className={styles.promptText}>{run.promptText}</p>
-                {run.status === "failed" ? (
-                  <p className={styles.error}>{run.error}</p>
-                ) : (
-                  <details className={styles.answerBlock}>
-                    <summary className={styles.answerToggle}>
-                      Answer
-                      {run.citations.length > 0
-                        ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
-                        : ""}
-                    </summary>
-                    <p className={styles.answer}>{run.answer}</p>
-                    {run.citations.length > 0 ? (
-                      <ul className={styles.citations}>
-                        {run.citations.map((citation) => (
-                          <li key={citation.url}>
-                            <a
-                              href={citation.url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {citation.title}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </details>
-                )}
-              </article>
+          <div
+            className={`${styles.tabList} ${styles.answerTabs}`}
+            role="tablist"
+            aria-label="Answers by engine"
+          >
+            {ENGINES.map((engine) => (
+              <button
+                key={engine}
+                type="button"
+                className={styles.tab}
+                role="tab"
+                aria-selected={answerEngine === engine}
+                onClick={() => setAnswerEngine(engine)}
+              >
+                {engineLabel(engine)}
+              </button>
             ))}
+          </div>
+          <div className={styles.runList}>
+            {newestFirst
+              .filter((run) => run.engine === answerEngine)
+              .map((run) => (
+                <article key={run.id} className={styles.run}>
+                  <p className={styles.runMeta}>
+                    <span>{engineLabel(run.engine)}</span>
+                    <span>
+                      {run.status === "failed"
+                        ? "Failed"
+                        : run.mentioned
+                          ? "Mentioned"
+                          : "Not mentioned"}
+                    </span>
+                    {run.status === "ok" && !run.searched ? (
+                      <span>No web search</span>
+                    ) : null}
+                    <time dateTime={run.createdAt}>
+                      {timeLabel.format(new Date(run.createdAt))} UTC
+                    </time>
+                  </p>
+                  <p className={styles.promptText}>{run.promptText}</p>
+                  {run.status === "failed" ? (
+                    <p className={styles.error}>{run.error}</p>
+                  ) : (
+                    <details className={styles.answerBlock}>
+                      <summary className={styles.answerToggle}>
+                        Answer
+                        {run.citations.length > 0
+                          ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
+                          : ""}
+                      </summary>
+                      <p className={styles.answer}>{run.answer}</p>
+                      {run.citations.length > 0 ? (
+                        <ul className={styles.citations}>
+                          {run.citations.map((citation) => (
+                            <li key={citation.url}>
+                              <a
+                                href={citation.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {citation.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </details>
+                  )}
+                </article>
+              ))}
           </div>
         </div>
       ) : null}

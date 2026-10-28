@@ -1,0 +1,52 @@
+import type { Language } from "@/lib/prompt-fields";
+
+export const ENGINES = ["chatgpt", "perplexity"] as const;
+
+export type Engine = (typeof ENGINES)[number];
+
+export type Citation = {
+  url: string;
+  title: string;
+};
+
+export type Run = {
+  id: string;
+  promptId: string;
+  promptText: string;
+  country: string;
+  language: Language;
+  engine: Engine;
+  status: "ok" | "failed";
+  answer: string;
+  citations: Citation[];
+  mentioned: boolean;
+  searched: boolean;
+  model: string;
+  createdAt: string;
+  error: string;
+};
+
+export function isEngine(value: string): value is Engine {
+  return value === "chatgpt" || value === "perplexity";
+}
+
+export function engineLabel(engine: Engine): string {
+  return engine === "chatgpt" ? "ChatGPT" : "Perplexity";
+}
+
+export function isRun(value: unknown): value is Run {
+  if (typeof value !== "object" || value === null) return false;
+  const run = value as Partial<Run>;
+  return (
+    typeof run.id === "string" &&
+    typeof run.promptText === "string" &&
+    typeof run.engine === "string" &&
+    isEngine(run.engine) &&
+    (run.status === "ok" || run.status === "failed") &&
+    typeof run.answer === "string" &&
+    typeof run.mentioned === "boolean" &&
+    typeof run.searched === "boolean" &&
+    typeof run.createdAt === "string" &&
+    typeof run.error === "string"
+  );
+}

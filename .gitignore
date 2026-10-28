@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# working prompt list, seeded on first load
+/data/prompts.json
+/data/.prompts-*.tmp
+
+# stored answers
+/data/runs.json
+/data/.runs-*.tmp

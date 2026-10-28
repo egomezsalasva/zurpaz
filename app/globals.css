@@ -1,12 +1,20 @@
 :root {
-  --background: #ffffff;
+  --background: #f6f5f3;
   --foreground: #171717;
+  --surface: #ffffff;
+  --text-primary: #171717;
+  --text-secondary: #5c5852;
+  --line: #e4e0d8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
+    --background: #141311;
     --foreground: #ededed;
+    --surface: #1d1c19;
+    --text-primary: #ededed;
+    --text-secondary: #aaa59c;
+    --line: #34322c;
   }
 }
 

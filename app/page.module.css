@@ -245,10 +245,15 @@
   background: #0f8f78;
 }
 
+.chartWrap {
+  position: relative;
+  margin-top: 12px;
+}
+
 .chart {
+  display: block;
   width: 100%;
   height: auto;
-  margin-top: 12px;
 }
 
 .gridLine {
@@ -259,6 +264,7 @@
 .axisLabel {
   fill: var(--text-secondary);
   font-size: 11px;
+  pointer-events: none;
 }
 
 .chatgptLine {
@@ -281,18 +287,49 @@
   fill: #0f8f78;
 }
 
-.weekTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-  font-size: 14px;
+.chatgptRing,
+.perplexityRing {
+  stroke-width: 1.5;
 }
 
-.weekTable th,
-.weekTable td {
-  text-align: left;
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--line);
+.chatgptRing {
+  fill: var(--surface);
+  stroke: #2f6fed;
+}
+
+.perplexityRing {
+  fill: var(--surface);
+  stroke: #0f8f78;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--text-primary);
+  color: var(--background);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tipCenter {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.tipStart {
+  transform: translate(0, calc(-100% - 10px));
+}
+
+.tipEnd {
+  transform: translate(-100%, calc(-100% - 10px));
 }
 
 .answers {

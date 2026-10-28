@@ -1,0 +1,46 @@
+import type { Engine } from "@/lib/run-fields";
+
+export type CallUsage = {
+  inputTokens: number;
+  cachedTokens: number;
+  outputTokens: number;
+  searchCalls: number;
+};
+
+const MILLION = 1_000_000;
+const OPENAI_LONG_CONTEXT = 272_000;
+
+export function estimateCostUsd(engine: Engine, usage: CallUsage): number {
+  const cached = Math.min(usage.cachedTokens, usage.inputTokens);
+  const fresh = usage.inputTokens - cached;
+  if (engine === "chatgpt") return openAICost(usage, fresh, cached);
+  return roundUsd(
+    fresh * (0.25 / MILLION) +
+      cached * (0.0625 / MILLION) +
+      usage.outputTokens * (2.5 / MILLION) +
+      usage.searchCalls * 0.0025,
+  );
+}
+
+export function roundUsd(value: number): number {
+  return Math.round(value * MILLION) / MILLION;
+}
+
+export function formatCost(costUsd: number | null): string {
+  if (costUsd === null) return "Cost not recorded";
+  if (costUsd === 0 || costUsd >= 0.01) return `$${costUsd.toFixed(2)}`;
+  return `$${costUsd.toFixed(4)}`;
+}
+
+function openAICost(usage: CallUsage, fresh: number, cached: number): number {
+  const long = usage.inputTokens > OPENAI_LONG_CONTEXT;
+  const inputRate = (long ? 10 : 5) / MILLION;
+  const cachedRate = (long ? 1 : 0.5) / MILLION;
+  const outputRate = (long ? 45 : 30) / MILLION;
+  return roundUsd(
+    fresh * inputRate +
+      cached * cachedRate +
+      usage.outputTokens * outputRate +
+      usage.searchCalls * 0.01,
+  );
+}

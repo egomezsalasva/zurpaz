@@ -94,7 +94,15 @@ function parseRun(value: unknown): Run {
     model: requireString(value.model, "model"),
     createdAt,
     error: requireString(value.error, "error"),
+    costUsd: parseCost(value.costUsd),
+    sampleId: parseSampleId(value.sampleId),
   };
+}
+
+function parseSampleId(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value === "string") return value;
+  throw new Error("A stored run has an invalid sample.");
 }
 
 function parseCitations(value: unknown): Citation[] {
@@ -109,6 +117,14 @@ function parseCitations(value: unknown): Citation[] {
       title: requireString(entry.title, "title"),
     };
   });
+}
+
+function parseCost(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  throw new Error("A stored run has an invalid cost.");
 }
 
 function requireString(value: unknown, field: string): string {

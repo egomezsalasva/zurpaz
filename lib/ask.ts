@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
 import type { Prompt } from "@/lib/prompt-fields";
 import { type Citation, type Engine, engineLabel } from "@/lib/run-fields";
 
@@ -11,6 +12,7 @@ export type EngineAnswer = {
   citations: Citation[];
   searched: boolean;
   model: string;
+  costUsd: number | null;
 };
 
 export async function askEngine(
@@ -149,7 +151,50 @@ function readAnswer(
         item.type === "web_search_call" || item.type === "search_results",
     ),
     model,
+    costUsd: readCost(engine, record, items),
   };
+}
+
+function readCost(
+  engine: Engine,
+  record: Record<string, unknown>,
+  items: Record<string, unknown>[],
+): number | null {
+  const usage = asRecord(record.usage);
+  if (!usage) return null;
+  const reported = asRecord(usage.cost);
+  const total = reported?.total_cost;
+  if (typeof total === "number" && Number.isFinite(total) && total >= 0) {
+    return roundUsd(total);
+  }
+  const details = asRecord(usage.input_tokens_details);
+  const call: CallUsage = {
+    inputTokens: nonNegative(usage.input_tokens),
+    cachedTokens: nonNegative(details?.cached_tokens),
+    outputTokens: nonNegative(usage.output_tokens),
+    searchCalls: countSearches(items),
+  };
+  return estimateCostUsd(engine, call);
+}
+
+function countSearches(items: Record<string, unknown>[]): number {
+  let calls = 0;
+  let sawResults = false;
+  for (const item of items) {
+    if (item.type === "search_results") sawResults = true;
+    if (item.type !== "web_search_call") continue;
+    const action = asRecord(item.action);
+    if (!action || action.type === "search") calls += 1;
+  }
+  if (calls === 0 && sawResults) return 1;
+  return calls;
+}
+
+function nonNegative(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    return 0;
+  }
+  return value;
 }
 
 function outputItems(

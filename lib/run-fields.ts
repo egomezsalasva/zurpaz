@@ -24,6 +24,8 @@ export type Run = {
   model: string;
   createdAt: string;
   error: string;
+  costUsd: number | null;
+  sampleId: string | null;
 };
 
 export function isEngine(value: string): value is Engine {
@@ -47,6 +49,9 @@ export function isRun(value: unknown): value is Run {
     typeof run.mentioned === "boolean" &&
     typeof run.searched === "boolean" &&
     typeof run.createdAt === "string" &&
-    typeof run.error === "string"
+    typeof run.error === "string" &&
+    (typeof run.costUsd === "number" || run.costUsd === null) &&
+    typeof run.sampleId === "string" &&
+    run.sampleId.length > 0
   );
 }

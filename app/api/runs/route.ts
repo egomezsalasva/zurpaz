@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     language: prompt.language,
     engine: job.engine,
     createdAt: new Date().toISOString(),
+    sampleId: job.sampleId,
   };
 
   try {
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       searched: answer.searched,
       model: answer.model,
       error: "",
+      costUsd: answer.costUsd,
     };
     await appendRun(run);
     return Response.json(run);
@@ -75,6 +77,7 @@ export async function POST(request: Request) {
       searched: false,
       model: "",
       error: publicMessage(error),
+      costUsd: 0,
     };
     try {
       await appendRun(run);
@@ -88,9 +91,11 @@ export async function POST(request: Request) {
   }
 }
 
-function readJob(
-  payload: unknown,
-): { promptId: string; engine: Engine } | null {
+function readJob(payload: unknown): {
+  promptId: string;
+  engine: Engine;
+  sampleId: string;
+} | null {
   if (typeof payload !== "object" || payload === null) return null;
   const record = payload as Record<string, unknown>;
   if (typeof record.promptId !== "string" || record.promptId.length === 0) {
@@ -98,7 +103,15 @@ function readJob(
   }
   if (typeof record.engine !== "string" || !isEngine(record.engine))
     return null;
-  return { promptId: record.promptId, engine: record.engine };
+  if (typeof record.sampleId !== "string" || record.sampleId.length === 0) {
+    return null;
+  }
+  if (record.sampleId.length > 80) return null;
+  return {
+    promptId: record.promptId,
+    engine: record.engine,
+    sampleId: record.sampleId,
+  };
 }
 
 function publicMessage(error: unknown): string {

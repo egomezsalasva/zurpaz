@@ -1,15 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
+import { formatCost } from "@/lib/cost";
 import type { Prompt } from "@/lib/prompt-fields";
-import { type Engine, engineLabel, isRun, type Run } from "@/lib/run-fields";
 import {
+  ENGINES,
+  type Engine,
+  engineLabel,
+  isRun,
+  type Run,
+} from "@/lib/run-fields";
+import {
+  type EngineSample,
   failedCount,
   formatShare,
+  type SamplePoint,
+  samplesOf,
   shareOf,
-  sharePercent,
-  type WeekPoint,
-  weeklyShares,
 } from "@/lib/visibility";
 import styles from "./page.module.css";
 
@@ -35,20 +42,20 @@ export function Visibility({
   const [note, setNote] = useState("");
   const active = prompts.filter((prompt) => prompt.active);
   const overall = shareOf(runs);
-  const weeks = weeklyShares(runs);
   const failed = failedCount(runs);
   const newestFirst = [...runs].reverse();
 
   async function runSample() {
     if (running || active.length === 0) return;
+    const sampleId = crypto.randomUUID();
     setRunning(true);
     setNote("");
     for (let index = 0; index < active.length; index += 1) {
       const prompt = active[index];
       setProgress(`Asking ${index + 1} of ${active.length}`);
       const pair = await Promise.all([
-        askPrompt(prompt.id, "chatgpt"),
-        askPrompt(prompt.id, "perplexity"),
+        askPrompt(prompt.id, "chatgpt", sampleId),
+        askPrompt(prompt.id, "perplexity", sampleId),
       ]);
       const saved = pair.filter((run) => run !== null);
       if (saved.length > 0) {
@@ -62,12 +69,13 @@ export function Visibility({
   async function askPrompt(
     promptId: string,
     engine: Engine,
+    sampleId: string,
   ): Promise<Run | null> {
     try {
       const response = await fetch("/api/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ promptId, engine }),
+        body: JSON.stringify({ promptId, engine, sampleId }),
       });
       const payload: unknown = await response.json();
       if (isRun(payload)) return payload;
@@ -125,8 +133,7 @@ export function Visibility({
         </span>
       </div>
 
-      {weeks.length > 0 ? <WeekChart points={weeks} /> : null}
-      {weeks.length > 0 ? <WeekTable points={weeks} /> : null}
+      {runs.length > 0 ? <RunChart runs={runs} /> : null}
 
       {newestFirst.length > 0 ? (
         <div className={styles.answers}>
@@ -188,83 +195,135 @@ export function Visibility({
   );
 }
 
-function WeekChart({ points }: { points: WeekPoint[] }) {
+function RunChart({ runs }: { runs: Run[] }) {
+  const samples = samplesOf(runs);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
   const width = 640;
   const height = 200;
   const padLeft = 36;
-  const padRight = 12;
+  const padRight = 16;
   const padTop = 16;
   const padBottom = 28;
   const innerWidth = width - padLeft - padRight;
   const innerHeight = height - padTop - padBottom;
-  const xAt = (index: number) =>
-    points.length === 1
+  const xCenter = (index: number) =>
+    samples.length === 1
       ? padLeft + innerWidth / 2
-      : padLeft + (index * innerWidth) / (points.length - 1);
+      : padLeft + (index * innerWidth) / (samples.length - 1);
+  const xAt = (index: number) => xCenter(index);
   const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
 
+  function showTip(
+    event: MouseEvent<SVGCircleElement>,
+    sample: SamplePoint,
+    engine: Engine,
+  ) {
+    const wrap = wrapRef.current?.getBoundingClientRect();
+    const dot = event.currentTarget.getBoundingClientRect();
+    if (!wrap) return;
+    const left = dot.left + dot.width / 2 - wrap.left;
+    const align =
+      left < 110 ? "start" : left > wrap.width - 110 ? "end" : "center";
+    setTip({
+      sample,
+      engine,
+      left,
+      top: dot.top - wrap.top,
+      align,
+    });
+  }
+
   return (
-    <svg
-      className={styles.chart}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label="Weekly share of answers that name the brand"
-    >
-      {[0, 50, 100].map((tick) => (
-        <g key={tick}>
-          <line
-            className={styles.gridLine}
-            x1={padLeft}
-            x2={width - padRight}
-            y1={yAt(tick)}
-            y2={yAt(tick)}
-          />
-          <text className={styles.axisLabel} x={0} y={yAt(tick) + 4}>
-            {tick}
-          </text>
-        </g>
-      ))}
-      <ChartLine
-        className={styles.chatgptLine}
-        d={linePath(points, "chatgpt", xAt, yAt)}
-      />
-      <ChartLine
-        className={styles.perplexityLine}
-        d={linePath(points, "perplexity", xAt, yAt)}
-      />
-      {points.map((point, index) => {
-        const chatgpt = sharePercent(point.chatgpt);
-        const perplexity = sharePercent(point.perplexity);
-        return (
-          <g key={point.week}>
-            {chatgpt === null ? null : (
-              <circle
-                className={styles.chatgptDot}
-                cx={xAt(index)}
-                cy={yAt(chatgpt)}
-                r="3.5"
-              />
-            )}
-            {perplexity === null ? null : (
-              <circle
-                className={styles.perplexityDot}
-                cx={xAt(index)}
-                cy={yAt(perplexity)}
-                r="3.5"
-              />
-            )}
-            <text
-              className={styles.axisLabel}
-              x={xAt(index)}
-              y={height - 6}
-              textAnchor="middle"
-            >
-              {point.label}
+    <div className={styles.chartWrap} ref={wrapRef}>
+      <svg
+        className={styles.chart}
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="Each run. Hover a dot for that engine's cost."
+      >
+        {[0, 50, 100].map((tick) => (
+          <g key={tick}>
+            <line
+              className={styles.gridLine}
+              x1={padLeft}
+              x2={width - padRight}
+              y1={yAt(tick)}
+              y2={yAt(tick)}
+            />
+            <text className={styles.axisLabel} x={0} y={yAt(tick) + 4}>
+              {tick}
             </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        <ChartLine
+          className={styles.chatgptLine}
+          d={enginePath(samples, "chatgpt", xAt, yAt)}
+        />
+        <ChartLine
+          className={styles.perplexityLine}
+          d={enginePath(samples, "perplexity", xAt, yAt)}
+        />
+        {samples.flatMap((sample, index) =>
+          ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
+            <circle
+              key={`${sample.sampleId}-${engine}`}
+              className={dotClass(engine, sample[engine])}
+              cx={xAt(index)}
+              cy={yAt(dotHeight(sample[engine]))}
+              r="4.5"
+            />
+          )),
+        )}
+        {samples.length <= 8
+          ? samples.map((sample, index) => (
+              <text
+                key={`${sample.sampleId}-label`}
+                className={styles.axisLabel}
+                x={xCenter(index)}
+                y={height - 6}
+                textAnchor="middle"
+              >
+                {timeLabel.format(new Date(sample.startedAt))}
+              </text>
+            ))
+          : null}
+        {samples.flatMap((sample, index) =>
+          ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
+            <g key={`${sample.sampleId}-${engine}-hit`}>
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
+              <circle
+                className={styles.hit}
+                aria-label={tipText(sample, engine)}
+                cx={xAt(index)}
+                cy={yAt(dotHeight(sample[engine]))}
+                r="12"
+                onMouseEnter={(event) => showTip(event, sample, engine)}
+                onMouseLeave={() => setTip(null)}
+              >
+                <title>{tipText(sample, engine)}</title>
+              </circle>
+            </g>
+          )),
+        )}
+      </svg>
+      {tip ? (
+        <div
+          className={`${styles.tip} ${tipAlignClass(tip.align)}`}
+          style={{ left: tip.left, top: tip.top }}
+          role="tooltip"
+        >
+          <p>{engineLabel(tip.engine)}</p>
+          <p>{rateText(tip.sample[tip.engine])}</p>
+          <p>{formatCost(tip.sample[tip.engine].costUsd)}</p>
+          <p>
+            {tip.sample[tip.engine].calls}{" "}
+            {tip.sample[tip.engine].calls === 1 ? "call" : "calls"} ·{" "}
+            {timeLabel.format(new Date(tip.sample.startedAt))} UTC
+          </p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -273,53 +332,59 @@ function ChartLine({ className, d }: { className: string; d: string }) {
   return <path className={className} d={d} />;
 }
 
-function linePath(
-  points: WeekPoint[],
+function enginePath(
+  samples: SamplePoint[],
   engine: Engine,
   xAt: (index: number) => number,
   yAt: (value: number) => number,
 ): string {
   let path = "";
   let drawing = false;
-  points.forEach((point, index) => {
-    const value = sharePercent(point[engine]);
-    if (value === null) {
-      drawing = false;
-      return;
-    }
-    path += `${drawing ? "L" : "M"}${xAt(index).toFixed(1)} ${yAt(value).toFixed(1)}`;
+  samples.forEach((sample, index) => {
+    const point = sample[engine];
+    if (point.total === 0) return;
+    path += `${drawing ? "L" : "M"}${xAt(index).toFixed(1)} ${yAt(dotHeight(point)).toFixed(1)}`;
     drawing = true;
   });
   return path;
 }
 
-function WeekTable({ points }: { points: WeekPoint[] }) {
-  return (
-    <table className={styles.weekTable}>
-      <thead>
-        <tr>
-          <th>Week of</th>
-          <th>ChatGPT</th>
-          <th>Perplexity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {points.map((point) => (
-          <tr key={point.week}>
-            <td>{point.label}</td>
-            <td>{cell(point.chatgpt)}</td>
-            <td>{cell(point.perplexity)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+function dotHeight(point: EngineSample): number {
+  if (point.total === 0) return 0;
+  return (point.mentioned / point.total) * 100;
 }
 
-function cell(share: { mentioned: number; total: number }): string {
-  if (share.total === 0) return "—";
-  return `${formatShare(share)} · ${share.mentioned}/${share.total}`;
+function dotClass(engine: Engine, point: EngineSample): string {
+  if (point.total === 0) {
+    return engine === "chatgpt" ? styles.chatgptRing : styles.perplexityRing;
+  }
+  return engine === "chatgpt" ? styles.chatgptDot : styles.perplexityDot;
 }
+
+function rateText(point: EngineSample): string {
+  if (point.total === 0) return "No answers came back";
+  return `${formatShare(point)} · ${point.mentioned} of ${point.total}`;
+}
+
+function tipText(sample: SamplePoint, engine: Engine): string {
+  const point = sample[engine];
+  const calls = `${point.calls} ${point.calls === 1 ? "call" : "calls"}`;
+  return `${engineLabel(engine)} · ${rateText(point)} · ${formatCost(point.costUsd)} · ${calls}`;
+}
+
+function tipAlignClass(align: Tip["align"]): string {
+  if (align === "start") return styles.tipStart;
+  if (align === "end") return styles.tipEnd;
+  return styles.tipCenter;
+}
+
+type Tip = {
+  sample: SamplePoint;
+  engine: Engine;
+  left: number;
+  top: number;
+  align: "start" | "center" | "end";
+};
 
 function readError(payload: unknown): string {
   if (

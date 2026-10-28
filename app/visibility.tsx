@@ -233,18 +233,14 @@ export function Visibility({
           <div className={styles.runList}>
             {newestFirst.filter(
               (run) =>
-                run.mentioned &&
                 run.engine === answerEngine &&
                 runInSample(run, activeSample, samples),
             ).length === 0 ? (
-              <p className={styles.summary}>
-                No answers for the selected names.
-              </p>
+              <p className={styles.summary}>No answers yet.</p>
             ) : null}
             {newestFirst
               .filter(
                 (run) =>
-                  run.mentioned &&
                   run.engine === answerEngine &&
                   runInSample(run, activeSample, samples),
               )

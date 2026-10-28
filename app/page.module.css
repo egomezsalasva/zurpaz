@@ -52,6 +52,14 @@
   margin-top: 28px;
 }
 
+.subTabList {
+  margin-top: -12px;
+}
+
+.subTabPanel {
+  margin-top: 24px;
+}
+
 .sections {
   display: flex;
   flex-direction: column;

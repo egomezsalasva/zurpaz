@@ -44,9 +44,9 @@ function geminiCost(usage: CallUsage, fresh: number, cached: number): number {
 
 function openAICost(usage: CallUsage, fresh: number, cached: number): number {
   const long = usage.inputTokens > OPENAI_LONG_CONTEXT;
-  const inputRate = (long ? 10 : 5) / MILLION;
-  const cachedRate = (long ? 1 : 0.5) / MILLION;
-  const outputRate = (long ? 45 : 30) / MILLION;
+  const inputRate = (long ? 0.4 : 0.2) / MILLION;
+  const cachedRate = (long ? 0.04 : 0.02) / MILLION;
+  const outputRate = (long ? 1.8 : 1.2) / MILLION;
   return roundUsd(
     fresh * inputRate +
       cached * cachedRate +

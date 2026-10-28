@@ -3,7 +3,7 @@ import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
 import type { Prompt } from "@/lib/prompt-fields";
 import { type Citation, type Engine, engineLabel } from "@/lib/run-fields";
 
-const OPENAI_MODEL = "gpt-5.5";
+const OPENAI_MODEL = "gpt-5.6-luna";
 const PERPLEXITY_MODEL = "perplexity/sonar";
 const GEMINI_MODEL = "gemini-3.8-flash";
 const REQUEST_TIMEOUT_MS = 120_000;
@@ -47,6 +47,8 @@ async function askOpenAI(prompt: Prompt, key: string): Promise<EngineAnswer> {
     {
       model: OPENAI_MODEL,
       input: prompt.text,
+      store: false,
+      reasoning: { effort: "none" },
       tools: [
         {
           type: "web_search",

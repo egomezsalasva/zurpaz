@@ -21,11 +21,23 @@ export function isCountry(value: string): value is Country {
   return COUNTRIES.some((country) => country.code === value);
 }
 
+export function countryFlag(code: string): string {
+  const country = code.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) return "";
+  const base = 0x1f1e6;
+  return String.fromCodePoint(
+    base + country.charCodeAt(0) - 65,
+    base + country.charCodeAt(1) - 65,
+  );
+}
+
 export function countryLabel(code: string): string {
   const country = COUNTRIES.find((item) => item.code === code);
   if (!country) return code;
+  const flag = countryFlag(country.code);
   const label = `${country.code} (${country.name})`;
-  return country.code === DEFAULT_COUNTRY ? `${label} (default)` : label;
+  const text = country.code === DEFAULT_COUNTRY ? `${label} (default)` : label;
+  return flag ? `${flag} ${text}` : text;
 }
 
 export type Prompt = {

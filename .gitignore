@@ -56,5 +56,9 @@ next-env.d.ts
 /data/credits.json
 /data/.credits-*.tmp
 
+# daily AI prompt suggestion
+/data/suggested-prompt.json
+/data/.suggested-prompt-*.tmp
+
 *storybook.log
 storybook-static

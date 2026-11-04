@@ -46,7 +46,13 @@ export type SamplePoint = {
 
 const SAMPLE_GAP_MS = 60_000;
 
-export function samplesOf(runs: Run[]): SamplePoint[] {
+export type RunGroup = {
+  sampleId: string;
+  startedAt: string;
+  runs: Run[];
+};
+
+export function runGroupsOf(runs: Run[]): RunGroup[] {
   const stamped = new Map<string, Run[]>();
   const legacy: Run[] = [];
   for (const run of runs) {
@@ -59,16 +65,23 @@ export function samplesOf(runs: Run[]): SamplePoint[] {
     }
   }
 
-  const groups = [...clusterLegacy(legacy), ...stamped.values()];
-  return groups
+  return [...clusterLegacy(legacy), ...stamped.values()]
     .sort((left, right) => startedAt(left).localeCompare(startedAt(right)))
     .map((group) => ({
       sampleId: group[0]?.sampleId ?? `legacy-${startedAt(group)}`,
       startedAt: startedAt(group),
-      chatgpt: engineSample(group, "chatgpt"),
-      perplexity: engineSample(group, "perplexity"),
-      gemini: engineSample(group, "gemini"),
+      runs: group,
     }));
+}
+
+export function samplesOf(runs: Run[]): SamplePoint[] {
+  return runGroupsOf(runs).map((group) => ({
+    sampleId: group.sampleId,
+    startedAt: group.startedAt,
+    chatgpt: engineSample(group.runs, "chatgpt"),
+    perplexity: engineSample(group.runs, "perplexity"),
+    gemini: engineSample(group.runs, "gemini"),
+  }));
 }
 
 function clusterLegacy(runs: Run[]): Run[][] {

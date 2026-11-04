@@ -15,7 +15,13 @@ export default function DashboardCompetitorsPage() {
 async function CompetitorsContent() {
   try {
     const [runs, brand] = await Promise.all([readRuns(), readBrand()]);
-    return <Competitors runs={runs} names={brand.competitors} />;
+    return (
+      <Competitors
+        runs={runs}
+        brandNames={brand.names}
+        competitorNames={brand.competitors}
+      />
+    );
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not load the page.";

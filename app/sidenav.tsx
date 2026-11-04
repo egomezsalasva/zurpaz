@@ -16,16 +16,22 @@ const DASHBOARD_CHILDREN = [
   { href: "/dashboard/competitors", label: "Competitors" },
 ] as const;
 
+const RECOMMENDATIONS_CHILDREN = [
+  { href: "/recommendations/overall", label: "Overall" },
+  { href: "/recommendations/prompts", label: "Prompts" },
+] as const;
+
 const SETTINGS_CHILDREN = [
   { href: "/settings/brand", label: "Brand" },
   { href: "/settings/models", label: "Models" },
   { href: "/settings/competitors", label: "Competitors" },
 ] as const;
 
-type AccordionId = "dashboard" | "settings";
+type AccordionId = "dashboard" | "recommendations" | "settings";
 
 function sectionFromPath(pathname: string): AccordionId | null {
   if (pathname.startsWith("/dashboard")) return "dashboard";
+  if (pathname.startsWith("/recommendations")) return "recommendations";
   if (pathname.startsWith("/settings")) return "settings";
   return null;
 }
@@ -104,6 +110,42 @@ export function Sidenav() {
         >
           Prompts
         </Link>
+
+        <div className={styles.navGroup}>
+          <button
+            type="button"
+            className={styles.navParent}
+            aria-expanded={isOpen("recommendations")}
+            aria-current={
+              activeSection === "recommendations" ? "page" : undefined
+            }
+            onClick={() => toggleAccordion("recommendations")}
+          >
+            <span>Recommendations</span>
+            <span
+              className={
+                isOpen("recommendations") ? styles.chevronOpen : styles.chevron
+              }
+              aria-hidden
+            >
+              ▾
+            </span>
+          </button>
+          {isOpen("recommendations") ? (
+            <NavChildren>
+              {RECOMMENDATIONS_CHILDREN.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={styles.navChild}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </NavChildren>
+          ) : null}
+        </div>
 
         <div className={styles.navGroup}>
           <button

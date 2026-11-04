@@ -14,6 +14,14 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
     { label: "Competitors" },
   ],
   "/prompts": [{ label: "Prompts" }],
+  "/recommendations/overall": [
+    { href: "/recommendations/overall", label: "Recommendations" },
+    { label: "Overall" },
+  ],
+  "/recommendations/prompts": [
+    { href: "/recommendations/overall", label: "Recommendations" },
+    { label: "Prompts" },
+  ],
   "/settings/brand": [
     { href: "/settings/brand", label: "Settings" },
     { label: "Brand" },

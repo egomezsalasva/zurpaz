@@ -365,12 +365,34 @@
   grid-column: 1 / -1;
 }
 
+.gaugeColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gaugeColumn > .card {
+  flex: 1;
+}
+
 .metrics {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   height: 100%;
-  min-height: 220px;
+  min-height: 280px;
+}
+
+.infoPill {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-line) 70%, var(--color-surface));
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 
 @media (max-width: 720px) {
@@ -379,8 +401,46 @@
   }
 }
 
+.gauge {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  margin-inline: auto;
+}
+
+.gaugeSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gaugeTrack {
+  stroke: color-mix(in srgb, var(--color-line) 85%, var(--color-text-muted));
+}
+
+.gaugeFill {
+  stroke: #d4a017;
+}
+
+.gaugeTick {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.gaugeCenter {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+
 .gaugeValue {
-  font-size: 56px;
+  font-size: 44px;
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
@@ -388,22 +448,37 @@
 
 .gaugeCaption {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
   gap: 8px;
-  margin-top: 8px;
-  max-width: 420px;
+  margin-top: auto;
   line-height: 1.4;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gaugeCaption .nameToggle {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .runControl {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--space-2);
-  margin-top: auto;
+}
+
+.runRow {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
 }
 
 .runButton {
+  flex: 1;
+  min-width: 0;
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
@@ -417,6 +492,162 @@
 
 .runButton:disabled {
   opacity: 0.6;
+}
+
+.scheduleButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scheduleButton:hover {
+  border-color: var(--text-secondary);
+}
+
+.scheduleIcon {
+  flex: none;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--color-text) 36%, transparent);
+}
+
+.modal {
+  width: min(420px, 100%);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-5);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.modalHead h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.modalClose {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modalClose:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.modalCopy {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.scheduleOptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scheduleOption {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.scheduleOption input {
+  grid-row: 1 / span 2;
+  margin-top: 3px;
+  accent-color: var(--color-text);
+}
+
+.scheduleOptionActive {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.scheduleOptionLabel {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.scheduleOptionHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.modalSecondary,
+.modalPrimary {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modalSecondary {
+  background: var(--color-surface);
+  color: var(--text-primary);
+}
+
+.modalPrimary {
+  background: var(--text-primary);
+  color: var(--background);
 }
 
 .legend {

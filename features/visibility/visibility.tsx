@@ -15,6 +15,7 @@ import {
 } from "@/lib/run-fields";
 import {
   type EngineSample,
+  type EngineShare,
   failedCount,
   formatShare,
   type SamplePoint,
@@ -22,6 +23,69 @@ import {
   shareOf,
 } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
+
+const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
+
+type ScheduleCadence = "daily" | "weekly" | "biweekly";
+
+const SCHEDULE_OPTIONS: {
+  value: ScheduleCadence;
+  label: string;
+  hint: string;
+}[] = [
+  { value: "daily", label: "Daily", hint: "Once every day" },
+  { value: "weekly", label: "Weekly", hint: "Once every week" },
+  { value: "biweekly", label: "Biweekly", hint: "Once every two weeks" },
+];
+
+function scheduleLabel(cadence: ScheduleCadence): string {
+  if (cadence === "weekly") return "Weekly";
+  if (cadence === "biweekly") return "Biweekly";
+  return "Daily";
+}
+
+function RecurringIcon() {
+  return (
+    <svg
+      className={styles.scheduleIcon}
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      aria-hidden="true"
+    >
+      <path
+        d="M13.2 8a5.2 5.2 0 0 0-8.9-3.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.4 2.6v2.6h2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2.8 8a5.2 5.2 0 0 0 8.9 3.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.6 13.4v-2.6h-2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 const timeLabel = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -61,6 +125,9 @@ export function Visibility({
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
   const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
   const [offNames, setOffNames] = useState<string[]>([]);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [schedule, setSchedule] = useState<ScheduleCadence>("daily");
+  const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
   const active = prompts.filter((prompt) => prompt.active);
   const selectedNames = brand.names.filter((name) => !offNames.includes(name));
   const scopedRuns = runs.map((run) => ({
@@ -77,6 +144,15 @@ export function Visibility({
   const overall = shareOf(scopedRuns);
   const failed = failedCount(runs);
   const newestFirst = [...scopedRuns].reverse();
+
+  useEffect(() => {
+    if (!scheduleOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setScheduleOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scheduleOpen]);
 
   async function runSample() {
     if (running || active.length === 0) return;
@@ -124,10 +200,14 @@ export function Visibility({
 
   return (
     <div className={styles.dashboard}>
-      <section className={styles.card}>
-        <div className={styles.metrics}>
-          <div>
-            <p className={styles.gaugeValue}>{formatShare(overall)}</p>
+      <div className={styles.gaugeColumn}>
+        <section className={styles.card}>
+          <div className={styles.metrics}>
+            <p className={styles.infoPill}>
+              {active.length} active{" "}
+              {active.length === 1 ? "prompt" : "prompts"}
+            </p>
+            <VisibilityGauge share={overall} />
             <div className={styles.gaugeCaption}>
               {overall.total === 0
                 ? "No answers yet."
@@ -162,7 +242,20 @@ export function Visibility({
               </p>
             ) : null}
           </div>
-          <div className={styles.runControl}>
+        </section>
+        <div className={styles.runControl}>
+          <div className={styles.runRow}>
+            <button
+              type="button"
+              className={styles.scheduleButton}
+              onClick={() => {
+                setDraftSchedule(schedule);
+                setScheduleOpen(true);
+              }}
+            >
+              <RecurringIcon />
+              Running {scheduleLabel(schedule)}
+            </button>
             <button
               type="button"
               className={styles.runButton}
@@ -172,14 +265,90 @@ export function Visibility({
             >
               {running ? progress : "Run"}
             </button>
-            <p className={styles.summary}>
-              {active.length} active{" "}
-              {active.length === 1 ? "prompt" : "prompts"}
+          </div>
+          {note ? <p className={styles.error}>{note}</p> : null}
+        </div>
+      </div>
+
+      {scheduleOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={() => setScheduleOpen(false)}
+        >
+          <div
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="schedule-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHead}>
+              <h2 id="schedule-title">Run schedule</h2>
+              <button
+                type="button"
+                className={styles.modalClose}
+                aria-label="Close"
+                onClick={() => setScheduleOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              Choose how often active prompts should run.
             </p>
-            {note ? <p className={styles.error}>{note}</p> : null}
+            <div
+              className={styles.scheduleOptions}
+              role="radiogroup"
+              aria-label="Schedule cadence"
+            >
+              {SCHEDULE_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className={
+                    draftSchedule === option.value
+                      ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
+                      : styles.scheduleOption
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="schedule"
+                    value={option.value}
+                    checked={draftSchedule === option.value}
+                    onChange={() => setDraftSchedule(option.value)}
+                  />
+                  <span className={styles.scheduleOptionLabel}>
+                    {option.label}
+                  </span>
+                  <span className={styles.scheduleOptionHint}>
+                    {option.hint}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalSecondary}
+                onClick={() => setScheduleOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.modalPrimary}
+                onClick={() => {
+                  setSchedule(draftSchedule);
+                  setScheduleOpen(false);
+                }}
+              >
+                Save
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      ) : null}
 
       <section className={styles.card}>
         <div className={styles.legend}>
@@ -334,6 +503,72 @@ export function Visibility({
           </div>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function VisibilityGauge({ share }: { share: EngineShare }) {
+  const pct = share.total === 0 ? null : (share.mentioned / share.total) * 100;
+  const clamped = pct === null ? 0 : Math.min(100, Math.max(0, pct));
+  const cx = 160;
+  const cy = 158;
+  const r = 112;
+  const stroke = 18;
+  const labelR = r + 28;
+  const trackLen = Math.PI * r;
+  const fillLen = (clamped / 100) * trackLen;
+  const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+
+  return (
+    <div className={styles.gauge}>
+      <svg
+        className={styles.gaugeSvg}
+        viewBox="0 0 320 186"
+        role="img"
+        aria-label={
+          pct === null
+            ? "Brand visibility unavailable"
+            : `Brand visibility ${formatShare(share)}`
+        }
+      >
+        <path
+          className={styles.gaugeTrack}
+          d={arc}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+        />
+        {clamped > 0 ? (
+          <path
+            className={styles.gaugeFill}
+            d={arc}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${fillLen} ${trackLen}`}
+          />
+        ) : null}
+        {GAUGE_TICKS.map((tick) => {
+          const tickAngle = Math.PI * (1 - tick / 100);
+          const x = cx + Math.cos(tickAngle) * labelR;
+          const y = cy - Math.sin(tickAngle) * labelR;
+          return (
+            <text
+              key={tick}
+              className={styles.gaugeTick}
+              x={x}
+              y={y}
+              textAnchor="middle"
+              dominantBaseline="middle"
+            >
+              {tick}%
+            </text>
+          );
+        })}
+      </svg>
+      <div className={styles.gaugeCenter}>
+        <p className={styles.gaugeValue}>{formatShare(share)}</p>
+      </div>
     </div>
   );
 }

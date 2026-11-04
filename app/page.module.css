@@ -1,63 +1,151 @@
 .page {
-  width: min(880px, 100%);
-  margin: 0 auto;
-  padding: 48px 24px 80px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
   font-family: var(--font-geist-sans), sans-serif;
 }
 
-.header h1 {
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
+.shell {
+  flex: 1;
+  display: flex;
+  min-height: 100%;
 }
 
-.header p {
+.sidenav {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex-shrink: 0;
+  padding: 28px 16px 24px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  padding: 0 8px 24px;
+}
+
+.brandName {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.brandTag {
   margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 
-.tabs {
-  margin-top: 28px;
-}
-
-.tabList {
+.nav {
   display: flex;
-  gap: 20px;
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  gap: 4px;
 }
 
-.tab {
-  margin-bottom: -1px;
-  padding: 8px 0 10px;
+.navBottom {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navParent,
+.navLeaf,
+.navChild {
+  display: flex;
+  align-items: center;
+  width: 100%;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
 
-.tabFar {
-  margin-left: auto;
+.navParent,
+.navLeaf {
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-size: 14px;
 }
 
-.tab[aria-selected="true"] {
+.navParent[aria-current="page"],
+.navLeaf[aria-current="page"] {
   color: var(--text-primary);
-  border-bottom-color: var(--text-primary);
   font-weight: 600;
 }
 
-.tabPanel {
-  margin-top: 28px;
+.navChildren {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px 8px;
 }
 
-.subTabList {
-  margin-top: -12px;
+.navChild {
+  padding: 7px 10px;
+  font-size: 13px;
 }
 
-.subTabPanel {
-  margin-top: 24px;
+.navChild[aria-current="page"] {
+  color: var(--text-primary);
+  background: var(--background);
+  font-weight: 600;
+}
+
+.chevron,
+.chevronOpen {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.chevron {
+  transform: rotate(-90deg);
+}
+
+.chevronOpen {
+  transform: rotate(0deg);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 40px 32px 80px;
+}
+
+.panel {
+  width: min(880px, 100%);
+}
+
+@media (max-width: 720px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidenav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .navBottom {
+    margin-top: 16px;
+  }
+
+  .content {
+    padding: 28px 20px 64px;
+  }
 }
 
 .sections {
@@ -478,6 +566,30 @@
 
 .answers h2 {
   font-size: 16px;
+  font-weight: 600;
+}
+
+.tabList {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 8px 0 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
   font-weight: 600;
 }
 

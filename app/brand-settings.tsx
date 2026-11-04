@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import {
   addBrandDomainAction,
   addBrandNameAction,
@@ -13,89 +13,61 @@ import type { BrandSettings as Brand } from "@/lib/brand-fields";
 import { ENGINE_MODELS } from "@/lib/models";
 import styles from "./page.module.css";
 
-const SETTINGS_TABS = [
-  { id: "brand", label: "Brand" },
-  { id: "models", label: "Models" },
-  { id: "competitors", label: "Competitors" },
-] as const;
-
-type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
-
-export function BrandSettings({ brand }: { brand: Brand }) {
-  const [tab, setTab] = useState<SettingsTabId>("brand");
-
+export function SettingsBrand({ brand }: { brand: Brand }) {
   return (
-    <>
-      <div
-        className={`${styles.tabList} ${styles.subTabList}`}
-        role="tablist"
-        aria-label="Settings"
-      >
-        {SETTINGS_TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={styles.tab}
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
+    <div className={styles.stack}>
+      <p className={styles.summary}>
+        Names are searched in each answer. Domains are tracked in the answer and
+        its sources.
+      </p>
+      <TagEditor
+        title="Names"
+        placeholder="21 Analytics"
+        items={brand.names}
+        addAction={addBrandNameAction}
+        removeAction={removeBrandNameAction}
+      />
+      <TagEditor
+        title="Domains"
+        placeholder="21analytics.ch"
+        items={brand.domains}
+        addAction={addBrandDomainAction}
+        removeAction={removeBrandDomainAction}
+      />
+    </div>
+  );
+}
+
+export function SettingsModels() {
+  return (
+    <section className={styles.tagSection}>
+      <p className={styles.summary}>
+        These are the defaults a free user gets. Each question is sent on its
+        own, with no conversation history.
+      </p>
+      <ul className={styles.tagList}>
+        {ENGINE_MODELS.map((item) => (
+          <li key={item.label} className={styles.tagRow}>
+            <span>{item.label}</span>
+            <span className={styles.modelName}>{item.model}</span>
+          </li>
         ))}
-      </div>
-      <div className={styles.subTabPanel} hidden={tab !== "brand"}>
-        <div className={styles.stack}>
-          <p className={styles.summary}>
-            Names are searched in each answer. Domains are tracked in the answer
-            and its sources.
-          </p>
-          <TagEditor
-            title="Names"
-            placeholder="21 Analytics"
-            items={brand.names}
-            addAction={addBrandNameAction}
-            removeAction={removeBrandNameAction}
-          />
-          <TagEditor
-            title="Domains"
-            placeholder="21analytics.ch"
-            items={brand.domains}
-            addAction={addBrandDomainAction}
-            removeAction={removeBrandDomainAction}
-          />
-        </div>
-      </div>
-      <div className={styles.subTabPanel} hidden={tab !== "models"}>
-        <section className={styles.tagSection}>
-          <p className={styles.summary}>
-            These are the defaults a free user gets. Each question is sent on
-            its own, with no conversation history.
-          </p>
-          <ul className={styles.tagList}>
-            {ENGINE_MODELS.map((item) => (
-              <li key={item.label} className={styles.tagRow}>
-                <span>{item.label}</span>
-                <span className={styles.modelName}>{item.model}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-      <div className={styles.subTabPanel} hidden={tab !== "competitors"}>
-        <div className={styles.stack}>
-          <p className={styles.summary}>
-            Competitors are searched in each answer.
-          </p>
-          <TagEditor
-            placeholder="Notabene"
-            items={brand.competitors}
-            addAction={addCompetitorAction}
-            removeAction={removeCompetitorAction}
-          />
-        </div>
-      </div>
-    </>
+      </ul>
+    </section>
+  );
+}
+
+export function SettingsCompetitors({ brand }: { brand: Brand }) {
+  return (
+    <div className={styles.stack}>
+      <p className={styles.summary}>Competitors are searched in each answer.</p>
+      <TagEditor
+        placeholder="Notabene"
+        items={brand.competitors}
+        addAction={addCompetitorAction}
+        removeAction={removeCompetitorAction}
+      />
+    </div>
   );
 }
 

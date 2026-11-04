@@ -1,5 +1,9 @@
 import { Suspense } from "react";
-import { BrandSettings } from "@/app/brand-settings";
+import {
+  SettingsBrand,
+  SettingsCompetitors,
+  SettingsModels,
+} from "@/app/brand-settings";
 import { Competitors } from "@/app/competitors";
 import { PromptList } from "@/app/prompt-list";
 import { Tabs } from "@/app/tabs";
@@ -12,13 +16,6 @@ import styles from "./page.module.css";
 export default function Home() {
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <h1>21 Analytics</h1>
-        <p>
-          Share of ChatGPT, Perplexity, and Gemini answers that name 21
-          Analytics or 21 Travel Rule.
-        </p>
-      </header>
       <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
         <Dashboard />
       </Suspense>
@@ -38,7 +35,9 @@ async function Dashboard() {
         }
         competitors={<Competitors runs={runs} names={brand.competitors} />}
         prompts={<PromptList prompts={prompts} />}
-        settings={<BrandSettings brand={brand} />}
+        settingsBrand={<SettingsBrand brand={brand} />}
+        settingsModels={<SettingsModels />}
+        settingsCompetitors={<SettingsCompetitors brand={brand} />}
       />
     );
   } catch (error) {

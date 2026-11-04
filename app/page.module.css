@@ -1127,7 +1127,17 @@
   border-bottom: 1px solid var(--line);
 }
 
+.engineLogo {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: -1px;
   padding: 8px 0 10px;
   border: none;
@@ -1143,6 +1153,24 @@
   color: var(--text-primary);
   border-bottom-color: var(--text-primary);
   font-weight: 600;
+}
+
+.tabHasErrors,
+.tabHasErrors[aria-selected="true"] {
+  color: #8f3a3a;
+}
+
+.tabHasErrors .engineLogo {
+  filter: invert(28%) sepia(24%) saturate(1200%) hue-rotate(314deg)
+    brightness(90%) contrast(90%);
+}
+
+.tabErrorDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8f3a3a;
+  flex-shrink: 0;
 }
 
 .answerTabs {

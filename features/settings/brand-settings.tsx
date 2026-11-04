@@ -10,7 +10,7 @@ import {
   removeCompetitorAction,
 } from "@/app/actions";
 import type { BrandSettings as Brand } from "@/lib/brand-fields";
-import { ENGINE_MODELS } from "@/lib/models";
+import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
 import styles from "@/app/page.module.css";
 
 export function SettingsBrand({ brand }: { brand: Brand }) {
@@ -38,12 +38,6 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
   );
 }
 
-const ENGINE_LOGOS: Record<(typeof ENGINE_MODELS)[number]["label"], string> = {
-  ChatGPT: "/brands/openai.svg",
-  Perplexity: "/brands/perplexity.svg",
-  Gemini: "/brands/gemini.svg",
-};
-
 export function SettingsModels() {
   return (
     <section className={styles.tagSection}>
@@ -56,7 +50,7 @@ export function SettingsModels() {
           <li key={item.label} className={styles.tagRow}>
             <span className={styles.modelLabel}>
               <img
-                src={ENGINE_LOGOS[item.label]}
+                src={ENGINE_LOGOS[item.engine]}
                 alt=""
                 width={18}
                 height={18}

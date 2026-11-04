@@ -7,6 +7,7 @@ import type { BrandSettings } from "@/lib/brand-fields";
 import type { Credits } from "@/lib/credit-fields";
 import { formatCost, roundUsd } from "@/lib/cost";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
+import { ENGINE_LOGOS } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
 import {
   ENGINES,
@@ -18,7 +19,6 @@ import {
 import {
   type EngineSample,
   type EngineShare,
-  failedCount,
   formatShare,
   type SamplePoint,
   samplesOf,
@@ -46,6 +46,15 @@ function scheduleLabel(cadence: ScheduleCadence): string {
   return "Daily";
 }
 
+function engineSwatchClass(
+  engine: Engine,
+  classes: typeof styles,
+): string {
+  if (engine === "chatgpt") return classes.chatgptSwatch;
+  if (engine === "perplexity") return classes.perplexitySwatch;
+  return classes.geminiSwatch;
+}
+
 function remainingJobsForSample(
   activePrompts: Prompt[],
   runs: Run[],
@@ -69,6 +78,22 @@ function remainingJobsForSample(
     if (engines.length > 0) jobs.push({ prompt, engines: [...engines] });
   }
   return jobs;
+}
+
+function sampleAttemptsComplete(
+  activePrompts: Prompt[],
+  runs: Run[],
+  sampleId: string,
+): boolean {
+  if (activePrompts.length === 0) return false;
+  const attempted = new Set(
+    runs
+      .filter((run) => run.sampleId === sampleId)
+      .map((run) => `${run.promptId}:${run.engine}`),
+  );
+  return activePrompts.every((prompt) =>
+    ENGINES.every((engine) => attempted.has(`${prompt.id}:${engine}`)),
+  );
 }
 
 function RecurringIcon() {
@@ -170,11 +195,13 @@ export function Visibility({
     samples[samples.length - 1] ??
     null;
   const overall = shareOf(scopedRuns);
-  const failed = failedCount(runs);
   const newestFirst = [...scopedRuns].reverse();
   const remainingJobs = activeSample
     ? remainingJobsForSample(active, runs, activeSample.sampleId)
     : [];
+  const sampleComplete = activeSample
+    ? sampleAttemptsComplete(active, runs, activeSample.sampleId)
+    : false;
 
   useEffect(() => {
     if (!scheduleOpen) return;
@@ -289,12 +316,6 @@ export function Visibility({
                       </button>
                     ))}
             </div>
-            {failed > 0 ? (
-              <p className={styles.summary}>
-                {failed} {failed === 1 ? "call" : "calls"} failed. This rate
-                uses the answers that came back.
-              </p>
-            ) : null}
           </div>
         </section>
         <div className={styles.runControl}>
@@ -406,18 +427,19 @@ export function Visibility({
 
       <section className={styles.card}>
         <div className={styles.legend}>
-          <span className={styles.legendItem}>
-            <span className={styles.chatgptSwatch} />
-            ChatGPT {formatShare(shareOf(scopedRuns, "chatgpt"))}
-          </span>
-          <span className={styles.legendItem}>
-            <span className={styles.perplexitySwatch} />
-            Perplexity {formatShare(shareOf(scopedRuns, "perplexity"))}
-          </span>
-          <span className={styles.legendItem}>
-            <span className={styles.geminiSwatch} />
-            Gemini {formatShare(shareOf(scopedRuns, "gemini"))}
-          </span>
+          {ENGINES.map((engine) => (
+            <span key={engine} className={styles.legendItem}>
+              <span className={engineSwatchClass(engine, styles)} />
+              <img
+                src={ENGINE_LOGOS[engine]}
+                alt=""
+                width={14}
+                height={14}
+                className={styles.engineLogo}
+              />
+              {engineLabel(engine)} {formatShare(shareOf(scopedRuns, engine))}
+            </span>
+          ))}
         </div>
         {runs.length > 0 ? (
           <RunChart
@@ -443,11 +465,13 @@ export function Visibility({
                   <span>
                     {clockLabel.format(new Date(activeSample.startedAt))} UTC
                   </span>
-                  <span>
-                    {formatCost(sampleCost(activeSample), {
-                      estimated: sampleCostEstimated(activeSample),
-                    })}
-                  </span>
+                  {sampleComplete ? (
+                    <span>
+                      {formatCost(sampleCost(activeSample), {
+                        estimated: sampleCostEstimated(activeSample),
+                      })}
+                    </span>
+                  ) : null}
                 </p>
               </div>
               {remainingJobs.length > 0 ? (
@@ -469,18 +493,45 @@ export function Visibility({
               role="tablist"
               aria-label="Answers by engine"
             >
-              {ENGINES.map((engine) => (
-                <button
-                  key={engine}
-                  type="button"
-                  className={styles.tab}
-                  role="tab"
-                  aria-selected={answerEngine === engine}
-                  onClick={() => setAnswerEngine(engine)}
-                >
-                  {engineLabel(engine)}
-                </button>
-              ))}
+              {ENGINES.map((engine) => {
+                const hasErrors = runs.some(
+                  (run) =>
+                    run.engine === engine &&
+                    run.status === "failed" &&
+                    runInSample(run, activeSample, samples),
+                );
+                return (
+                  <button
+                    key={engine}
+                    type="button"
+                    className={
+                      hasErrors
+                        ? `${styles.tab} ${styles.tabHasErrors}`
+                        : styles.tab
+                    }
+                    role="tab"
+                    aria-selected={answerEngine === engine}
+                    aria-label={
+                      hasErrors
+                        ? `${engineLabel(engine)}, has errors`
+                        : undefined
+                    }
+                    onClick={() => setAnswerEngine(engine)}
+                  >
+                    <img
+                      src={ENGINE_LOGOS[engine]}
+                      alt=""
+                      width={14}
+                      height={14}
+                      className={styles.engineLogo}
+                    />
+                    {engineLabel(engine)}
+                    {hasErrors ? (
+                      <span className={styles.tabErrorDot} aria-hidden />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
             <div className={styles.runList}>
               {newestFirst.filter(
@@ -951,10 +1002,15 @@ function sampleCost(sample: SamplePoint): number | null {
   const points = ENGINES.map((engine) => sample[engine]).filter(
     (point) => point.calls > 0,
   );
-  if (points.length === 0 || points.some((point) => point.costUsd === null)) {
+  if (points.length === 0) return null;
+  // Engines with only failed calls have null cost — treat as $0.
+  // Engines with ok answers but missing cost still block the total.
+  if (points.some((point) => point.total > 0 && point.costUsd === null)) {
     return null;
   }
-  return roundUsd(points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0));
+  return roundUsd(
+    points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0),
+  );
 }
 
 function sampleCostEstimated(sample: SamplePoint): boolean {

@@ -95,9 +95,7 @@ export function Sidenav() {
         >
           Prompts
         </Link>
-      </nav>
 
-      <div className={styles.navBottom}>
         <div className={styles.navGroup}>
           <button
             type="button"
@@ -132,7 +130,7 @@ export function Sidenav() {
             </div>
           ) : null}
         </div>
-      </div>
+      </nav>
     </aside>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import { AnswerMarkdown } from "@/app/answer-markdown";
+import { AnswerMarkdown } from "@/features/visibility/answer-markdown";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { formatCost, roundUsd } from "@/lib/cost";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
@@ -21,7 +21,7 @@ import {
   samplesOf,
   shareOf,
 } from "@/lib/visibility";
-import styles from "./page.module.css";
+import styles from "@/app/page.module.css";
 
 const timeLabel = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",

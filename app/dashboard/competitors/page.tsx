@@ -1,7 +1,24 @@
+import { Suspense } from "react";
+import { Competitors } from "@/features/competitors/competitors";
+import { readBrand } from "@/lib/brand";
+import { readRuns } from "@/lib/runs";
+import styles from "@/app/page.module.css";
+
 export default function DashboardCompetitorsPage() {
-  return <h1>Competitors</h1>;
-  // Content temporarily stubbed while layout/sidenav is rebuilt.
-  // import { Competitors } from "@/app/competitors";
-  // import { readBrand } from "@/lib/brand";
-  // import { readRuns } from "@/lib/runs";
+  return (
+    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+      <CompetitorsContent />
+    </Suspense>
+  );
+}
+
+async function CompetitorsContent() {
+  try {
+    const [runs, brand] = await Promise.all([readRuns(), readBrand()]);
+    return <Competitors runs={runs} names={brand.competitors} />;
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not load the page.";
+    return <p className={styles.error}>{message}</p>;
+  }
 }

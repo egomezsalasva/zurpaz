@@ -11,7 +11,7 @@ import {
 } from "@/app/actions";
 import type { BrandSettings as Brand } from "@/lib/brand-fields";
 import { ENGINE_MODELS } from "@/lib/models";
-import styles from "./page.module.css";
+import styles from "@/app/page.module.css";
 
 export function SettingsBrand({ brand }: { brand: Brand }) {
   return (

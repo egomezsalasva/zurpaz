@@ -1,6 +1,6 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import styles from "./page.module.css";
+import styles from "@/app/page.module.css";
 
 export function AnswerMarkdown({ text }: { text: string }) {
   return (

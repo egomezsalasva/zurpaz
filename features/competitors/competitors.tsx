@@ -1,7 +1,7 @@
 import { answerMentionsAlias } from "@/lib/mentions";
 import type { Run } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
-import styles from "./page.module.css";
+import styles from "@/app/page.module.css";
 
 export function Competitors({ runs, names }: { runs: Run[]; names: string[] }) {
   const answered = runs.filter((run) => run.status === "ok");

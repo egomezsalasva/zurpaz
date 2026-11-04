@@ -129,11 +129,12 @@
   border-radius: var(--radius-md);
   overflow-y: auto;
   background: var(--color-surface);
-  padding: 40px 32px 80px;
+  padding: var(--space-4);
 }
 
 .panel {
-  width: 100%;
+  width: min(880px, 100%);
+  margin-inline: auto;
 }
 
 @media (max-width: 720px) {
@@ -154,7 +155,7 @@
   .content {
     flex: 1;
     height: auto;
-    padding: 28px 20px 64px;
+    padding: var(--space-4);
   }
 }
 

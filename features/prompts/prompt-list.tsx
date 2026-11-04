@@ -10,7 +10,7 @@ import {
   LANGUAGES,
   type Prompt,
 } from "@/lib/prompt-fields";
-import styles from "./page.module.css";
+import styles from "@/app/page.module.css";
 
 export function PromptList({ prompts }: { prompts: Prompt[] }) {
   const activeCount = prompts.filter((prompt) => prompt.active).length;

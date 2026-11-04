@@ -1,6 +1,23 @@
+import { Suspense } from "react";
+import { SettingsCompetitors } from "@/features/settings/brand-settings";
+import { readBrand } from "@/lib/brand";
+import styles from "@/app/page.module.css";
+
 export default function SettingsCompetitorsPage() {
-  return <h1>Competitors</h1>;
-  // Content temporarily stubbed while layout/sidenav is rebuilt.
-  // import { SettingsCompetitors } from "@/app/brand-settings";
-  // import { readBrand } from "@/lib/brand";
+  return (
+    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+      <CompetitorsSettingsContent />
+    </Suspense>
+  );
+}
+
+async function CompetitorsSettingsContent() {
+  try {
+    const brand = await readBrand();
+    return <SettingsCompetitors brand={brand} />;
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not load the page.";
+    return <p className={styles.error}>{message}</p>;
+  }
 }

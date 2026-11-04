@@ -9,6 +9,8 @@ export type Citation = {
   title: string;
 };
 
+export type CostSource = "billed" | "estimated";
+
 export type Run = {
   id: string;
   promptId: string;
@@ -25,6 +27,7 @@ export type Run = {
   createdAt: string;
   error: string;
   costUsd: number | null;
+  costSource: CostSource | null;
   sampleId: string | null;
 };
 
@@ -53,6 +56,9 @@ export function isRun(value: unknown): value is Run {
     typeof run.createdAt === "string" &&
     typeof run.error === "string" &&
     (typeof run.costUsd === "number" || run.costUsd === null) &&
+    (run.costSource === "billed" ||
+      run.costSource === "estimated" ||
+      run.costSource === null) &&
     typeof run.sampleId === "string" &&
     run.sampleId.length > 0
   );

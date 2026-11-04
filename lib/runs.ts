@@ -3,7 +3,12 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { connection } from "next/server";
 import { isLanguage } from "@/lib/prompt-fields";
-import { type Citation, isEngine, type Run } from "@/lib/run-fields";
+import {
+  type Citation,
+  type CostSource,
+  isEngine,
+  type Run,
+} from "@/lib/run-fields";
 
 const dataDir = path.join(process.cwd(), "data");
 const runsPath = path.join(dataDir, "runs.json");
@@ -95,6 +100,7 @@ function parseRun(value: unknown): Run {
     createdAt,
     error: requireString(value.error, "error"),
     costUsd: parseCost(value.costUsd),
+    costSource: parseCostSource(value.costSource, value.costUsd),
     sampleId: parseSampleId(value.sampleId),
   };
 }
@@ -125,6 +131,22 @@ function parseCost(value: unknown): number | null {
     return value;
   }
   throw new Error("A stored run has an invalid cost.");
+}
+
+function parseCostSource(value: unknown, costUsd: unknown): CostSource | null {
+  if (value === "billed" || value === "estimated") return value;
+  if (value === undefined || value === null) {
+    // Legacy rows: if a cost exists, treat it as estimated.
+    if (
+      typeof costUsd === "number" &&
+      Number.isFinite(costUsd) &&
+      costUsd >= 0
+    ) {
+      return "estimated";
+    }
+    return null;
+  }
+  throw new Error("A stored run has an invalid cost source.");
 }
 
 function requireString(value: unknown, field: string): string {

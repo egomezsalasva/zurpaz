@@ -1,18 +1,22 @@
 "use client";
 
 import { Breadcrumb } from "@/app/breadcrumb";
+import { useCredits } from "@/app/credits-provider";
+import { formatCredit } from "@/lib/cost";
 import styles from "./page.module.css";
 
-const TOKENS_LEFT = 1280;
-
 export function Topbar() {
+  const { credits } = useCredits();
+
   return (
     <div className={styles.topbar}>
       <Breadcrumb />
       <div className={styles.tokenBar}>
-        <span className={styles.tokenCount}>{TOKENS_LEFT} tokens left</span>
+        <span className={styles.tokenCount}>
+          {formatCredit(credits.balanceUsd)} credit left
+        </span>
         <button type="button" className={styles.buyMoreButton}>
-          Get Tokens
+          Get credit
         </button>
       </div>
     </div>

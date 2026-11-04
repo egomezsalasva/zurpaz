@@ -10,6 +10,7 @@ export type CallUsage = {
 const MILLION = 1_000_000;
 const OPENAI_LONG_CONTEXT = 272_000;
 
+/** Rate-table estimate used only when the provider does not return a billed total. */
 export function estimateCostUsd(engine: Engine, usage: CallUsage): number {
   const cached = Math.min(usage.cachedTokens, usage.inputTokens);
   const fresh = usage.inputTokens - cached;
@@ -27,10 +28,23 @@ export function roundUsd(value: number): number {
   return Math.round(value * MILLION) / MILLION;
 }
 
-export function formatCost(costUsd: number | null): string {
+export function formatCost(
+  costUsd: number | null,
+  options?: { estimated?: boolean },
+): string {
   if (costUsd === null) return "Cost not recorded";
-  if (costUsd === 0 || costUsd >= 0.01) return `$${costUsd.toFixed(2)}`;
-  return `$${costUsd.toFixed(4)}`;
+  const amount =
+    costUsd === 0 || costUsd >= 0.01
+      ? `$${costUsd.toFixed(2)}`
+      : `$${costUsd.toFixed(4)}`;
+  return options?.estimated ? `≈${amount}` : amount;
+}
+
+export function formatCredit(balanceUsd: number): string {
+  if (balanceUsd === 0 || Math.abs(balanceUsd) >= 0.01) {
+    return `$${balanceUsd.toFixed(2)}`;
+  }
+  return `$${balanceUsd.toFixed(4)}`;
 }
 
 function geminiCost(usage: CallUsage, fresh: number, cached: number): number {

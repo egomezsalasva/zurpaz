@@ -2,9 +2,19 @@ import { connection } from "next/server";
 import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
 import { CHATGPT_MODEL, GEMINI_MODEL, PERPLEXITY_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
-import { type Citation, type Engine, engineLabel } from "@/lib/run-fields";
+import {
+  type Citation,
+  type CostSource,
+  type Engine,
+  engineLabel,
+} from "@/lib/run-fields";
 
 const REQUEST_TIMEOUT_MS = 120_000;
+
+export type RunCost = {
+  costUsd: number | null;
+  costSource: CostSource | null;
+};
 
 export type EngineAnswer = {
   answer: string;
@@ -12,6 +22,7 @@ export type EngineAnswer = {
   searched: boolean;
   model: string;
   costUsd: number | null;
+  costSource: CostSource | null;
 };
 
 export async function askEngine(
@@ -183,6 +194,7 @@ function readAnswer(
       ? record.model
       : fallbackModel;
 
+  const cost = readCost(engine, record, items);
   return {
     answer,
     citations:
@@ -192,7 +204,8 @@ function readAnswer(
         item.type === "web_search_call" || item.type === "search_results",
     ),
     model,
-    costUsd: readCost(engine, record, items),
+    costUsd: cost.costUsd,
+    costSource: cost.costSource,
   };
 }
 
@@ -225,21 +238,27 @@ function readGemini(record: Record<string, unknown>): EngineAnswer {
       ? record.modelVersion
       : GEMINI_MODEL;
 
-  return {
-    answer,
-    citations,
-    searched: queries.length > 0 || citations.length > 0,
-    model,
-    costUsd: usage
-      ? estimateCostUsd("gemini", {
+  const cost: RunCost = usage
+    ? {
+        costUsd: estimateCostUsd("gemini", {
           inputTokens: nonNegative(usage.promptTokenCount),
           cachedTokens: nonNegative(usage.cachedContentTokenCount),
           outputTokens:
             nonNegative(usage.candidatesTokenCount) +
             nonNegative(usage.thoughtsTokenCount),
           searchCalls: new Set(queries).size,
-        })
-      : null,
+        }),
+        costSource: "estimated",
+      }
+    : { costUsd: null, costSource: null };
+
+  return {
+    answer,
+    citations,
+    searched: queries.length > 0 || citations.length > 0,
+    model,
+    costUsd: cost.costUsd,
+    costSource: cost.costSource,
   };
 }
 
@@ -261,13 +280,13 @@ function readCost(
   engine: Engine,
   record: Record<string, unknown>,
   items: Record<string, unknown>[],
-): number | null {
+): RunCost {
   const usage = asRecord(record.usage);
-  if (!usage) return null;
+  if (!usage) return { costUsd: null, costSource: null };
   const reported = asRecord(usage.cost);
   const total = reported?.total_cost;
   if (typeof total === "number" && Number.isFinite(total) && total >= 0) {
-    return roundUsd(total);
+    return { costUsd: roundUsd(total), costSource: "billed" };
   }
   const details = asRecord(usage.input_tokens_details);
   const call: CallUsage = {
@@ -276,7 +295,10 @@ function readCost(
     outputTokens: nonNegative(usage.output_tokens),
     searchCalls: countSearches(items),
   };
-  return estimateCostUsd(engine, call);
+  return {
+    costUsd: estimateCostUsd(engine, call),
+    costSource: "estimated",
+  };
 }
 
 function countSearches(items: Record<string, unknown>[]): number {

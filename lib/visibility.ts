@@ -32,6 +32,7 @@ export type EngineSample = {
   mentioned: number;
   total: number;
   costUsd: number | null;
+  costEstimated: boolean;
   model: string;
 };
 
@@ -90,7 +91,8 @@ function clusterLegacy(runs: Run[]): Run[][] {
 function engineSample(group: Run[], engine: Engine): EngineSample {
   const calls = group.filter((run) => run.engine === engine);
   const answered = calls.filter((run) => run.status === "ok");
-  const recorded = calls.every((run) => run.costUsd !== null);
+  const recorded =
+    answered.length === 0 || answered.every((run) => run.costUsd !== null);
   const models = [
     ...new Set(calls.map((run) => run.model).filter((model) => model !== "")),
   ];
@@ -98,9 +100,11 @@ function engineSample(group: Run[], engine: Engine): EngineSample {
     calls: calls.length,
     mentioned: answered.filter((run) => run.mentioned).length,
     total: answered.length,
-    costUsd: recorded
-      ? roundUsd(calls.reduce((sum, run) => sum + (run.costUsd ?? 0), 0))
-      : null,
+    costUsd:
+      answered.length > 0 && recorded
+        ? roundUsd(answered.reduce((sum, run) => sum + (run.costUsd ?? 0), 0))
+        : null,
+    costEstimated: answered.some((run) => run.costSource === "estimated"),
     model: models.join(", "),
   };
 }

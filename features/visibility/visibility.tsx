@@ -1,8 +1,10 @@
 "use client";
 
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useCredits } from "@/app/credits-provider";
 import { AnswerMarkdown } from "@/features/visibility/answer-markdown";
 import type { BrandSettings } from "@/lib/brand-fields";
+import type { Credits } from "@/lib/credit-fields";
 import { formatCost, roundUsd } from "@/lib/cost";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompt-fields";
@@ -128,6 +130,7 @@ export function Visibility({
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedule, setSchedule] = useState<ScheduleCadence>("daily");
   const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
+  const { setCredits } = useCredits();
   const active = prompts.filter((prompt) => prompt.active);
   const selectedNames = brand.names.filter((name) => !offNames.includes(name));
   const scopedRuns = runs.map((run) => ({
@@ -189,6 +192,8 @@ export function Visibility({
         body: JSON.stringify({ promptId, engine, sampleId }),
       });
       const payload: unknown = await response.json();
+      const credits = readCreditsPayload(payload);
+      if (credits) setCredits(credits);
       if (isRun(payload)) return payload;
       setNote(readError(payload));
       return null;
@@ -387,6 +392,11 @@ export function Visibility({
                 </span>
                 <span>
                   {clockLabel.format(new Date(activeSample.startedAt))} UTC
+                </span>
+                <span>
+                  {formatCost(sampleCost(activeSample), {
+                    estimated: sampleCostEstimated(activeSample),
+                  })}
                 </span>
               </p>
             </div>
@@ -786,7 +796,11 @@ function RunChart({
           {tip.engine === null ? (
             <>
               <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
-              <p>{formatCost(sampleCost(tip.sample))}</p>
+              <p>
+                {formatCost(sampleCost(tip.sample), {
+                  estimated: sampleCostEstimated(tip.sample),
+                })}
+              </p>
             </>
           ) : (
             <>
@@ -797,12 +811,12 @@ function RunChart({
                   : ""}
               </p>
               <p>{rateText(tip.sample[tip.engine])}</p>
-              <p>{formatCost(tip.sample[tip.engine].costUsd)}</p>
               <p>
-                {tip.sample[tip.engine].calls}{" "}
-                {tip.sample[tip.engine].calls === 1 ? "call" : "calls"} ·{" "}
-                {timeLabel.format(new Date(tip.sample.startedAt))} UTC
+                {formatCost(tip.sample[tip.engine].costUsd, {
+                  estimated: tip.sample[tip.engine].costEstimated,
+                })}
               </p>
+              <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
             </>
           )}
         </div>
@@ -879,9 +893,17 @@ function sampleCost(sample: SamplePoint): number | null {
   return roundUsd(points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0));
 }
 
+function sampleCostEstimated(sample: SamplePoint): boolean {
+  return ENGINES.some(
+    (engine) => sample[engine].calls > 0 && sample[engine].costEstimated,
+  );
+}
+
 function runTipText(sample: SamplePoint): string {
   const when = `${timeLabel.format(new Date(sample.startedAt))} UTC`;
-  return `${when} · ${formatCost(sampleCost(sample))}`;
+  return `${when} · ${formatCost(sampleCost(sample), {
+    estimated: sampleCostEstimated(sample),
+  })}`;
 }
 
 function rateText(point: EngineSample): string {
@@ -891,11 +913,12 @@ function rateText(point: EngineSample): string {
 
 function tipText(sample: SamplePoint, engine: Engine): string {
   const point = sample[engine];
-  const calls = `${point.calls} ${point.calls === 1 ? "call" : "calls"}`;
   const name = point.model
     ? `${engineLabel(engine)} · ${point.model}`
     : engineLabel(engine);
-  return `${name} · ${rateText(point)} · ${formatCost(point.costUsd)} · ${calls}`;
+  return `${name} · ${rateText(point)} · ${formatCost(point.costUsd, {
+    estimated: point.costEstimated,
+  })} · ${timeLabel.format(new Date(sample.startedAt))} UTC`;
 }
 
 function tipAlignClass(align: Tip["align"]): string {
@@ -911,6 +934,26 @@ type Tip = {
   top: number;
   align: "start" | "center" | "end";
 };
+
+function readCreditsPayload(payload: unknown): Credits | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  if (!("credits" in payload)) return null;
+  const credits = payload.credits;
+  if (typeof credits !== "object" || credits === null) return null;
+  const record = credits as Record<string, unknown>;
+  if (
+    typeof record.balanceUsd !== "number" ||
+    !Number.isFinite(record.balanceUsd) ||
+    typeof record.startingBalanceUsd !== "number" ||
+    !Number.isFinite(record.startingBalanceUsd)
+  ) {
+    return null;
+  }
+  return {
+    balanceUsd: record.balanceUsd,
+    startingBalanceUsd: record.startingBalanceUsd,
+  };
+}
 
 function readError(payload: unknown): string {
   if (

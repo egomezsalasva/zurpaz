@@ -52,5 +52,9 @@ next-env.d.ts
 /data/brand.json
 /data/.brand-*.tmp
 
+# prepaid credit balance
+/data/credits.json
+/data/.credits-*.tmp
+
 *storybook.log
 storybook-static

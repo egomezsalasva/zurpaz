@@ -38,6 +38,12 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
   );
 }
 
+const ENGINE_LOGOS: Record<(typeof ENGINE_MODELS)[number]["label"], string> = {
+  ChatGPT: "/brands/openai.svg",
+  Perplexity: "/brands/perplexity.svg",
+  Gemini: "/brands/gemini.svg",
+};
+
 export function SettingsModels() {
   return (
     <section className={styles.tagSection}>
@@ -48,7 +54,16 @@ export function SettingsModels() {
       <ul className={styles.tagList}>
         {ENGINE_MODELS.map((item) => (
           <li key={item.label} className={styles.tagRow}>
-            <span>{item.label}</span>
+            <span className={styles.modelLabel}>
+              <img
+                src={ENGINE_LOGOS[item.label]}
+                alt=""
+                width={18}
+                height={18}
+                className={styles.modelLogo}
+              />
+              {item.label}
+            </span>
             <span className={styles.modelName}>{item.model}</span>
           </li>
         ))}

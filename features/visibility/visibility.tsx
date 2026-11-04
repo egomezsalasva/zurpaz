@@ -46,6 +46,31 @@ function scheduleLabel(cadence: ScheduleCadence): string {
   return "Daily";
 }
 
+function remainingJobsForSample(
+  activePrompts: Prompt[],
+  runs: Run[],
+  sampleId: string,
+): { prompt: Prompt; engines: Engine[] }[] {
+  const ok = new Set(
+    runs
+      .filter(
+        (run) =>
+          run.sampleId === sampleId &&
+          run.status === "ok" &&
+          activePrompts.some((prompt) => prompt.id === run.promptId),
+      )
+      .map((run) => `${run.promptId}:${run.engine}`),
+  );
+  const jobs: { prompt: Prompt; engines: Engine[] }[] = [];
+  for (const prompt of activePrompts) {
+    const engines = ENGINES.filter(
+      (engine) => !ok.has(`${prompt.id}:${engine}`),
+    );
+    if (engines.length > 0) jobs.push({ prompt, engines: [...engines] });
+  }
+  return jobs;
+}
+
 function RecurringIcon() {
   return (
     <svg
@@ -147,6 +172,9 @@ export function Visibility({
   const overall = shareOf(scopedRuns);
   const failed = failedCount(runs);
   const newestFirst = [...scopedRuns].reverse();
+  const remainingJobs = activeSample
+    ? remainingJobsForSample(active, runs, activeSample.sampleId)
+    : [];
 
   useEffect(() => {
     if (!scheduleOpen) return;
@@ -171,6 +199,27 @@ export function Visibility({
         askPrompt(prompt.id, "perplexity", sampleId),
         askPrompt(prompt.id, "gemini", sampleId),
       ]);
+      const saved = pair.filter((run) => run !== null);
+      if (saved.length > 0) {
+        setRuns((current) => [...current, ...saved]);
+      }
+    }
+    setProgress("");
+    setRunning(false);
+  }
+
+  async function runRemaining() {
+    if (running || !activeSample || remainingJobs.length === 0) return;
+    const sampleId = activeSample.sampleId;
+    setChosenSampleId(sampleId);
+    setRunning(true);
+    setNote("");
+    for (let index = 0; index < remainingJobs.length; index += 1) {
+      const job = remainingJobs[index];
+      setProgress(`Remaining ${index + 1} of ${remainingJobs.length}`);
+      const pair = await Promise.all(
+        job.engines.map((engine) => askPrompt(job.prompt.id, engine, sampleId)),
+      );
       const saved = pair.filter((run) => run !== null);
       if (saved.length > 0) {
         setRuns((current) => [...current, ...saved]);
@@ -385,20 +434,35 @@ export function Visibility({
         <section className={`${styles.card} ${styles.answersCard}`}>
           <div className={styles.answers}>
             <div className={styles.answersHead}>
-              <h2>Answers</h2>
-              <p className={styles.activeRun}>
-                <span>
-                  {dateLabel.format(new Date(activeSample.startedAt))}
-                </span>
-                <span>
-                  {clockLabel.format(new Date(activeSample.startedAt))} UTC
-                </span>
-                <span>
-                  {formatCost(sampleCost(activeSample), {
-                    estimated: sampleCostEstimated(activeSample),
-                  })}
-                </span>
-              </p>
+              <div className={styles.answersHeadMain}>
+                <h2>Answers</h2>
+                <p className={styles.activeRun}>
+                  <span>
+                    {dateLabel.format(new Date(activeSample.startedAt))}
+                  </span>
+                  <span>
+                    {clockLabel.format(new Date(activeSample.startedAt))} UTC
+                  </span>
+                  <span>
+                    {formatCost(sampleCost(activeSample), {
+                      estimated: sampleCostEstimated(activeSample),
+                    })}
+                  </span>
+                </p>
+              </div>
+              {remainingJobs.length > 0 ? (
+                <button
+                  type="button"
+                  className={styles.runRemainingButton}
+                  onClick={runRemaining}
+                  disabled={running}
+                  aria-busy={running}
+                >
+                  {running && progress.startsWith("Remaining")
+                    ? progress
+                    : `Run remaining (${remainingJobs.length})`}
+                </button>
+              ) : null}
             </div>
             <div
               className={`${styles.tabList} ${styles.answerTabs}`}

@@ -1085,14 +1085,40 @@
 
 .answersHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.answersHeadMain {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
 }
 
 .answers h2 {
   font-size: 16px;
   font-weight: 600;
+}
+
+.runRemainingButton {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.runRemainingButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .tabList {
@@ -1296,6 +1322,19 @@
 .tagRemove {
   background: transparent;
   color: var(--text-primary);
+}
+
+.modelLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelLogo {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .modelName {

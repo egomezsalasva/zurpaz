@@ -28,6 +28,16 @@ export function roundUsd(value: number): number {
   return Math.round(value * MILLION) / MILLION;
 }
 
+export const PLATFORM_FEE_RATE = 0.1;
+
+export function platformFeeUsd(costUsd: number): number {
+  return roundUsd(costUsd * PLATFORM_FEE_RATE);
+}
+
+export function chargeUsd(costUsd: number): number {
+  return roundUsd(costUsd + platformFeeUsd(costUsd));
+}
+
 export function formatCost(
   costUsd: number | null,
   options?: { estimated?: boolean },

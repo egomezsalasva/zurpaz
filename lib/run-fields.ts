@@ -28,6 +28,7 @@ export type Run = {
   error: string;
   costUsd: number | null;
   costSource: CostSource | null;
+  feeUsd: number | null;
   sampleId: string | null;
 };
 
@@ -59,6 +60,7 @@ export function isRun(value: unknown): value is Run {
     (run.costSource === "billed" ||
       run.costSource === "estimated" ||
       run.costSource === null) &&
+    (typeof run.feeUsd === "number" || run.feeUsd === null) &&
     typeof run.sampleId === "string" &&
     run.sampleId.length > 0
   );

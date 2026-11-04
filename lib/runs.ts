@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { connection } from "next/server";
 import { isLanguage } from "@/lib/prompt-fields";
+import { platformFeeUsd } from "@/lib/cost";
 import {
   type Citation,
   type CostSource,
@@ -101,6 +102,7 @@ function parseRun(value: unknown): Run {
     error: requireString(value.error, "error"),
     costUsd: parseCost(value.costUsd),
     costSource: parseCostSource(value.costSource, value.costUsd),
+    feeUsd: parseFee(value.feeUsd, value.costUsd),
     sampleId: parseSampleId(value.sampleId),
   };
 }
@@ -147,6 +149,24 @@ function parseCostSource(value: unknown, costUsd: unknown): CostSource | null {
     return null;
   }
   throw new Error("A stored run has an invalid cost source.");
+}
+
+function parseFee(value: unknown, costUsd: unknown): number | null {
+  if (value === undefined) {
+    if (
+      typeof costUsd === "number" &&
+      Number.isFinite(costUsd) &&
+      costUsd >= 0
+    ) {
+      return platformFeeUsd(costUsd);
+    }
+    return null;
+  }
+  if (value === null) return null;
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  throw new Error("A stored run has an invalid fee.");
 }
 
 function requireString(value: unknown, field: string): string {

@@ -1,4 +1,4 @@
-import { roundUsd } from "@/lib/cost";
+import { chargeUsd, roundUsd } from "@/lib/cost";
 import type { Engine, Run } from "@/lib/run-fields";
 
 export type EngineShare = {
@@ -102,7 +102,15 @@ function engineSample(group: Run[], engine: Engine): EngineSample {
     total: answered.length,
     costUsd:
       answered.length > 0 && recorded
-        ? roundUsd(answered.reduce((sum, run) => sum + (run.costUsd ?? 0), 0))
+        ? roundUsd(
+            answered.reduce((sum, run) => {
+              if (run.costUsd === null) return sum;
+              if (run.feeUsd !== null) {
+                return sum + roundUsd(run.costUsd + run.feeUsd);
+              }
+              return sum + chargeUsd(run.costUsd);
+            }, 0),
+          )
         : null,
     costEstimated: answered.some((run) => run.costSource === "estimated"),
     model: models.join(", "),

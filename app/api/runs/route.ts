@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { askEngine } from "@/lib/ask";
 import { readBrand } from "@/lib/brand";
+import { chargeUsd, platformFeeUsd } from "@/lib/cost";
 import { debitCredits } from "@/lib/credits";
 import { answerMentionsBrand } from "@/lib/mentions";
 import { readPrompts } from "@/lib/prompts";
@@ -57,6 +58,8 @@ export async function POST(request: Request) {
   try {
     const answer = await askEngine(job.engine, prompt);
     const brand = await readBrand();
+    const feeUsd =
+      answer.costUsd === null ? null : platformFeeUsd(answer.costUsd);
     const run: Run = {
       ...base,
       status: "ok",
@@ -68,11 +71,12 @@ export async function POST(request: Request) {
       error: "",
       costUsd: answer.costUsd,
       costSource: answer.costSource,
+      feeUsd,
     };
     await appendRun(run);
     let credits = null;
     if (run.costUsd !== null) {
-      credits = await debitCredits(run.costUsd);
+      credits = await debitCredits(chargeUsd(run.costUsd));
     }
     return Response.json({ ...run, credits });
   } catch (error) {
@@ -87,6 +91,7 @@ export async function POST(request: Request) {
       error: publicMessage(error),
       costUsd: null,
       costSource: null,
+      feeUsd: null,
     };
     try {
       await appendRun(run);

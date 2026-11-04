@@ -1,6 +1,6 @@
 :root {
   /* Color */
-  --color-bg: #f6f5f3;
+  --color-bg: #fff;
   --color-fg: #171717;
   --color-surface: #ffffff;
   --color-text: #171717;
@@ -26,6 +26,7 @@
   --text-sm: 13px;
   --text-md: 14px;
   --text-lg: 18px;
+  --text-xl: 20px;
   --font-sans: var(--font-suisse), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
@@ -36,15 +37,4 @@
   --text-primary: var(--color-text);
   --text-secondary: var(--color-text-muted);
   --line: var(--color-line);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #141311;
-    --color-fg: #ededed;
-    --color-surface: #1d1c19;
-    --color-text: #ededed;
-    --color-text-muted: #aaa59c;
-    --color-line: #34322c;
-  }
 }

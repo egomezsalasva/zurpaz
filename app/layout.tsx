@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { Sidenav } from "@/app/sidenav";
-import "./globals.css";
+import "@/styles/globals.css";
 import styles from "./page.module.css";
 
 const suisse = localFont({
@@ -18,7 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "21 Analytics",
   description:
     "Share of ChatGPT, Perplexity, and Gemini answers that name 21 Analytics.",

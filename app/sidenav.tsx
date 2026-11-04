@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import styles from "./page.module.css";
 
 const DASHBOARD_CHILDREN = [
@@ -27,20 +33,27 @@ function sectionFromPath(pathname: string): AccordionId | null {
 export function Sidenav() {
   const pathname = usePathname();
   const activeSection = sectionFromPath(pathname);
-  const [manualOpen, setManualOpen] = useState<AccordionId | null | undefined>(
-    undefined,
+  const [openSections, setOpenSections] = useState<AccordionId[]>(() =>
+    activeSection ? [activeSection] : [],
   );
-  const openSection = manualOpen === undefined ? activeSection : manualOpen;
 
   useEffect(() => {
-    setManualOpen(undefined);
-  }, [pathname]);
+    if (!activeSection) return;
+    setOpenSections((current) =>
+      current.includes(activeSection) ? current : [...current, activeSection],
+    );
+  }, [activeSection]);
 
   function toggleAccordion(id: AccordionId) {
-    setManualOpen((current) => {
-      const resolved = current === undefined ? activeSection : current;
-      return resolved === id ? null : id;
-    });
+    setOpenSections((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function isOpen(id: AccordionId) {
+    return openSections.includes(id);
   }
 
   return (
@@ -54,36 +67,33 @@ export function Sidenav() {
           <button
             type="button"
             className={styles.navParent}
-            aria-expanded={openSection === "dashboard"}
+            aria-expanded={isOpen("dashboard")}
             aria-current={activeSection === "dashboard" ? "page" : undefined}
             onClick={() => toggleAccordion("dashboard")}
           >
             <span>Dashboard</span>
             <span
               className={
-                openSection === "dashboard"
-                  ? styles.chevronOpen
-                  : styles.chevron
+                isOpen("dashboard") ? styles.chevronOpen : styles.chevron
               }
               aria-hidden
             >
               ▾
             </span>
           </button>
-          {openSection === "dashboard" ? (
-            <div className={styles.navChildren}>
+          {isOpen("dashboard") ? (
+            <NavChildren>
               {DASHBOARD_CHILDREN.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={styles.navChild}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  onClick={() => setManualOpen("dashboard")}
                 >
                   {item.label}
                 </Link>
               ))}
-            </div>
+            </NavChildren>
           ) : null}
         </div>
 
@@ -91,7 +101,6 @@ export function Sidenav() {
           href="/prompts"
           className={styles.navLeaf}
           aria-current={pathname === "/prompts" ? "page" : undefined}
-          onClick={() => setManualOpen(null)}
         >
           Prompts
         </Link>
@@ -100,37 +109,86 @@ export function Sidenav() {
           <button
             type="button"
             className={styles.navParent}
-            aria-expanded={openSection === "settings"}
+            aria-expanded={isOpen("settings")}
             aria-current={activeSection === "settings" ? "page" : undefined}
             onClick={() => toggleAccordion("settings")}
           >
             <span>Settings</span>
             <span
               className={
-                openSection === "settings" ? styles.chevronOpen : styles.chevron
+                isOpen("settings") ? styles.chevronOpen : styles.chevron
               }
               aria-hidden
             >
               ▾
             </span>
           </button>
-          {openSection === "settings" ? (
-            <div className={styles.navChildren}>
+          {isOpen("settings") ? (
+            <NavChildren>
               {SETTINGS_CHILDREN.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={styles.navChild}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  onClick={() => setManualOpen("settings")}
                 >
                   {item.label}
                 </Link>
               ))}
-            </div>
+            </NavChildren>
           ) : null}
         </div>
       </nav>
     </aside>
+  );
+}
+
+function NavChildren({ children }: { children: ReactNode }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [indicator, setIndicator] = useState<{
+    top: number;
+    height: number;
+  } | null>(null);
+  const pathname = usePathname();
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+
+    function update() {
+      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) {
+        setIndicator(null);
+        return;
+      }
+      setIndicator({
+        top: active.offsetTop - 2,
+        height: active.offsetHeight + 4,
+      });
+    }
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [pathname, children]);
+
+  return (
+    <div className={styles.navChildren} ref={listRef}>
+      <span
+        className={
+          indicator
+            ? `${styles.navIndicator} ${styles.navIndicatorVisible}`
+            : styles.navIndicator
+        }
+        style={
+          indicator
+            ? { top: indicator.top, height: indicator.height }
+            : undefined
+        }
+        aria-hidden
+      />
+      {children}
+    </div>
   );
 }

@@ -123,208 +123,218 @@ export function Visibility({
   }
 
   return (
-    <section className={styles.panel}>
-      <div className={styles.metrics}>
-        <div>
-          <p className={styles.gaugeValue}>{formatShare(overall)}</p>
-          <div className={styles.gaugeCaption}>
-            {overall.total === 0
-              ? "No answers yet."
-              : brand.names.length === 0
-                ? "No names to search."
-                : brand.names.map((name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className={
-                        selectedNames.includes(name)
-                          ? `${styles.nameToggle} ${styles.mentionOn}`
-                          : `${styles.nameToggle} ${styles.mentionOff}`
-                      }
-                      aria-pressed={selectedNames.includes(name)}
-                      onClick={() =>
-                        setOffNames((current) =>
-                          current.includes(name)
-                            ? current.filter((item) => item !== name)
-                            : [...current, name],
-                        )
-                      }
-                    >
-                      {name}
-                    </button>
-                  ))}
+    <div className={styles.dashboard}>
+      <section className={styles.card}>
+        <div className={styles.metrics}>
+          <div>
+            <p className={styles.gaugeValue}>{formatShare(overall)}</p>
+            <div className={styles.gaugeCaption}>
+              {overall.total === 0
+                ? "No answers yet."
+                : brand.names.length === 0
+                  ? "No names to search."
+                  : brand.names.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className={
+                          selectedNames.includes(name)
+                            ? `${styles.nameToggle} ${styles.mentionOn}`
+                            : `${styles.nameToggle} ${styles.mentionOff}`
+                        }
+                        aria-pressed={selectedNames.includes(name)}
+                        onClick={() =>
+                          setOffNames((current) =>
+                            current.includes(name)
+                              ? current.filter((item) => item !== name)
+                              : [...current, name],
+                          )
+                        }
+                      >
+                        {name}
+                      </button>
+                    ))}
+            </div>
+            {failed > 0 ? (
+              <p className={styles.summary}>
+                {failed} {failed === 1 ? "call" : "calls"} failed. This rate
+                uses the answers that came back.
+              </p>
+            ) : null}
           </div>
-          {failed > 0 ? (
+          <div className={styles.runControl}>
+            <button
+              type="button"
+              className={styles.runButton}
+              onClick={runSample}
+              disabled={running || active.length === 0}
+              aria-busy={running}
+            >
+              {running ? progress : "Run"}
+            </button>
             <p className={styles.summary}>
-              {failed} {failed === 1 ? "call" : "calls"} failed. This rate uses
-              the answers that came back.
+              {active.length} active{" "}
+              {active.length === 1 ? "prompt" : "prompts"}
             </p>
-          ) : null}
+            {note ? <p className={styles.error}>{note}</p> : null}
+          </div>
         </div>
-        <div className={styles.runControl}>
-          <button
-            type="button"
-            className={styles.runButton}
-            onClick={runSample}
-            disabled={running || active.length === 0}
-            aria-busy={running}
-          >
-            {running ? progress : "Run"}
-          </button>
-          <p className={styles.summary}>
-            {active.length} active {active.length === 1 ? "prompt" : "prompts"}
-          </p>
-          {note ? <p className={styles.error}>{note}</p> : null}
+      </section>
+
+      <section className={styles.card}>
+        <div className={styles.legend}>
+          <span className={styles.legendItem}>
+            <span className={styles.chatgptSwatch} />
+            ChatGPT {formatShare(shareOf(scopedRuns, "chatgpt"))}
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.perplexitySwatch} />
+            Perplexity {formatShare(shareOf(scopedRuns, "perplexity"))}
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.geminiSwatch} />
+            Gemini {formatShare(shareOf(scopedRuns, "gemini"))}
+          </span>
         </div>
-      </div>
-
-      <div className={styles.legend}>
-        <span className={styles.legendItem}>
-          <span className={styles.chatgptSwatch} />
-          ChatGPT {formatShare(shareOf(scopedRuns, "chatgpt"))}
-        </span>
-        <span className={styles.legendItem}>
-          <span className={styles.perplexitySwatch} />
-          Perplexity {formatShare(shareOf(scopedRuns, "perplexity"))}
-        </span>
-        <span className={styles.legendItem}>
-          <span className={styles.geminiSwatch} />
-          Gemini {formatShare(shareOf(scopedRuns, "gemini"))}
-        </span>
-      </div>
-
-      {runs.length > 0 ? (
-        <RunChart
-          runs={scopedRuns}
-          activeSampleId={activeSample?.sampleId ?? ""}
-          onSelectSample={setChosenSampleId}
-        />
-      ) : null}
+        {runs.length > 0 ? (
+          <RunChart
+            runs={scopedRuns}
+            activeSampleId={activeSample?.sampleId ?? ""}
+            onSelectSample={setChosenSampleId}
+          />
+        ) : (
+          <p className={styles.summary}>Run prompts to see the chart.</p>
+        )}
+      </section>
 
       {activeSample ? (
-        <div className={styles.answers}>
-          <div className={styles.answersHead}>
-            <h2>Answers</h2>
-            <p className={styles.activeRun}>
-              <span>{dateLabel.format(new Date(activeSample.startedAt))}</span>
-              <span>
-                {clockLabel.format(new Date(activeSample.startedAt))} UTC
-              </span>
-            </p>
-          </div>
-          <div
-            className={`${styles.tabList} ${styles.answerTabs}`}
-            role="tablist"
-            aria-label="Answers by engine"
-          >
-            {ENGINES.map((engine) => (
-              <button
-                key={engine}
-                type="button"
-                className={styles.tab}
-                role="tab"
-                aria-selected={answerEngine === engine}
-                onClick={() => setAnswerEngine(engine)}
-              >
-                {engineLabel(engine)}
-              </button>
-            ))}
-          </div>
-          <div className={styles.runList}>
-            {newestFirst.filter(
-              (run) =>
-                run.engine === answerEngine &&
-                runInSample(run, activeSample, samples),
-            ).length === 0 ? (
-              <p className={styles.summary}>No answers yet.</p>
-            ) : null}
-            {newestFirst
-              .filter(
+        <section className={`${styles.card} ${styles.answersCard}`}>
+          <div className={styles.answers}>
+            <div className={styles.answersHead}>
+              <h2>Answers</h2>
+              <p className={styles.activeRun}>
+                <span>
+                  {dateLabel.format(new Date(activeSample.startedAt))}
+                </span>
+                <span>
+                  {clockLabel.format(new Date(activeSample.startedAt))} UTC
+                </span>
+              </p>
+            </div>
+            <div
+              className={`${styles.tabList} ${styles.answerTabs}`}
+              role="tablist"
+              aria-label="Answers by engine"
+            >
+              {ENGINES.map((engine) => (
+                <button
+                  key={engine}
+                  type="button"
+                  className={styles.tab}
+                  role="tab"
+                  aria-selected={answerEngine === engine}
+                  onClick={() => setAnswerEngine(engine)}
+                >
+                  {engineLabel(engine)}
+                </button>
+              ))}
+            </div>
+            <div className={styles.runList}>
+              {newestFirst.filter(
                 (run) =>
                   run.engine === answerEngine &&
                   runInSample(run, activeSample, samples),
-              )
-              .map((run) => (
-                <article key={run.id} className={styles.run}>
-                  <p className={styles.runMeta}>
-                    <span>{engineLabel(run.engine)}</span>
-                    <span>
-                      {run.status === "failed"
-                        ? "Failed"
-                        : run.mentioned
-                          ? "Mentioned"
-                          : "Not mentioned"}
-                    </span>
-                    {run.status === "ok" && !run.searched ? (
-                      <span>No web search</span>
-                    ) : null}
-                    <time dateTime={run.createdAt}>
-                      {timeLabel.format(new Date(run.createdAt))} UTC
-                    </time>
-                  </p>
-                  <p className={styles.promptText}>{run.promptText}</p>
-                  {run.status === "failed" ? (
-                    <p className={styles.error}>{run.error}</p>
-                  ) : (
-                    <details className={styles.answerBlock}>
-                      <summary className={styles.answerToggle}>
-                        Answer
-                        {run.citations.length > 0
-                          ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
-                          : ""}
-                      </summary>
-                      <AnswerMarkdown text={run.answer} />
-                      {run.citations.length > 0 ? (
-                        <ul className={styles.citations}>
-                          {run.citations.map((citation) => (
-                            <li key={citation.url}>
-                              <a
-                                href={citation.url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {citation.title}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
+              ).length === 0 ? (
+                <p className={styles.summary}>No answers yet.</p>
+              ) : null}
+              {newestFirst
+                .filter(
+                  (run) =>
+                    run.engine === answerEngine &&
+                    runInSample(run, activeSample, samples),
+                )
+                .map((run) => (
+                  <article key={run.id} className={styles.run}>
+                    <p className={styles.runMeta}>
+                      <span>{engineLabel(run.engine)}</span>
+                      <span>
+                        {run.status === "failed"
+                          ? "Failed"
+                          : run.mentioned
+                            ? "Mentioned"
+                            : "Not mentioned"}
+                      </span>
+                      {run.status === "ok" && !run.searched ? (
+                        <span>No web search</span>
                       ) : null}
-                    </details>
-                  )}
-                  {run.status === "ok" ? (
-                    <div className={styles.mentionGroups}>
-                      <div className={styles.mentionBadges}>
-                        {brand.names.map((name) => (
-                          <MentionBadge
-                            key={name}
-                            name={name}
-                            present={answerMentionsAlias(run.answer, name)}
-                          />
-                        ))}
-                      </div>
-                      {brand.domains.length > 0 ? (
+                      <time dateTime={run.createdAt}>
+                        {timeLabel.format(new Date(run.createdAt))} UTC
+                      </time>
+                    </p>
+                    <p className={styles.promptText}>{run.promptText}</p>
+                    {run.status === "failed" ? (
+                      <p className={styles.error}>{run.error}</p>
+                    ) : (
+                      <details className={styles.answerBlock}>
+                        <summary className={styles.answerToggle}>
+                          Answer
+                          {run.citations.length > 0
+                            ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
+                            : ""}
+                        </summary>
+                        <AnswerMarkdown text={run.answer} />
+                        {run.citations.length > 0 ? (
+                          <ul className={styles.citations}>
+                            {run.citations.map((citation) => (
+                              <li key={citation.url}>
+                                <a
+                                  href={citation.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {citation.title}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </details>
+                    )}
+                    {run.status === "ok" ? (
+                      <div className={styles.mentionGroups}>
                         <div className={styles.mentionBadges}>
-                          {brand.domains.map((domain) => (
+                          {brand.names.map((name) => (
                             <MentionBadge
-                              key={domain}
-                              name={domain}
-                              present={sourceMatchesDomain(
-                                run.answer,
-                                run.citations.map((citation) => citation.url),
-                                domain,
-                              )}
+                              key={name}
+                              name={name}
+                              present={answerMentionsAlias(run.answer, name)}
                             />
                           ))}
                         </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </article>
-              ))}
+                        {brand.domains.length > 0 ? (
+                          <div className={styles.mentionBadges}>
+                            {brand.domains.map((domain) => (
+                              <MentionBadge
+                                key={domain}
+                                name={domain}
+                                present={sourceMatchesDomain(
+                                  run.answer,
+                                  run.citations.map((citation) => citation.url),
+                                  domain,
+                                )}
+                              />
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+            </div>
           </div>
-        </div>
+        </section>
       ) : null}
-    </section>
+    </div>
   );
 }
 

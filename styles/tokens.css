@@ -1,0 +1,50 @@
+:root {
+  /* Color */
+  --color-bg: #f6f5f3;
+  --color-fg: #171717;
+  --color-surface: #ffffff;
+  --color-text: #171717;
+  --color-text-muted: #5c5852;
+  --color-line: #e4e0d8;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+
+  /* Type */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 18px;
+  --font-sans: var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+
+  /* Aliases — existing CSS keeps working until we migrate call sites */
+  --background: var(--color-bg);
+  --foreground: var(--color-fg);
+  --surface: var(--color-surface);
+  --text-primary: var(--color-text);
+  --text-secondary: var(--color-text-muted);
+  --line: var(--color-line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141311;
+    --color-fg: #ededed;
+    --color-surface: #1d1c19;
+    --color-text: #ededed;
+    --color-text-muted: #aaa59c;
+    --color-line: #34322c;
+  }
+}

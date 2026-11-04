@@ -1,3 +1,4 @@
+import { Breadcrumb } from "@/app/breadcrumb";
 import { geistMono, suisse } from "@/app/fonts";
 import { Sidenav } from "@/app/sidenav";
 import "@/styles/globals.css";
@@ -16,8 +17,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className={styles.page}>
           <div className={styles.shell}>
             <Sidenav />
-            <div className={styles.content}>
-              <div className={styles.panel}>{children}</div>
+            <div className={styles.main}>
+              <Breadcrumb />
+              <div className={styles.content}>
+                <div className={styles.panel}>{children}</div>
+              </div>
             </div>
           </div>
         </div>

@@ -142,12 +142,20 @@
   padding: var(--space-6);
 }
 
-.breadcrumb {
+.topbar {
   flex: none;
   display: flex;
   align-items: center;
-  height: calc(18px * 1.2);
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: calc(18px * 1.2);
   margin-bottom: var(--space-2);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .breadcrumbList {
@@ -156,9 +164,42 @@
   align-items: center;
   gap: 0;
   margin: 0;
+  margin-left: var(--space-3);
   padding: 0;
   list-style: none;
-  margin-left: var(--space-3);
+}
+
+.tokenBar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  margin-left: auto;
+}
+
+.tokenCount {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.buyMoreButton {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.buyMoreButton:hover {
+  border-color: var(--color-text-muted);
+  background: var(--color-bg);
 }
 
 .breadcrumbItem {

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "next": "16.4.3",
@@ -21,7 +23,18 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "storybook": "^10.6.5",
+    "@storybook/nextjs-vite": "^10.6.5",
+    "@chromatic-com/storybook": "latest",
+    "@storybook/addon-vitest": "^10.6.5",
+    "@storybook/addon-a11y": "^10.6.5",
+    "@storybook/addon-docs": "^10.6.5",
+    "@storybook/addon-mcp": "^10.6.5",
+    "vite": "latest",
+    "vitest": "4.1.12",
+    "@vitest/browser-playwright": "4.1.12",
+    "playwright": "latest"
   },
   "packageManager": "pnpm@10.25.0"
 }

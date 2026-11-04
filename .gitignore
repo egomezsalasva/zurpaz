@@ -51,3 +51,6 @@ next-env.d.ts
 # brand names and domains
 /data/brand.json
 /data/.brand-*.tmp
+
+*storybook.log
+storybook-static

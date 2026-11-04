@@ -1,21 +1,7 @@
-import { Geist_Mono } from "next/font/google";
-import localFont from "next/font/local";
+import { geistMono, suisse } from "@/app/fonts";
 import { Sidenav } from "@/app/sidenav";
 import "@/styles/globals.css";
 import styles from "./page.module.css";
-
-const suisse = localFont({
-  src: "../public/fonts/SuisseIntl-Regular.woff",
-  weight: "400",
-  style: "normal",
-  variable: "--font-suisse",
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata = {
   title: "21 Analytics",

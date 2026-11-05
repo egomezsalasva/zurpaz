@@ -173,6 +173,7 @@ export function Visibility({
   const [note, setNote] = useState("");
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
   const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
+  const [focusEngines, setFocusEngines] = useState<Engine[]>([]);
   const [offNames, setOffNames] = useState<string[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedule, setSchedule] = useState<ScheduleCadence>("daily");
@@ -208,6 +209,14 @@ export function Visibility({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scheduleOpen]);
+
+  function toggleFocusEngine(engine: Engine) {
+    setFocusEngines((current) =>
+      current.includes(engine)
+        ? current.filter((item) => item !== engine)
+        : [...current, engine],
+    );
+  }
 
   async function runSample() {
     if (running || active.length === 0) return;
@@ -425,7 +434,16 @@ export function Visibility({
       <section className={styles.card}>
         <div className={styles.legend}>
           {ENGINES.map((engine) => (
-            <span key={engine} className={styles.legendItem}>
+            <button
+              key={engine}
+              type="button"
+              className={
+                focusEngines.includes(engine)
+                  ? `${styles.legendItem} ${styles.legendItemActive}`
+                  : styles.legendItem
+              }
+              onClick={() => toggleFocusEngine(engine)}
+            >
               <span className={engineSwatchClass(engine, styles)} />
               <img
                 src={ENGINE_LOGOS[engine]}
@@ -435,13 +453,14 @@ export function Visibility({
                 className={styles.engineLogo}
               />
               {engineLabel(engine)} {formatShare(shareOf(scopedRuns, engine))}
-            </span>
+            </button>
           ))}
         </div>
         {runs.length > 0 ? (
           <RunChart
             runs={scopedRuns}
             activeSampleId={activeSample?.sampleId ?? ""}
+            focusEngines={focusEngines}
             onSelectSample={setChosenSampleId}
           />
         ) : (
@@ -721,16 +740,29 @@ function runInSample(
 function RunChart({
   runs,
   activeSampleId,
+  focusEngines,
   onSelectSample,
 }: {
   runs: Run[];
   activeSampleId: string;
+  focusEngines: Engine[];
   onSelectSample: (sampleId: string) => void;
 }) {
   const samples = samplesOf(runs);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const [chartWidth, setChartWidth] = useState(0);
+  const scopedEngines = focusEngines.length > 0 ? focusEngines : [...ENGINES];
+  const targetRange =
+    focusEngines.length === 0
+      ? { yMin: 0, yMax: 100 }
+      : scaleRange(engineRateBounds(samples, scopedEngines));
+  const rangeRef = useRef(targetRange);
+  const [range, setRange] = useState(targetRange);
+
+  function engineDimmed(engine: Engine): boolean {
+    return focusEngines.length > 0 && !focusEngines.includes(engine);
+  }
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
@@ -740,6 +772,36 @@ function RunChart({
     observer.observe(wrap);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (
+      tip?.engine &&
+      focusEngines.length > 0 &&
+      !focusEngines.includes(tip.engine)
+    ) {
+      setTip(null);
+    }
+  }, [focusEngines, tip]);
+
+  useEffect(() => {
+    let frame = 0;
+    const animate = () => {
+      const current = rangeRef.current;
+      const next = {
+        yMin: lerp(current.yMin, targetRange.yMin, 0.14),
+        yMax: lerp(current.yMax, targetRange.yMax, 0.14),
+      };
+      const close =
+        Math.abs(next.yMin - targetRange.yMin) < 0.05 &&
+        Math.abs(next.yMax - targetRange.yMax) < 0.05;
+      rangeRef.current = close ? targetRange : next;
+      setRange(rangeRef.current);
+      if (!close) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [targetRange.yMin, targetRange.yMax]);
+
   const width = 640;
   const height = 236;
   const scale = chartWidth > 0 ? chartWidth / width : 1;
@@ -750,11 +812,14 @@ function RunChart({
   const padBottom = 60;
   const innerWidth = width - padLeft - padRight;
   const innerHeight = height - padTop - padBottom;
+  const { yMin, yMax } = range;
+  const span = Math.max(yMax - yMin, 0.0001);
+  const ticks = yTicks(yMin, yMax);
   const xCenter = (index: number) => padLeft + ((index + 1) * innerWidth) / 8;
-  const yAt = (value: number) => padTop + ((100 - value) / 100) * innerHeight;
+  const yAt = (value: number) => padTop + ((yMax - value) / span) * innerHeight;
   const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
     xCenter(index) + sameRateShift(sample, engine, sameRateStep);
-  const runMarkY = yAt(0) + 16;
+  const runMarkY = padTop + innerHeight + 16;
 
   function showTip(
     event: MouseEvent<SVGElement>,
@@ -784,7 +849,7 @@ function RunChart({
         role="img"
         aria-label="Each run. Hover a dot for that engine, or the square for the whole run."
       >
-        {[0, 50, 100].map((tick) => (
+        {ticks.map((tick) => (
           <g key={tick}>
             <line
               className={styles.gridLine}
@@ -794,7 +859,7 @@ function RunChart({
               y2={yAt(tick)}
             />
             <text className={styles.axisLabel} x={0} y={yAt(tick) + 4}>
-              {tick}
+              {formatTick(tick)}
             </text>
           </g>
         ))}
@@ -818,14 +883,17 @@ function RunChart({
         <ChartLine
           className={styles.chatgptLine}
           d={enginePath(samples, "chatgpt", xAt, yAt)}
+          opacity={engineDimmed("chatgpt") ? 0.18 : 1}
         />
         <ChartLine
           className={styles.perplexityLine}
           d={enginePath(samples, "perplexity", xAt, yAt)}
+          opacity={engineDimmed("perplexity") ? 0.18 : 1}
         />
         <ChartLine
           className={styles.geminiLine}
           d={enginePath(samples, "gemini", xAt, yAt)}
+          opacity={engineDimmed("gemini") ? 0.18 : 1}
         />
         {samples.flatMap((sample, index) =>
           ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
@@ -835,6 +903,7 @@ function RunChart({
               cx={xAt(sample, index, engine)}
               cy={yAt(dotHeight(sample[engine]))}
               r={DOT_RADIUS}
+              opacity={engineDimmed(engine) ? 0.18 : 1}
             />
           )),
         )}
@@ -879,24 +948,29 @@ function RunChart({
           </g>
         ))}
         {samples.flatMap((sample, index) =>
-          ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => (
-            <g key={`${sample.sampleId}-${engine}-hit`}>
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
-              <circle
-                className={styles.hit}
-                aria-label={tipText(sample, engine)}
-                cx={xAt(sample, index, engine)}
-                cy={yAt(dotHeight(sample[engine]))}
-                r={
-                  enginesAtSameRate(sample, engine).length < 2 ? 12 : DOT_RADIUS
-                }
-                onMouseEnter={(event) => showTip(event, sample, engine)}
-                onMouseLeave={() => setTip(null)}
-              >
-                <title>{tipText(sample, engine)}</title>
-              </circle>
-            </g>
-          )),
+          ENGINES.filter((engine) => sample[engine].calls > 0).map((engine) => {
+            if (engineDimmed(engine)) return null;
+            return (
+              <g key={`${sample.sampleId}-${engine}-hit`}>
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
+                <circle
+                  className={styles.hit}
+                  aria-label={tipText(sample, engine)}
+                  cx={xAt(sample, index, engine)}
+                  cy={yAt(dotHeight(sample[engine]))}
+                  r={
+                    enginesAtSameRate(sample, engine).length < 2
+                      ? 12
+                      : DOT_RADIUS
+                  }
+                  onMouseEnter={(event) => showTip(event, sample, engine)}
+                  onMouseLeave={() => setTip(null)}
+                >
+                  <title>{tipText(sample, engine)}</title>
+                </circle>
+              </g>
+            );
+          }),
         )}
       </svg>
       {tip ? (
@@ -937,9 +1011,17 @@ function RunChart({
   );
 }
 
-function ChartLine({ className, d }: { className: string; d: string }) {
+function ChartLine({
+  className,
+  d,
+  opacity = 1,
+}: {
+  className: string;
+  d: string;
+  opacity?: number;
+}) {
   if (!d) return null;
-  return <path className={className} d={d} />;
+  return <path className={className} d={d} opacity={opacity} />;
 }
 
 function enginePath(
@@ -961,6 +1043,58 @@ function enginePath(
 
 const DOT_RADIUS = 4.5;
 const SAME_RATE_OVERLAP_PX = 2;
+
+function engineRateBounds(
+  samples: SamplePoint[],
+  engines: Engine[],
+): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const sample of samples) {
+    for (const engine of engines) {
+      const point = sample[engine];
+      if (point.calls === 0 || point.total === 0) continue;
+      const value = dotHeight(point);
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    return { min: 0, max: 100 };
+  }
+  return { min, max };
+}
+
+function scaleRange(bounds: { min: number; max: number }): {
+  yMin: number;
+  yMax: number;
+} {
+  if (bounds.max <= bounds.min) {
+    const pad = Math.max(1, Math.abs(bounds.max) * 0.1);
+    return {
+      yMin: Math.max(0, bounds.min - pad),
+      yMax: Math.min(100, bounds.max + pad),
+    };
+  }
+  return { yMin: bounds.min, yMax: bounds.max };
+}
+
+function lerp(from: number, to: number, amount: number): number {
+  return from + (to - from) * amount;
+}
+
+function yTicks(yMin: number, yMax: number): number[] {
+  const steps = 4;
+  return Array.from(
+    { length: steps + 1 },
+    (_, index) => yMin + ((yMax - yMin) * index) / steps,
+  );
+}
+
+function formatTick(value: number): string {
+  if (Math.abs(value) >= 10 || Math.abs(value) < 0.05) return value.toFixed(0);
+  return value.toFixed(1).replace(/\.0$/, "");
+}
 
 function sameRateShift(
   sample: SamplePoint,

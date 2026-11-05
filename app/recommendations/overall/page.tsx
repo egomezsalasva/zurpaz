@@ -1,58 +1,13 @@
-import { Suspense } from "react";
-import { RecommendationsOverall } from "@/features/recommendations/overall";
-import { readBrand } from "@/lib/brand";
-import {
-  discoveredSourcesForBrand,
-  readDiscoveredSources,
-} from "@/lib/competitor-source-discovery";
-import { readOverallBoard } from "@/lib/overall-recommendations";
-import { readOpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
-import { buildRecommendationSnapshot } from "@/lib/recommendation-sources";
-import { readPrompts } from "@/lib/prompts";
-import { readRuns } from "@/lib/runs";
-import styles from "@/app/page.module.css";
+import { redirect } from "next/navigation";
 
-export default function RecommendationsOverallPage() {
-  return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
-      <OverallContent />
-    </Suspense>
-  );
-}
-
-async function OverallContent() {
-  try {
-    const [
-      prompts,
-      runs,
-      brand,
-      initialBoard,
-      discoveredStore,
-      initialSourceStatuses,
-    ] = await Promise.all([
-      readPrompts(),
-      readRuns(),
-      readBrand(),
-      readOverallBoard(),
-      readDiscoveredSources(),
-      readOpportunitySourceStatuses(),
-    ]);
-    const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
-    const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
-    return (
-      <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
-        <RecommendationsOverall
-          snapshot={snapshot}
-          initialBoard={initialBoard}
-          initialDiscovered={discoveredSources}
-          discoveredAt={discoveredStore?.discoveredAt ?? null}
-          initialSourceStatuses={initialSourceStatuses}
-        />
-      </Suspense>
-    );
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Could not load the page.";
-    return <p className={styles.error}>{message}</p>;
+export default async function RecommendationsOverallRedirect({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
+  if (params.tab === "sources") {
+    redirect("/recommendations/sources");
   }
+  redirect("/recommendations/action-plan");
 }

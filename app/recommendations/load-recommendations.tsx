@@ -1,0 +1,67 @@
+import { Suspense } from "react";
+import { RecommendationsOverall } from "@/features/recommendations/overall";
+import { readBrand } from "@/lib/brand";
+import {
+  discoveredSourcesForBrand,
+  readDiscoveredSources,
+} from "@/lib/competitor-source-discovery";
+import { readOverallBoard } from "@/lib/overall-recommendations";
+import { readOpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
+import { buildRecommendationSnapshot } from "@/lib/recommendation-sources";
+import { readPrompts } from "@/lib/prompts";
+import { readRuns } from "@/lib/runs";
+import styles from "@/app/page.module.css";
+
+export function RecommendationsPageShell({
+  page,
+}: {
+  page: "action-plan" | "sources";
+}) {
+  return (
+    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+      <RecommendationsContent page={page} />
+    </Suspense>
+  );
+}
+
+async function RecommendationsContent({
+  page,
+}: {
+  page: "action-plan" | "sources";
+}) {
+  try {
+    const [
+      prompts,
+      runs,
+      brand,
+      initialBoard,
+      discoveredStore,
+      initialSourceStatuses,
+    ] = await Promise.all([
+      readPrompts(),
+      readRuns(),
+      readBrand(),
+      readOverallBoard(),
+      readDiscoveredSources(),
+      readOpportunitySourceStatuses(),
+    ]);
+    const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
+    const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
+    return (
+      <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+        <RecommendationsOverall
+          page={page}
+          snapshot={snapshot}
+          initialBoard={initialBoard}
+          initialDiscovered={discoveredSources}
+          discoveredAt={discoveredStore?.discoveredAt ?? null}
+          initialSourceStatuses={initialSourceStatuses}
+        />
+      </Suspense>
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not load the page.";
+    return <p className={styles.error}>{message}</p>;
+  }
+}

@@ -249,12 +249,14 @@ const CATEGORY_LABEL: Record<TaskCategory, string> = {
 };
 
 export function RecommendationsOverall({
+  page,
   snapshot,
   initialBoard,
   initialDiscovered,
   discoveredAt,
   initialSourceStatuses,
 }: {
+  page: "action-plan" | "sources";
   snapshot: RecommendationSnapshot | null;
   initialBoard: OverallRecommendationBoard | null;
   initialDiscovered: OpportunitySource[];
@@ -275,15 +277,16 @@ export function RecommendationsOverall({
   const [error, setError] = useState("");
   const searchParams = useSearchParams();
   const router = useRouter();
-  const panelTab =
-    searchParams.get("tab") === "sources" ? "sources" : ("plan" as const);
+  const listTab =
+    searchParams.get("tab") === "closed" ? "closed" : ("open" as const);
+  const pagePath =
+    page === "sources"
+      ? "/recommendations/sources"
+      : "/recommendations/action-plan";
   const [gitlabOpen, setGitlabOpen] = useState(false);
 
-  function setPanelTab(tab: "plan" | "sources") {
-    const href =
-      tab === "sources"
-        ? "/recommendations/overall?tab=sources"
-        : "/recommendations/overall?tab=plan";
+  function setListTab(tab: "open" | "closed") {
+    const href = tab === "closed" ? `${pagePath}?tab=closed` : pagePath;
     router.replace(href, { scroll: false });
   }
   // Strategy UI temporarily disabled
@@ -554,223 +557,199 @@ export function RecommendationsOverall({
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
+      {page === "action-plan" ? (
+        <div className={styles.recoTabActions}>
+          <button
+            type="button"
+            className={styles.runButton}
+            onClick={() => generate("expand")}
+            disabled={!snapshot || Boolean(busy) || discovering}
+            aria-busy={busy === "expand"}
+          >
+            {busy === "expand" ? "Expanding…" : "Expand Action Plan"}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className={styles.recoTabActions}>
+            <button
+              type="button"
+              className={styles.recoSecondaryButton}
+              onClick={discoverSources}
+              disabled={Boolean(busy) || discovering}
+              aria-busy={discovering}
+            >
+              {discovering ? "Discovering…" : "Discover More Sources"}
+            </button>
+          </div>
+          {discoverStatus ? (
+            <p className={styles.recoDiscoverStatus} aria-live="polite">
+              {discoverStatus}
+            </p>
+          ) : null}
+          {lastDiscoveredAt ? (
+            <p className={styles.recoSourceMeta}>
+              Last web discovery {formatDate(lastDiscoveredAt)} UTC
+            </p>
+          ) : null}
+        </>
+      )}
+
       <section className={styles.recoPanel}>
         <div
           className={`${styles.tabList} ${styles.answerTabs}`}
           role="tablist"
-          aria-label="Recommendations panels"
+          aria-label={
+            page === "sources"
+              ? "Opportunity source lists"
+              : "Action plan lists"
+          }
         >
           <button
             type="button"
             className={styles.tab}
             role="tab"
-            aria-selected={panelTab === "plan"}
-            onClick={() => setPanelTab("plan")}
+            aria-selected={listTab === "open"}
+            onClick={() => setListTab("open")}
           >
-            Action Plan
+            {page === "sources" ? "Opportunity Sources" : "Action Plan"}
           </button>
           <button
             type="button"
             className={styles.tab}
             role="tab"
-            aria-selected={panelTab === "sources"}
-            onClick={() => setPanelTab("sources")}
+            aria-selected={listTab === "closed"}
+            onClick={() => setListTab("closed")}
           >
-            Opportunity Sources
+            Closed
           </button>
         </div>
 
-        {panelTab === "plan" ? (
+        {page === "action-plan" ? (
           <div className={styles.recoSection} role="tabpanel">
             {!snapshot ? (
               <p className={styles.summary}>
                 Run visibility first to unlock the plan.
               </p>
-            ) : (
-              <>
-                <div className={styles.recoTabActions}>
-                  <button
-                    type="button"
-                    className={styles.runButton}
-                    onClick={() => generate("expand")}
-                    disabled={Boolean(busy) || discovering}
-                    aria-busy={busy === "expand"}
+            ) : listTab === "open" ? (
+              <div className={styles.recoPlanTasks}>
+                {openTasks.length > 0 ? (
+                  <ol className={styles.recoTaskList}>
+                    {openTasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        busy={updatingId === task.id}
+                        onDone={() => setTaskStatus(task.id, "done")}
+                        onClose={() => setTaskStatus(task.id, "closed")}
+                        onGitlab={() => setGitlabOpen(true)}
+                        onSave={(content) => saveTaskContent(task.id, content)}
+                      />
+                    ))}
+                  </ol>
+                ) : board && board.tasks.length > 0 ? (
+                  <p className={styles.summary}>
+                    No open tasks. Expand the plan or review Closed.
+                  </p>
+                ) : (
+                  <p className={styles.summary}>
+                    No tasks yet. Expand the action plan to generate some.
+                  </p>
+                )}
+              </div>
+            ) : archivedTasks.length > 0 ? (
+              <ol className={styles.recoTaskList}>
+                {archivedTasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className={`${styles.recoTask} ${styles.recoTaskArchived}`}
                   >
-                    {busy === "expand" ? "Expanding…" : "Expand Action Plan"}
-                  </button>
-                  {/* Strategy UI temporarily disabled
-                  <button
-                    type="button"
-                    className={styles.recoSecondaryButton}
-                    onClick={() => generate("strategy")}
-                    disabled={Boolean(busy) || discovering}
-                    aria-busy={busy === "strategy"}
-                  >
-                    {busy === "strategy"
-                      ? "Regenerating…"
-                      : "Regenerate Strategy"}
-                  </button>
-                  */}
-                </div>
-                <div className={styles.recoPlanTasks}>
-                  {openTasks.length > 0 ? (
-                    <ol className={styles.recoTaskList}>
-                      {openTasks.map((task) => (
-                        <TaskCard
-                          key={task.id}
-                          task={task}
-                          busy={updatingId === task.id}
-                          onDone={() => setTaskStatus(task.id, "done")}
-                          onClose={() => setTaskStatus(task.id, "closed")}
-                          onGitlab={() => setGitlabOpen(true)}
-                          onSave={(content) =>
-                            saveTaskContent(task.id, content)
-                          }
-                        />
-                      ))}
-                    </ol>
-                  ) : board && board.tasks.length > 0 ? (
-                    <p className={styles.summary}>
-                      No open tasks. Generate more or review the archive below.
-                    </p>
-                  ) : null}
-                  {archivedTasks.length > 0 ? (
-                    <div className={styles.recoArchive}>
-                      <h3 className={styles.recoHeading}>Archive</h3>
-                      <p className={styles.summary}>
-                        Done and closed tasks stay here so Generate more won’t
-                        suggest them again.
-                      </p>
-                      <ol className={styles.recoTaskList}>
-                        {archivedTasks.map((task) => (
-                          <li
-                            key={task.id}
-                            className={`${styles.recoTask} ${styles.recoTaskArchived}`}
-                          >
-                            <div className={styles.recoTaskHead}>
-                              <strong>{task.title}</strong>
-                              <span className={styles.recoTaskBadges}>
-                                <span className={styles.recoCategory}>
-                                  {categoryLabel(task.category)}
-                                </span>
-                                <span className={styles.recoStatus}>
-                                  {task.status}
-                                </span>
-                              </span>
-                            </div>
-                            <TaskMarkdown
-                              text={task.why}
-                              className={styles.recoTaskWhy}
-                            />
-                            <TaskMarkdown
-                              text={task.action}
-                              className={styles.recoTaskAction}
-                            />
-                          </li>
-                        ))}
-                      </ol>
+                    <div className={styles.recoTaskHead}>
+                      <strong>{task.title}</strong>
+                      <span className={styles.recoTaskBadges}>
+                        <span className={styles.recoCategory}>
+                          {categoryLabel(task.category)}
+                        </span>
+                        <span className={styles.recoStatus}>{task.status}</span>
+                      </span>
                     </div>
-                  ) : null}
-                </div>
-                {/* Strategy panel temporarily disabled
-                <div className={styles.recoPlanLayout}>
-                  <aside className={styles.recoPlanNarrative}>
-                    ...
-                  </aside>
-                </div>
-                */}
-              </>
+                    <TaskMarkdown
+                      text={task.why}
+                      className={styles.recoTaskWhy}
+                    />
+                    <TaskMarkdown
+                      text={task.action}
+                      className={styles.recoTaskAction}
+                    />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className={styles.summary}>No closed tasks yet.</p>
             )}
           </div>
         ) : (
           <div className={styles.recoSection} role="tabpanel">
-            <div className={styles.recoTabActions}>
-              <button
-                type="button"
-                className={styles.recoSecondaryButton}
-                onClick={discoverSources}
-                disabled={Boolean(busy) || discovering}
-                aria-busy={discovering}
-              >
-                {discovering ? "Discovering…" : "Discover More Sources"}
-              </button>
-            </div>
-            {discoverStatus ? (
-              <p className={styles.recoDiscoverStatus} aria-live="polite">
-                {discoverStatus}
-              </p>
-            ) : null}
-            {lastDiscoveredAt ? (
-              <p className={styles.recoSourceMeta}>
-                Last web discovery {formatDate(lastDiscoveredAt)} UTC
-              </p>
-            ) : null}
-            {openSources.length > 0 ? (
-              <ul className={styles.recoSourceList}>
-                {openSources.map((source) => (
-                  <SourceCard
-                    key={source.host}
-                    source={source}
-                    busy={updatingSourceHost === source.host}
-                    onDone={() => setSourceStatus(source.host, "done")}
-                    onClose={() => setSourceStatus(source.host, "closed")}
-                  />
-                ))}
-              </ul>
-            ) : sources.length > 0 ? (
-              <p className={styles.summary}>
-                No open sources. Review the archive below.
-              </p>
-            ) : (
-              <p className={styles.summary}>
-                No opportunity sources yet. Run visibility and/or Discover
-                sources.
-              </p>
-            )}
-            {archivedSources.length > 0 ? (
-              <div className={styles.recoArchive}>
-                <h3 className={styles.recoHeading}>Archive</h3>
-                <p className={styles.summary}>
-                  Done and closed sources stay here so they stay out of the open
-                  list.
-                </p>
+            {listTab === "open" ? (
+              openSources.length > 0 ? (
                 <ul className={styles.recoSourceList}>
-                  {archivedSources.map((source) => {
-                    const status =
-                      sourceStatuses[source.host.toLowerCase()] ?? "done";
-                    return (
-                      <li
-                        key={source.host}
-                        className={`${styles.recoSourceRow} ${styles.recoTaskArchived}`}
-                      >
-                        <div className={styles.recoSourceMain}>
-                          <div className={styles.recoSourceIdentity}>
-                            <a
-                              href={source.exampleUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {source.host}
-                            </a>
-                            <span className={styles.recoOriginBadges}>
-                              <span className={styles.recoStatus}>
-                                {status}
-                              </span>
-                            </span>
-                          </div>
-                          <div className={styles.recoSourceMetaBlock}>
-                            <span className={styles.recoSourceMeta}>
-                              {source.competitorMentions} competitor citation
-                              {source.competitorMentions === 1 ? "" : "s"}
-                            </span>
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
+                  {openSources.map((source) => (
+                    <SourceCard
+                      key={source.host}
+                      source={source}
+                      busy={updatingSourceHost === source.host}
+                      onDone={() => setSourceStatus(source.host, "done")}
+                      onClose={() => setSourceStatus(source.host, "closed")}
+                    />
+                  ))}
                 </ul>
-              </div>
-            ) : null}
+              ) : sources.length > 0 ? (
+                <p className={styles.summary}>
+                  No open sources. Review Closed.
+                </p>
+              ) : (
+                <p className={styles.summary}>
+                  No opportunity sources yet. Run visibility and/or Discover
+                  sources.
+                </p>
+              )
+            ) : archivedSources.length > 0 ? (
+              <ul className={styles.recoSourceList}>
+                {archivedSources.map((source) => {
+                  const status =
+                    sourceStatuses[source.host.toLowerCase()] ?? "done";
+                  return (
+                    <li
+                      key={source.host}
+                      className={`${styles.recoSourceRow} ${styles.recoTaskArchived}`}
+                    >
+                      <div className={styles.recoSourceMain}>
+                        <div className={styles.recoSourceIdentity}>
+                          <a
+                            href={source.exampleUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {source.host}
+                          </a>
+                          <span className={styles.recoOriginBadges}>
+                            <span className={styles.recoStatus}>{status}</span>
+                          </span>
+                        </div>
+                        <div className={styles.recoSourceMetaBlock}>
+                          <span className={styles.recoSourceMeta}>
+                            {source.competitorMentions} competitor citation
+                            {source.competitorMentions === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className={styles.summary}>No closed sources yet.</p>
+            )}
           </div>
         )}
       </section>

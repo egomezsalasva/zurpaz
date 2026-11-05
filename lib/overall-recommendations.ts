@@ -228,6 +228,39 @@ export async function updateOverallTaskStatus(input: {
   return next;
 }
 
+export async function updateOverallTaskContent(input: {
+  id: string;
+  title: string;
+  why: string;
+  action: string;
+}): Promise<OverallRecommendationBoard> {
+  await connection();
+  const title = input.title.trim();
+  const why = input.why.trim();
+  const action = input.action.trim();
+  if (!title || !why || !action) {
+    throw new Error("Title, why, and action are required.");
+  }
+
+  let next: OverallRecommendationBoard | null = null;
+  await enqueueWrite((store) => {
+    const index = store.tasks.findIndex((task) => task.id === input.id);
+    if (index < 0) throw new Error("That task was not found.");
+    const now = new Date().toISOString();
+    const tasks = store.tasks.map((task, i) =>
+      i === index ? { ...task, title, why, action, updatedAt: now } : task,
+    );
+    next = {
+      ...store,
+      updatedAt: now,
+      tasks,
+    };
+    return next;
+  });
+  if (!next) throw new Error("Could not update the task.");
+  return next;
+}
+
 export async function reviseOverallStrategy(input: {
   prompt: string;
 }): Promise<OverallRecommendationBoard> {

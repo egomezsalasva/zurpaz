@@ -4,6 +4,7 @@ import type { TaskStatus } from "@/lib/overall-recommendation-fields";
 import {
   generateOverallPlan,
   reviseOverallStrategy,
+  updateOverallTaskContent,
   updateOverallTaskStatus,
 } from "@/lib/overall-recommendations";
 import { readPrompts } from "@/lib/prompts";
@@ -83,8 +84,48 @@ export async function PATCH(request: Request) {
   }
 
   const id = typeof record.id === "string" ? record.id.trim() : "";
+  if (!id) {
+    return Response.json(
+      {
+        error:
+          "Provide a strategy prompt, or a task id with status or content fields.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const hasContent =
+    typeof record.title === "string" ||
+    typeof record.why === "string" ||
+    typeof record.action === "string";
+  if (hasContent) {
+    if (
+      typeof record.title !== "string" ||
+      typeof record.why !== "string" ||
+      typeof record.action !== "string"
+    ) {
+      return Response.json(
+        { error: "Provide title, why, and action to edit a task." },
+        { status: 400 },
+      );
+    }
+    try {
+      const board = await updateOverallTaskContent({
+        id,
+        title: record.title,
+        why: record.why,
+        action: record.action,
+      });
+      return Response.json(board);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Could not update the task.";
+      return Response.json({ error: message }, { status: 400 });
+    }
+  }
+
   const status = record.status;
-  if (!id || (status !== "open" && status !== "done" && status !== "closed")) {
+  if (status !== "open" && status !== "done" && status !== "closed") {
     return Response.json(
       {
         error:

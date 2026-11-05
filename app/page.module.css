@@ -1872,7 +1872,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.recoTaskHead strong {
+  font-size: var(--text-lg);
 }
 
 .recoPriority {
@@ -1905,11 +1910,63 @@
   margin-bottom: 6px;
 }
 
+.recoTaskEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recoTaskEditField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.recoTaskEditInput,
+.recoTaskEditArea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.recoTaskEditArea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.recoTaskEditInput:focus,
+.recoTaskEditArea:focus {
+  outline: 2px solid color-mix(in srgb, var(--text-primary) 25%, transparent);
+  outline-offset: 1px;
+}
+
 .recoTaskActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: var(--space-3);
+}
+
+.recoTaskActionsStart,
+.recoTaskActionsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recoTaskActionsEnd {
+  margin-left: auto;
 }
 
 .recoTaskButton {
@@ -1924,7 +1981,22 @@
   cursor: pointer;
 }
 
-.recoTaskButton:disabled {
+.recoTaskIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.recoTaskButton:disabled,
+.recoTaskIconButton:disabled {
   opacity: 0.6;
   cursor: wait;
 }

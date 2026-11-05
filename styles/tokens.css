@@ -27,6 +27,9 @@
   --text-md: 14px;
   --text-lg: 18px;
   --text-xl: 20px;
+  --text-2xl: 25.792px;
+  --text-3xl: 38.4px;
+  --text-display: 49.6px;
   --font-sans: var(--font-suisse), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 

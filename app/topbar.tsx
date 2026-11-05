@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Breadcrumb } from "@/app/breadcrumb";
 import { useCredits } from "@/app/credits-provider";
 import { formatCredit } from "@/lib/cost";
@@ -10,7 +11,9 @@ export function Topbar() {
 
   return (
     <div className={styles.topbar}>
-      <Breadcrumb />
+      <Suspense fallback={null}>
+        <Breadcrumb />
+      </Suspense>
       <div className={styles.tokenBar}>
         <span className={styles.tokenCount}>
           {formatCredit(credits.balanceUsd)} credit left

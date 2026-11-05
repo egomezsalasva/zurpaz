@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type {
   OverallRecommendationBoard,
@@ -18,12 +18,22 @@ import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
 
-const dateLabel = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
+const dateParts = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
   year: "numeric",
   timeZone: "UTC",
 });
+
+function formatDate(value: string | Date): string {
+  const parts = dateParts.formatToParts(
+    value instanceof Date ? value : new Date(value),
+  );
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  return `${day}/${month}/${year}`;
+}
 
 const CATEGORY_LABEL: Record<TaskCategory, string> = {
   web: "Web",
@@ -213,13 +223,6 @@ export function RecommendationsOverall({
 
   return (
     <div className={styles.stack}>
-      <p className={styles.summary}>
-        Overall reviews every prompt and your current brand visibility, then
-        builds a plan to improve it with proven AEO methods. You’ll get
-        actionable tasks, plus a scan of sites and sources where competitors
-        already appear so we can suggest places your brand could show up too.
-      </p>
-
       {!snapshot ? (
         <p className={styles.summary}>
           Run visibility first to unlock overall recommendations.
@@ -227,28 +230,36 @@ export function RecommendationsOverall({
       ) : (
         <section className={styles.recoSnapshot}>
           <div className={styles.recoMetric}>
-            <span className={styles.recoMetricLabel}>Overall</span>
+            <MetricLabel tip="Brand mention rate across all engines">
+              Overall
+            </MetricLabel>
             <strong>{formatShare(snapshot.overall)}</strong>
           </div>
+          <div className={styles.recoMetricDivider} aria-hidden />
           {ENGINES.map((engine) => (
             <div key={engine} className={styles.recoMetric}>
-              <span className={styles.recoMetricLabel}>
+              <MetricLabel tip={`Brand mention rate on ${engineLabel(engine)}`}>
                 {engineLabel(engine)}
-              </span>
+              </MetricLabel>
               <strong>{formatShare(snapshot.byEngine[engine])}</strong>
             </div>
           ))}
+          <div className={styles.recoMetricDivider} aria-hidden />
           <div className={styles.recoMetric}>
-            <span className={styles.recoMetricLabel}>Opportunity Sources</span>
+            <MetricLabel tip="Sites citing competitors, not you">
+              Opportunity Sources
+            </MetricLabel>
             <strong>{sources.length}</strong>
           </div>
           <div className={styles.recoMetric}>
-            <span className={styles.recoMetricLabel}>Answers</span>
+            <MetricLabel tip="Successful answers in this run">
+              Answers
+            </MetricLabel>
             <strong>{snapshot.okCount}</strong>
           </div>
           <div className={styles.recoMetric}>
-            <span className={styles.recoMetricLabel}>Sample</span>
-            <strong>{dateLabel.format(new Date(snapshot.startedAt))}</strong>
+            <MetricLabel tip="Visibility run date">Sample</MetricLabel>
+            <strong>{formatDate(snapshot.startedAt)}</strong>
           </div>
         </section>
       )}
@@ -396,8 +407,7 @@ export function RecommendationsOverall({
             ) : null}
             {lastDiscoveredAt ? (
               <p className={styles.recoSourceMeta}>
-                Last web discovery{" "}
-                {dateLabel.format(new Date(lastDiscoveredAt))} UTC
+                Last web discovery {formatDate(lastDiscoveredAt)} UTC
               </p>
             ) : null}
             {sources.length > 0 ? (
@@ -509,6 +519,42 @@ export function RecommendationsOverall({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function MetricLabel({ tip, children }: { tip: string; children: ReactNode }) {
+  return (
+    <span className={styles.recoMetricLabel}>
+      {children}
+      <span className={styles.recoMetricInfo}>
+        <button
+          type="button"
+          className={styles.recoMetricInfoButton}
+          aria-label={tip}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <circle
+              cx="6"
+              cy="6"
+              r="5.25"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+            />
+            <path
+              d="M6 5.25v3.5M6 3.4h.01"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+        <span className={styles.recoMetricTip} role="tooltip">
+          {tip}
+        </span>
+      </span>
+    </span>
   );
 }
 

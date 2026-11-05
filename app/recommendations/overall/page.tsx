@@ -32,12 +32,14 @@ async function OverallContent() {
     const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
     const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
-      <RecommendationsOverall
-        snapshot={snapshot}
-        initialBoard={initialBoard}
-        initialDiscovered={discoveredSources}
-        discoveredAt={discoveredStore?.discoveredAt ?? null}
-      />
+      <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+        <RecommendationsOverall
+          snapshot={snapshot}
+          initialBoard={initialBoard}
+          initialDiscovered={discoveredSources}
+          discoveredAt={discoveredStore?.discoveredAt ?? null}
+        />
+      </Suspense>
     );
   } catch (error) {
     const message =

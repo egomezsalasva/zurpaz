@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,6 +23,67 @@ import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
+
+type ScheduleCadence = "daily" | "weekly" | "biweekly";
+
+const SCHEDULE_OPTIONS: {
+  value: ScheduleCadence;
+  label: string;
+  hint: string;
+}[] = [
+  { value: "daily", label: "Daily", hint: "Once every day" },
+  { value: "weekly", label: "Weekly", hint: "Once every week" },
+  { value: "biweekly", label: "Biweekly", hint: "Once every two weeks" },
+];
+
+function scheduleLabel(cadence: ScheduleCadence): string {
+  if (cadence === "weekly") return "Weekly";
+  if (cadence === "biweekly") return "Biweekly";
+  return "Daily";
+}
+
+function RecurringIcon() {
+  return (
+    <svg
+      className={styles.scheduleIcon}
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      aria-hidden="true"
+    >
+      <path
+        d="M13.2 8a5.2 5.2 0 0 0-8.9-3.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.4 2.6v2.6h2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2.8 8a5.2 5.2 0 0 0 8.9 3.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.6 13.4v-2.6h-2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 const dateParts = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -295,11 +356,29 @@ export function RecommendationsOverall({
       ? "/recommendations/sources"
       : "/recommendations/action-plan";
   const [gitlabOpen, setGitlabOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [schedules, setSchedules] = useState<
+    Record<"action-plan" | "sources", ScheduleCadence>
+  >({
+    "action-plan": "daily",
+    sources: "daily",
+  });
+  const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
+  const schedule = schedules[page];
 
   function setListTab(tab: "open" | "closed") {
     const href = tab === "closed" ? `${pagePath}?tab=closed` : pagePath;
     router.replace(href, { scroll: false });
   }
+
+  useEffect(() => {
+    if (!scheduleOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setScheduleOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scheduleOpen]);
   // Strategy UI temporarily disabled
   // const [strategyPrompt, setStrategyPrompt] = useState("");
   // const [revisingStrategy, setRevisingStrategy] = useState(false);
@@ -586,6 +665,17 @@ export function RecommendationsOverall({
         <div className={styles.recoTabActions}>
           <button
             type="button"
+            className={styles.scheduleButton}
+            onClick={() => {
+              setDraftSchedule(schedule);
+              setScheduleOpen(true);
+            }}
+          >
+            <RecurringIcon />
+            Running {scheduleLabel(schedule)}
+          </button>
+          <button
+            type="button"
             className={styles.runButton}
             onClick={() => generate("expand")}
             disabled={!snapshot || Boolean(busy) || discovering}
@@ -599,6 +689,17 @@ export function RecommendationsOverall({
           <div className={styles.recoTabActions}>
             <button
               type="button"
+              className={styles.scheduleButton}
+              onClick={() => {
+                setDraftSchedule(schedule);
+                setScheduleOpen(true);
+              }}
+            >
+              <RecurringIcon />
+              Running {scheduleLabel(schedule)}
+            </button>
+            <button
+              type="button"
               className={styles.recoSecondaryButton}
               onClick={discoverSources}
               disabled={Boolean(busy) || discovering}
@@ -610,11 +711,6 @@ export function RecommendationsOverall({
           {discoverStatus ? (
             <p className={styles.recoDiscoverStatus} aria-live="polite">
               {discoverStatus}
-            </p>
-          ) : null}
-          {lastDiscoveredAt ? (
-            <p className={styles.recoSourceMeta}>
-              Last web discovery {formatDate(lastDiscoveredAt)} UTC
             </p>
           ) : null}
         </>
@@ -774,6 +870,91 @@ export function RecommendationsOverall({
           </div>
         )}
       </section>
+
+      {scheduleOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={() => setScheduleOpen(false)}
+        >
+          <div
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reco-schedule-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHead}>
+              <h2 id="reco-schedule-title">Run schedule</h2>
+              <button
+                type="button"
+                className={styles.modalClose}
+                aria-label="Close"
+                onClick={() => setScheduleOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              {page === "sources"
+                ? "Choose how often to discover more sources."
+                : "Choose how often to expand the action plan."}
+            </p>
+            <div
+              className={styles.scheduleOptions}
+              role="radiogroup"
+              aria-label="Schedule cadence"
+            >
+              {SCHEDULE_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className={
+                    draftSchedule === option.value
+                      ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
+                      : styles.scheduleOption
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="reco-schedule"
+                    value={option.value}
+                    checked={draftSchedule === option.value}
+                    onChange={() => setDraftSchedule(option.value)}
+                  />
+                  <span className={styles.scheduleOptionLabel}>
+                    {option.label}
+                  </span>
+                  <span className={styles.scheduleOptionHint}>
+                    {option.hint}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalSecondary}
+                onClick={() => setScheduleOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.modalPrimary}
+                onClick={() => {
+                  setSchedules((current) => ({
+                    ...current,
+                    [page]: draftSchedule,
+                  }));
+                  setScheduleOpen(false);
+                }}
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {gitlabOpen ? (
         <div

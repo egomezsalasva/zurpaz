@@ -1790,13 +1790,18 @@
 }
 
 .recoTabActions .runButton,
-.recoTabActions .recoSecondaryButton {
+.recoTabActions .recoSecondaryButton,
+.recoTabActions .scheduleButton {
   flex: 0 0 auto;
   width: auto;
   min-width: 0;
   height: 34px;
   padding: 0 16px;
   font-size: 13px;
+}
+
+.recoTabActions .runButton,
+.recoTabActions .recoSecondaryButton {
   border: 1px solid var(--text-primary);
   background: var(--text-primary);
   color: var(--background);

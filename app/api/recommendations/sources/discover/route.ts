@@ -4,7 +4,9 @@ import {
   discoverCompetitorSources,
   type DiscoveryProgress,
 } from "@/lib/competitor-source-discovery";
+import { readPrompts } from "@/lib/prompts";
 import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
+import { readRuns } from "@/lib/runs";
 
 export const maxDuration = 300;
 
@@ -24,9 +26,15 @@ export async function POST() {
       }
 
       try {
-        const brand = await readBrand();
+        const [brand, runs, prompts] = await Promise.all([
+          readBrand(),
+          readRuns(),
+          readPrompts(),
+        ]);
         const store = await discoverCompetitorSources({
           brand,
+          runs,
+          prompts,
           onProgress: (progress) => {
             send({ type: "progress", progress });
           },
@@ -47,7 +55,6 @@ export async function POST() {
   return new Response(stream, {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
     },
   });
 }

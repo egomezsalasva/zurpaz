@@ -962,7 +962,44 @@ function readSource(value: unknown): OpportunitySource | null {
     exampleTitle: row.exampleTitle,
     exampleUrl: row.exampleUrl,
     origins: origins.length > 0 ? [...origins] : ["run"],
+    contactEmail:
+      typeof row.contactEmail === "string" ? row.contactEmail : null,
+    contactFormUrl:
+      typeof row.contactFormUrl === "string" ? row.contactFormUrl : null,
+    contacts: readOpportunityContacts(row.contacts),
   };
+}
+
+function readOpportunityContacts(
+  value: unknown,
+): OpportunitySource["contacts"] {
+  if (!Array.isArray(value)) return [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const contact = item as Record<string, unknown>;
+    if (
+      typeof contact.name !== "string" ||
+      typeof contact.role !== "string" ||
+      typeof contact.profileUrl !== "string"
+    ) {
+      continue;
+    }
+    const source: OpportunitySource["contacts"][number]["source"] =
+      contact.source === "site" ||
+      contact.source === "linkedin" ||
+      contact.source === "search"
+        ? contact.source
+        : "search";
+    return [
+      {
+        name: contact.name,
+        role: contact.role,
+        profileUrl: contact.profileUrl,
+        source,
+      },
+    ];
+  }
+  return [];
 }
 
 function isMissingFile(error: unknown): boolean {

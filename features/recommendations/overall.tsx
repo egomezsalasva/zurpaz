@@ -37,6 +37,40 @@ function formatDate(value: string | Date): string {
   return `${day}/${month}/${year}`;
 }
 
+function SourceContacts({ source }: { source: OpportunitySource }) {
+  const person = source.contacts[0] ?? null;
+  const hasContacts =
+    Boolean(source.contactEmail) ||
+    Boolean(source.contactFormUrl) ||
+    Boolean(person);
+
+  if (!hasContacts) {
+    if (!source.origins.includes("search")) return null;
+    return (
+      <p className={styles.recoSourceContactsEmpty}>No contact found yet</p>
+    );
+  }
+
+  return (
+    <div className={styles.recoSourceContacts}>
+      {source.contactEmail ? (
+        <a href={`mailto:${source.contactEmail}`}>{source.contactEmail}</a>
+      ) : null}
+      {source.contactFormUrl ? (
+        <a href={source.contactFormUrl} target="_blank" rel="noreferrer">
+          Contact form
+        </a>
+      ) : null}
+      {person ? (
+        <a href={person.profileUrl} target="_blank" rel="noreferrer">
+          {person.name}
+          {person.role ? ` · ${person.role}` : ""}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 const CATEGORY_LABEL: Record<TaskCategory, string> = {
   web: "Web",
   docs: "Docs",
@@ -492,6 +526,7 @@ export function RecommendationsOverall({
                         {source.exampleTitle}
                       </p>
                     ) : null}
+                    <SourceContacts source={source} />
                   </li>
                 ))}
               </ul>

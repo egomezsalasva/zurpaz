@@ -17,6 +17,13 @@ import {
 
 export type OpportunityOrigin = "run" | "search";
 
+export type OpportunityContact = {
+  name: string;
+  role: string;
+  profileUrl: string;
+  source: "site" | "linkedin" | "search";
+};
+
 export type OpportunitySource = {
   host: string;
   competitorMentions: number;
@@ -26,7 +33,21 @@ export type OpportunitySource = {
   exampleTitle: string;
   exampleUrl: string;
   origins: OpportunityOrigin[];
+  contactEmail: string | null;
+  contactFormUrl: string | null;
+  contacts: OpportunityContact[];
 };
+
+export function emptyOpportunityContacts(): Pick<
+  OpportunitySource,
+  "contactEmail" | "contactFormUrl" | "contacts"
+> {
+  return {
+    contactEmail: null,
+    contactFormUrl: null,
+    contacts: [],
+  };
+}
 
 export type DiscoveredSourcesStore = {
   discoveredAt: string;
@@ -155,6 +176,9 @@ export function mergeOpportunitySources(
     exampleTitle: string;
     exampleUrl: string;
     origins: Set<OpportunityOrigin>;
+    contactEmail: string | null;
+    contactFormUrl: string | null;
+    contacts: OpportunityContact[];
   };
   const hosts = new Map<string, Acc>();
 
@@ -167,6 +191,9 @@ export function mergeOpportunitySources(
       exampleTitle: row.exampleTitle,
       exampleUrl: row.exampleUrl,
       origins: new Set<OpportunityOrigin>(),
+      contactEmail: null,
+      contactFormUrl: null,
+      contacts: [],
     };
     current.competitorMentions += row.competitorMentions;
     current.brandMentions += row.brandMentions;
@@ -176,6 +203,15 @@ export function mergeOpportunitySources(
     if (!current.exampleUrl && row.exampleUrl) {
       current.exampleTitle = row.exampleTitle;
       current.exampleUrl = row.exampleUrl;
+    }
+    if (!current.contactEmail && row.contactEmail) {
+      current.contactEmail = row.contactEmail;
+    }
+    if (!current.contactFormUrl && row.contactFormUrl) {
+      current.contactFormUrl = row.contactFormUrl;
+    }
+    if (current.contacts.length === 0 && row.contacts.length > 0) {
+      current.contacts = row.contacts.slice(0, 1);
     }
     hosts.set(row.host, current);
   }
@@ -190,6 +226,9 @@ export function mergeOpportunitySources(
       exampleTitle: row.exampleTitle,
       exampleUrl: row.exampleUrl,
       origins: [...row.origins].sort(),
+      contactEmail: row.contactEmail,
+      contactFormUrl: row.contactFormUrl,
+      contacts: row.contacts.slice(0, 1),
     }))
     .filter(
       (row) =>
@@ -307,6 +346,7 @@ function citationGaps(input: {
       exampleTitle: row.exampleTitle,
       exampleUrl: row.exampleUrl,
       origins: ["run" as const],
+      ...emptyOpportunityContacts(),
     }))
     .filter(
       (row) =>

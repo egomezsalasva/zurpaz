@@ -1866,6 +1866,26 @@
   font-size: 13px;
 }
 
+.recoSourceContacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.recoSourceContacts a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recoSourceContactsEmpty {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 .recoTaskHead {
   display: flex;
   flex-wrap: wrap;

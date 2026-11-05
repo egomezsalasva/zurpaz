@@ -5,10 +5,16 @@ import { connection } from "next/server";
 import { webSearchCitations } from "@/lib/ask";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
-import type {
-  DiscoveredSourcesStore,
-  OpportunitySource,
+import type { Prompt } from "@/lib/prompt-fields";
+import {
+  buildRecommendationSnapshot,
+  emptyOpportunityContacts,
+  type DiscoveredSourcesStore,
+  type OpportunityContact,
+  type OpportunitySource,
 } from "@/lib/recommendation-sources";
+import type { Run } from "@/lib/run-fields";
+import { enrichSourceContacts } from "@/lib/source-contact-enrichment";
 
 export type { DiscoveredSourcesStore };
 
@@ -21,6 +27,8 @@ export type DiscoveryProgress = {
 
 const dataDir = path.join(process.cwd(), "data");
 const storePath = path.join(dataDir, "opportunity-sources.json");
+const MIN_SHARE_OF_VOICE = 10;
+const MAX_NEW_HOSTS_PER_RUN = 8;
 
 let writeTail: Promise<void> = Promise.resolve();
 
@@ -45,12 +53,51 @@ export async function readDiscoveredSources(): Promise<DiscoveredSourcesStore | 
 
 export async function discoverCompetitorSources(input: {
   brand: BrandSettings;
+  runs: Run[];
+  prompts: Prompt[];
   onProgress?: (progress: DiscoveryProgress) => void;
 }): Promise<DiscoveredSourcesStore> {
   await connection();
-  const competitors = uniqueNames(input.brand.competitors);
-  if (competitors.length === 0) {
+  const allCompetitors = uniqueNames(input.brand.competitors);
+  if (allCompetitors.length === 0) {
     throw new Error("Add competitors in Settings before discovering sources.");
+  }
+
+  const competitorKey = competitorKeyOf(allCompetitors);
+  const existingStore = await readDiscoveredSources();
+  const existingSources =
+    existingStore && existingStore.competitorKey === competitorKey
+      ? existingStore.sources
+      : [];
+  const knownHosts = new Set(existingSources.map((source) => source.host));
+
+  const qualifying = qualifyingCompetitors({
+    brand: input.brand,
+    runs: input.runs,
+    prompts: input.prompts,
+    competitors: allCompetitors,
+  });
+  const skipped = allCompetitors.filter(
+    (name) =>
+      !qualifying.some(
+        (row) => row.toLocaleLowerCase() === name.toLocaleLowerCase(),
+      ),
+  );
+
+  if (qualifying.length === 0) {
+    const store: DiscoveredSourcesStore = {
+      discoveredAt: new Date().toISOString(),
+      competitorKey,
+      sources: existingSources,
+    };
+    await enqueueWrite(store);
+    input.onProgress?.({
+      message: `No competitors at ≥${MIN_SHARE_OF_VOICE}% share of voice; kept ${existingSources.length} existing sources`,
+      step: 1,
+      total: 1,
+      hostsFound: existingSources.length,
+    });
+    return store;
   }
 
   const brandDomains = input.brand.domains
@@ -71,101 +118,97 @@ export async function discoverCompetitorSources(input: {
     exampleUrl: string;
   };
   const hosts = new Map<string, Acc>();
-  const queriesPerCompetitor = discoveryQueries(competitors[0] ?? "x").length;
-  const total = Math.max(1, competitors.length * queriesPerCompetitor);
+  const searchTotal = qualifying.length;
+  const enrichBudget = MAX_NEW_HOSTS_PER_RUN;
+  const total = searchTotal + enrichBudget + 1;
   let step = 0;
 
   input.onProgress?.({
-    message: `Starting web discovery for ${competitors.length} competitors…`,
+    message:
+      skipped.length > 0
+        ? `Searching ${qualifying.length} competitors (≥${MIN_SHARE_OF_VOICE}% SoV); skipped ${skipped.join(", ")}`
+        : `Searching ${qualifying.length} competitors (≥${MIN_SHARE_OF_VOICE}% SoV)…`,
     step: 0,
     total,
-    hostsFound: 0,
+    hostsFound: knownHosts.size,
   });
 
-  for (const competitor of competitors) {
-    const queries = discoveryQueries(competitor);
-    let queryIndex = 0;
-    for (const query of queries) {
-      queryIndex += 1;
-      step += 1;
+  for (const competitor of qualifying) {
+    step += 1;
+    const query = discoveryQuery(competitor);
+    input.onProgress?.({
+      message: `Searching ${competitor}…`,
+      step,
+      total,
+      hostsFound: knownHosts.size + hosts.size,
+    });
+
+    let result: {
+      answer: string;
+      citations: { url: string; title: string }[];
+    };
+    try {
+      result = await webSearchCitations(query, "US");
+    } catch {
       input.onProgress?.({
-        message: `Searching ${competitor} (${queryIndex}/${queries.length})…`,
+        message: `Search failed for ${competitor}, continuing…`,
         step,
         total,
-        hostsFound: hosts.size,
+        hostsFound: knownHosts.size + hosts.size,
       });
-      let result: {
-        answer: string;
-        citations: { url: string; title: string }[];
-      };
-      try {
-        result = await webSearchCitations(query, "US");
-      } catch {
-        input.onProgress?.({
-          message: `Search failed for ${competitor} (${queryIndex}/${queries.length}), continuing…`,
-          step,
-          total,
-          hostsFound: hosts.size,
-        });
+      continue;
+    }
+
+    const brandMentioned = answerMentionsBrand(
+      result.answer,
+      input.brand.names,
+    );
+    const urls = result.citations.map((citation) => citation.url);
+    const brandDomainHit = input.brand.domains.some((domain) =>
+      sourceMatchesDomain(result.answer, urls, domain),
+    );
+
+    for (const citation of result.citations) {
+      const host = hostnameOf(citation.url);
+      if (!host) continue;
+      if (knownHosts.has(host)) continue;
+      if (
+        brandDomains.some(
+          (domain) => host === domain || host.endsWith(`.${domain}`),
+        )
+      ) {
         continue;
       }
-      const brandMentioned = answerMentionsBrand(
-        result.answer,
-        input.brand.names,
-      );
-      const urls = result.citations.map((citation) => citation.url);
-      const brandDomainHit = input.brand.domains.some((domain) =>
-        sourceMatchesDomain(result.answer, urls, domain),
-      );
+      if (hostLooksLikeCompetitorSite(host, competitor)) continue;
 
-      for (const citation of result.citations) {
-        const host = hostnameOf(citation.url);
-        if (!host) continue;
-        if (
-          brandDomains.some(
-            (domain) => host === domain || host.endsWith(`.${domain}`),
-          )
-        ) {
-          continue;
-        }
-        if (hostLooksLikeCompetitorSite(host, competitor)) continue;
-
-        const current = hosts.get(host) ?? {
-          competitorMentions: 0,
-          competitors: new Set<string>(),
-          brandMentions: 0,
-          brandDomainHits: 0,
-          exampleTitle: citation.title || host,
-          exampleUrl: citation.url,
-        };
-        current.competitorMentions += 1;
-        current.competitors.add(competitor);
-        if (brandMentioned) current.brandMentions += 1;
-        if (brandDomainHit) current.brandDomainHits += 1;
-        if (!current.exampleUrl) {
-          current.exampleTitle = citation.title || host;
-          current.exampleUrl = citation.url;
-        }
-        hosts.set(host, current);
+      const current = hosts.get(host) ?? {
+        competitorMentions: 0,
+        competitors: new Set<string>(),
+        brandMentions: 0,
+        brandDomainHits: 0,
+        exampleTitle: citation.title || host,
+        exampleUrl: citation.url,
+      };
+      current.competitorMentions += 1;
+      current.competitors.add(competitor);
+      if (brandMentioned) current.brandMentions += 1;
+      if (brandDomainHit) current.brandDomainHits += 1;
+      if (!current.exampleUrl) {
+        current.exampleTitle = citation.title || host;
+        current.exampleUrl = citation.url;
       }
-
-      input.onProgress?.({
-        message: `Searched ${competitor} (${queryIndex}/${queries.length}) · ${hosts.size} hosts so far`,
-        step,
-        total,
-        hostsFound: hosts.size,
-      });
+      hosts.set(host, current);
     }
+
+    input.onProgress?.({
+      message: `Searched ${competitor} · ${hosts.size} new hosts so far`,
+      step,
+      total,
+      hostsFound: knownHosts.size + hosts.size,
+    });
   }
 
-  input.onProgress?.({
-    message: "Filtering and saving opportunity sources…",
-    step: total,
-    total,
-    hostsFound: hosts.size,
-  });
-
-  const sources: OpportunitySource[] = [...hosts.entries()]
+  const newCandidates: OpportunitySource[] = [...hosts.entries()]
     .map(([host, row]) => ({
       host,
       competitorMentions: row.competitorMentions,
@@ -175,6 +218,7 @@ export async function discoverCompetitorSources(input: {
       exampleTitle: row.exampleTitle,
       exampleUrl: row.exampleUrl,
       origins: ["search" as const],
+      ...emptyOpportunityContacts(),
     }))
     .filter(
       (row) =>
@@ -187,16 +231,62 @@ export async function discoverCompetitorSources(input: {
         return b.competitorMentions - a.competitorMentions;
       }
       return a.host.localeCompare(b.host);
+    })
+    .slice(0, MAX_NEW_HOSTS_PER_RUN);
+
+  const enriched: OpportunitySource[] = [];
+  for (const candidate of newCandidates) {
+    step += 1;
+    input.onProgress?.({
+      message: `Finding contacts for ${candidate.host}…`,
+      step,
+      total,
+      hostsFound: knownHosts.size + enriched.length,
     });
+    try {
+      const contacts = await enrichSourceContacts(candidate.host);
+      enriched.push({
+        ...candidate,
+        contactEmail: contacts.contactEmail,
+        contactFormUrl: contacts.contactFormUrl,
+        contacts: contacts.contacts.slice(0, 1),
+      });
+    } catch {
+      enriched.push(candidate);
+    }
+  }
+
+  step = total;
+  input.onProgress?.({
+    message: "Merging and saving opportunity sources…",
+    step,
+    total,
+    hostsFound: knownHosts.size + enriched.length,
+  });
+
+  const mergedByHost = new Map<string, OpportunitySource>();
+  for (const source of existingSources) {
+    mergedByHost.set(source.host, source);
+  }
+  for (const source of enriched) {
+    mergedByHost.set(source.host, source);
+  }
+
+  const sources = [...mergedByHost.values()].sort((a, b) => {
+    if (b.competitorMentions !== a.competitorMentions) {
+      return b.competitorMentions - a.competitorMentions;
+    }
+    return a.host.localeCompare(b.host);
+  });
 
   const store: DiscoveredSourcesStore = {
     discoveredAt: new Date().toISOString(),
-    competitorKey: competitorKeyOf(competitors),
+    competitorKey,
     sources,
   };
   await enqueueWrite(store);
   input.onProgress?.({
-    message: `Done · ${sources.length} opportunity sources saved`,
+    message: `Done · added ${enriched.length} new sources (${sources.length} total)`,
     step: total,
     total,
     hostsFound: sources.length,
@@ -213,16 +303,38 @@ export function discoveredSourcesForBrand(
   return store.sources;
 }
 
-function discoveryQueries(competitor: string): string[] {
-  return [
-    `List websites, directories, reviews, and articles that mention "${competitor}" Travel Rule or crypto compliance. Prefer third-party pages, not ${competitor}'s own site.`,
-    `Find comparison pages, alternatives lists, and backlink-style mentions of "${competitor}" Travel Rule VASP compliance.`,
-    `"${competitor}" Travel Rule site:review OR alternatives OR vs OR directory -site:${slugHostGuess(competitor)}`,
-  ];
+function qualifyingCompetitors(input: {
+  brand: BrandSettings;
+  runs: Run[];
+  prompts: Prompt[];
+  competitors: string[];
+}): string[] {
+  const snapshot = buildRecommendationSnapshot({
+    runs: input.runs,
+    brand: input.brand,
+    prompts: input.prompts,
+  });
+  if (!snapshot) return [];
+
+  const brandLabels = new Set(
+    input.brand.names.map((name) => name.trim().toLocaleLowerCase()),
+  );
+  const shareByName = new Map<string, number>();
+  for (const row of snapshot.entityShares) {
+    const key = row.name.trim().toLocaleLowerCase();
+    if (brandLabels.has(key)) continue;
+    const rate = row.total === 0 ? 0 : (row.mentioned / row.total) * 100;
+    shareByName.set(key, rate);
+  }
+
+  return input.competitors.filter((name) => {
+    const rate = shareByName.get(name.trim().toLocaleLowerCase()) ?? 0;
+    return rate >= MIN_SHARE_OF_VOICE;
+  });
 }
 
-function slugHostGuess(competitor: string): string {
-  return competitor.toLowerCase().replace(/[^a-z0-9]+/g, "") + ".com";
+function discoveryQuery(competitor: string): string {
+  return `List websites, directories, reviews, and articles that mention "${competitor}" Travel Rule or crypto compliance. Prefer third-party pages, not ${competitor}'s own site.`;
 }
 
 function hostLooksLikeCompetitorSite(
@@ -337,7 +449,42 @@ function readSource(value: unknown): OpportunitySource | null {
     exampleTitle: row.exampleTitle,
     exampleUrl: row.exampleUrl,
     origins: origins.length > 0 ? [...origins] : ["search"],
+    contactEmail:
+      typeof row.contactEmail === "string" ? row.contactEmail : null,
+    contactFormUrl:
+      typeof row.contactFormUrl === "string" ? row.contactFormUrl : null,
+    contacts: readContacts(row.contacts),
   };
+}
+
+function readContacts(value: unknown): OpportunityContact[] {
+  if (!Array.isArray(value)) return [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const row = item as Record<string, unknown>;
+    if (
+      typeof row.name !== "string" ||
+      typeof row.role !== "string" ||
+      typeof row.profileUrl !== "string"
+    ) {
+      continue;
+    }
+    const source =
+      row.source === "site" ||
+      row.source === "linkedin" ||
+      row.source === "search"
+        ? row.source
+        : "search";
+    return [
+      {
+        name: row.name,
+        role: row.role,
+        profileUrl: row.profileUrl,
+        source,
+      },
+    ];
+  }
+  return [];
 }
 
 function isMissingFile(error: unknown): boolean {

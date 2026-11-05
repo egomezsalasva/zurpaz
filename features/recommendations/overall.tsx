@@ -787,7 +787,15 @@ export function RecommendationsOverall({
                         <span className={styles.recoCategory}>
                           {categoryLabel(task.category)}
                         </span>
-                        <span className={styles.recoStatus}>{task.status}</span>
+                        <span
+                          className={
+                            task.status === "done"
+                              ? `${styles.recoStatusPill} ${styles.recoStatusDone}`
+                              : styles.recoStatusPill
+                          }
+                        >
+                          {task.status === "done" ? "Done" : "Closed"}
+                        </span>
                       </span>
                     </div>
                     <TaskMarkdown
@@ -798,6 +806,18 @@ export function RecommendationsOverall({
                       text={task.action}
                       className={styles.recoTaskAction}
                     />
+                    <div className={styles.recoTaskActions}>
+                      <div className={styles.recoTaskActionsEnd}>
+                        <button
+                          type="button"
+                          className={styles.recoTaskButton}
+                          onClick={() => setTaskStatus(task.id, "open")}
+                          disabled={updatingId === task.id}
+                        >
+                          {updatingId === task.id ? "Reopening…" : "Reopen"}
+                        </button>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ol>

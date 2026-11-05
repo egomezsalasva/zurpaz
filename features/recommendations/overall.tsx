@@ -11,6 +11,10 @@ import type {
   TaskStatus,
 } from "@/lib/overall-recommendation-fields";
 import type {
+  OpportunitySourceStatus,
+  OpportunitySourceStatuses,
+} from "@/lib/opportunity-source-statuses";
+import type {
   DiscoveredSourcesStore,
   OpportunitySource,
   RecommendationSnapshot,
@@ -149,6 +153,93 @@ function LinkedInContactIcon() {
   );
 }
 
+function SourceCard({
+  source,
+  busy,
+  onDone,
+  onClose,
+}: {
+  source: OpportunitySource;
+  busy: boolean;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <li className={styles.recoSourceRow}>
+      <div className={styles.recoSourceMain}>
+        <div className={styles.recoSourceIdentity}>
+          <a href={source.exampleUrl} target="_blank" rel="noreferrer">
+            {source.host}
+          </a>
+          <span className={styles.recoOriginBadges}>
+            {source.origins.map((origin) => (
+              <span key={origin} className={styles.recoOriginBadge}>
+                {origin === "run" ? "run" : "web"}
+              </span>
+            ))}
+          </span>
+        </div>
+        <div className={styles.recoSourceMetaBlock}>
+          <span className={styles.recoSourceMeta}>
+            {source.competitorMentions} competitor citation
+            {source.competitorMentions === 1 ? "" : "s"}
+          </span>
+          {source.competitors.length > 0 ? (
+            <span className={styles.recoSourceCompetitors}>
+              {source.competitors.join(", ")}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {source.exampleTitle ? (
+        <p className={styles.recoSourceTitle}>{source.exampleTitle}</p>
+      ) : null}
+      <SourceContacts source={source} />
+      <div className={styles.recoTaskActions}>
+        <div className={styles.recoTaskActionsEnd}>
+          <button
+            type="button"
+            className={styles.recoTaskIconButton}
+            onClick={onDone}
+            disabled={busy}
+            aria-label="Done"
+            title="Done"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M2.5 7.2l3 3 6-6.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className={styles.recoTaskIconButton}
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Close"
+            title="Close"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M3.5 3.5l7 7M10.5 3.5l-7 7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 const CATEGORY_LABEL: Record<TaskCategory, string> = {
   web: "Web",
   docs: "Docs",
@@ -162,19 +253,25 @@ export function RecommendationsOverall({
   initialBoard,
   initialDiscovered,
   discoveredAt,
+  initialSourceStatuses,
 }: {
   snapshot: RecommendationSnapshot | null;
   initialBoard: OverallRecommendationBoard | null;
   initialDiscovered: OpportunitySource[];
   discoveredAt: string | null;
+  initialSourceStatuses: OpportunitySourceStatuses;
 }) {
   const [board, setBoard] = useState(initialBoard);
   const [discovered, setDiscovered] = useState(initialDiscovered);
   const [lastDiscoveredAt, setLastDiscoveredAt] = useState(discoveredAt);
+  const [sourceStatuses, setSourceStatuses] = useState(initialSourceStatuses);
   const [busy, setBusy] = useState<"expand" | "strategy" | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [discoverStatus, setDiscoverStatus] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingSourceHost, setUpdatingSourceHost] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -208,6 +305,21 @@ export function RecommendationsOverall({
         limit: 40,
       }),
     [snapshot, discovered],
+  );
+
+  const openSources = useMemo(
+    () =>
+      sources.filter((source) => !sourceStatuses[source.host.toLowerCase()]),
+    [sources, sourceStatuses],
+  );
+
+  const archivedSources = useMemo(
+    () =>
+      sources.filter((source) => {
+        const status = sourceStatuses[source.host.toLowerCase()];
+        return status === "done" || status === "closed";
+      }),
+    [sources, sourceStatuses],
   );
 
   async function generate(mode: "expand" | "strategy") {
@@ -332,6 +444,36 @@ export function RecommendationsOverall({
       setError("Could not update that task.");
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function setSourceStatus(
+    host: string,
+    status: OpportunitySourceStatus,
+  ) {
+    if (updatingSourceHost) return;
+    setUpdatingSourceHost(host);
+    setError("");
+    try {
+      const response = await fetch("/api/recommendations/sources/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host, status }),
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        setError(readError(payload));
+        return;
+      }
+      if (!isSourceStatusesPayload(payload)) {
+        setError("Unexpected response from the source status API.");
+        return;
+      }
+      setSourceStatuses(payload.statuses);
+    } catch {
+      setError("Could not update that source.");
+    } finally {
+      setUpdatingSourceHost(null);
     }
   }
 
@@ -563,57 +705,72 @@ export function RecommendationsOverall({
                 Last web discovery {formatDate(lastDiscoveredAt)} UTC
               </p>
             ) : null}
-            {sources.length > 0 ? (
+            {openSources.length > 0 ? (
               <ul className={styles.recoSourceList}>
-                {sources.map((source) => (
-                  <li key={source.host} className={styles.recoSourceRow}>
-                    <div className={styles.recoSourceMain}>
-                      <div className={styles.recoSourceIdentity}>
-                        <a
-                          href={source.exampleUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {source.host}
-                        </a>
-                        <span className={styles.recoOriginBadges}>
-                          {source.origins.map((origin) => (
-                            <span
-                              key={origin}
-                              className={styles.recoOriginBadge}
-                            >
-                              {origin === "run" ? "run" : "web"}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                      <div className={styles.recoSourceMetaBlock}>
-                        <span className={styles.recoSourceMeta}>
-                          {source.competitorMentions} competitor citation
-                          {source.competitorMentions === 1 ? "" : "s"}
-                        </span>
-                        {source.competitors.length > 0 ? (
-                          <span className={styles.recoSourceCompetitors}>
-                            {source.competitors.join(", ")}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    {source.exampleTitle ? (
-                      <p className={styles.recoSourceTitle}>
-                        {source.exampleTitle}
-                      </p>
-                    ) : null}
-                    <SourceContacts source={source} />
-                  </li>
+                {openSources.map((source) => (
+                  <SourceCard
+                    key={source.host}
+                    source={source}
+                    busy={updatingSourceHost === source.host}
+                    onDone={() => setSourceStatus(source.host, "done")}
+                    onClose={() => setSourceStatus(source.host, "closed")}
+                  />
                 ))}
               </ul>
+            ) : sources.length > 0 ? (
+              <p className={styles.summary}>
+                No open sources. Review the archive below.
+              </p>
             ) : (
               <p className={styles.summary}>
                 No opportunity sources yet. Run visibility and/or Discover
                 sources.
               </p>
             )}
+            {archivedSources.length > 0 ? (
+              <div className={styles.recoArchive}>
+                <h3 className={styles.recoHeading}>Archive</h3>
+                <p className={styles.summary}>
+                  Done and closed sources stay here so they stay out of the open
+                  list.
+                </p>
+                <ul className={styles.recoSourceList}>
+                  {archivedSources.map((source) => {
+                    const status =
+                      sourceStatuses[source.host.toLowerCase()] ?? "done";
+                    return (
+                      <li
+                        key={source.host}
+                        className={`${styles.recoSourceRow} ${styles.recoTaskArchived}`}
+                      >
+                        <div className={styles.recoSourceMain}>
+                          <div className={styles.recoSourceIdentity}>
+                            <a
+                              href={source.exampleUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {source.host}
+                            </a>
+                            <span className={styles.recoOriginBadges}>
+                              <span className={styles.recoStatus}>
+                                {status}
+                              </span>
+                            </span>
+                          </div>
+                          <div className={styles.recoSourceMetaBlock}>
+                            <span className={styles.recoSourceMeta}>
+                              {source.competitorMentions} competitor citation
+                              {source.competitorMentions === 1 ? "" : "s"}
+                            </span>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </div>
         )}
       </section>
@@ -1005,6 +1162,17 @@ function isDiscoverEvent(value: unknown): value is DiscoverEvent {
   if (record.type === "done") return isDiscoveredStore(record.store);
   if (record.type === "error") return typeof record.error === "string";
   return false;
+}
+
+function isSourceStatusesPayload(
+  value: unknown,
+): value is { statuses: OpportunitySourceStatuses } {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.statuses !== "object" || record.statuses === null) {
+    return false;
+  }
+  return true;
 }
 
 function readError(payload: unknown): string {

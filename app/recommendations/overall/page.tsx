@@ -6,6 +6,7 @@ import {
   readDiscoveredSources,
 } from "@/lib/competitor-source-discovery";
 import { readOverallBoard } from "@/lib/overall-recommendations";
+import { readOpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
 import { buildRecommendationSnapshot } from "@/lib/recommendation-sources";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
@@ -21,14 +22,21 @@ export default function RecommendationsOverallPage() {
 
 async function OverallContent() {
   try {
-    const [prompts, runs, brand, initialBoard, discoveredStore] =
-      await Promise.all([
-        readPrompts(),
-        readRuns(),
-        readBrand(),
-        readOverallBoard(),
-        readDiscoveredSources(),
-      ]);
+    const [
+      prompts,
+      runs,
+      brand,
+      initialBoard,
+      discoveredStore,
+      initialSourceStatuses,
+    ] = await Promise.all([
+      readPrompts(),
+      readRuns(),
+      readBrand(),
+      readOverallBoard(),
+      readDiscoveredSources(),
+      readOpportunitySourceStatuses(),
+    ]);
     const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
     const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
@@ -38,6 +46,7 @@ async function OverallContent() {
           initialBoard={initialBoard}
           initialDiscovered={discoveredSources}
           discoveredAt={discoveredStore?.discoveredAt ?? null}
+          initialSourceStatuses={initialSourceStatuses}
         />
       </Suspense>
     );

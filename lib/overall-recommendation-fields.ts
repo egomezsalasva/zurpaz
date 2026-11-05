@@ -12,6 +12,12 @@ export const TASK_CATEGORIES = [
   "prompts",
 ] as const;
 
+export type TaskGitlabLink = {
+  projectId: number;
+  issueIid: number;
+  webUrl: string;
+};
+
 export type RecommendationTask = {
   id: string;
   title: string;
@@ -23,6 +29,7 @@ export type RecommendationTask = {
   createdAt: string;
   updatedAt: string;
   sampleId: string;
+  gitlab?: TaskGitlabLink;
 };
 
 export type OverallRecommendationBoard = {

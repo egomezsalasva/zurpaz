@@ -68,5 +68,9 @@ next-env.d.ts
 /data/opportunity-sources.json
 /data/.opportunity-sources-*.tmp
 
+# GitLab OAuth tokens and selected projects
+/data/gitlab.json
+/data/.gitlab-*.tmp
+
 *storybook.log
 storybook-static

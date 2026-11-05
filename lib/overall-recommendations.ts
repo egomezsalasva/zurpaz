@@ -37,6 +37,7 @@ export type {
   OverallRecommendationPlan,
   RecommendationTask,
   TaskCategory,
+  TaskGitlabLink,
   TaskPriority,
   TaskStatus,
 } from "@/lib/overall-recommendation-fields";
@@ -258,6 +259,44 @@ export async function updateOverallTaskContent(input: {
     return next;
   });
   if (!next) throw new Error("Could not update the task.");
+  return next;
+}
+
+export async function linkOverallTaskGitlab(input: {
+  id: string;
+  gitlab: {
+    projectId: number;
+    issueIid: number;
+    webUrl: string;
+  };
+}): Promise<OverallRecommendationBoard> {
+  await connection();
+  let next: OverallRecommendationBoard | null = null;
+  await enqueueWrite((store) => {
+    const index = store.tasks.findIndex((task) => task.id === input.id);
+    if (index < 0) throw new Error("That task was not found.");
+    const now = new Date().toISOString();
+    const tasks = store.tasks.map((task, i) =>
+      i === index
+        ? {
+            ...task,
+            gitlab: {
+              projectId: input.gitlab.projectId,
+              issueIid: input.gitlab.issueIid,
+              webUrl: input.gitlab.webUrl,
+            },
+            updatedAt: now,
+          }
+        : task,
+    );
+    next = {
+      ...store,
+      updatedAt: now,
+      tasks,
+    };
+    return next;
+  });
+  if (!next) throw new Error("Could not link the GitLab issue.");
   return next;
 }
 
@@ -917,6 +956,7 @@ function readStoredTask(value: unknown): RecommendationTask | null {
       : new Date().toISOString();
   const updatedAt =
     typeof row.updatedAt === "string" ? row.updatedAt : createdAt;
+  const gitlab = readStoredGitlabLink(row.gitlab);
   return {
     id: typeof row.id === "string" && row.id ? row.id : randomUUID(),
     title: draft.title,
@@ -928,6 +968,29 @@ function readStoredTask(value: unknown): RecommendationTask | null {
     createdAt,
     updatedAt,
     sampleId: typeof row.sampleId === "string" ? row.sampleId : "",
+    ...(gitlab ? { gitlab } : {}),
+  };
+}
+
+function readStoredGitlabLink(
+  value: unknown,
+): RecommendationTask["gitlab"] | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const row = value as Record<string, unknown>;
+  if (
+    typeof row.projectId !== "number" ||
+    !Number.isInteger(row.projectId) ||
+    typeof row.issueIid !== "number" ||
+    !Number.isInteger(row.issueIid) ||
+    typeof row.webUrl !== "string" ||
+    !row.webUrl.trim()
+  ) {
+    return undefined;
+  }
+  return {
+    projectId: row.projectId,
+    issueIid: row.issueIid,
+    webUrl: row.webUrl.trim(),
   };
 }
 

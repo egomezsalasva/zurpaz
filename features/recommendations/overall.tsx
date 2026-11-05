@@ -19,7 +19,11 @@ import type {
   OpportunitySource,
   RecommendationSnapshot,
 } from "@/lib/recommendation-sources";
-import { isGitlabConnected } from "@/lib/gitlab-connection";
+import {
+  createGitlabIssueForTask,
+  fetchGitlabStatus,
+  type GitlabStatusRepo,
+} from "@/lib/gitlab-connection";
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
@@ -356,7 +360,29 @@ export function RecommendationsOverall({
     page === "sources"
       ? "/recommendations/sources"
       : "/recommendations/action-plan";
-  const [gitlabOpen, setGitlabOpen] = useState(false);
+  const [gitlabReady, setGitlabReady] = useState(false);
+  const [gitlabRepos, setGitlabRepos] = useState<GitlabStatusRepo[]>([]);
+  const [gitlabTaskId, setGitlabTaskId] = useState<string | null>(null);
+  const [gitlabProjectId, setGitlabProjectId] = useState<number | null>(null);
+  const [gitlabCreating, setGitlabCreating] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchGitlabStatus()
+      .then((status) => {
+        if (cancelled) return;
+        setGitlabRepos(status.selectedRepos);
+        setGitlabReady(status.connected && status.selectedRepos.length > 0);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setGitlabReady(false);
+          setGitlabRepos([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedules, setSchedules] = useState<
     Record<"action-plan" | "sources", ScheduleCadence>
@@ -571,6 +597,44 @@ export function RecommendationsOverall({
     }
   }
 
+  function startGitlabIssue(taskId: string) {
+    if (gitlabCreating || updatingId) return;
+    const task = board?.tasks.find((item) => item.id === taskId);
+    if (!task || task.gitlab) return;
+    if (gitlabRepos.length === 1) {
+      void createGitlabIssue(taskId, gitlabRepos[0].id);
+      return;
+    }
+    setGitlabTaskId(taskId);
+    setGitlabProjectId(gitlabRepos[0]?.id ?? null);
+  }
+
+  async function createGitlabIssue(taskId: string, projectId: number) {
+    if (gitlabCreating) return;
+    setGitlabCreating(true);
+    setUpdatingId(taskId);
+    setError("");
+    try {
+      const payload = await createGitlabIssueForTask({ taskId, projectId });
+      if (!isBoard(payload.board)) {
+        setError("Unexpected response from the GitLab issues API.");
+        return;
+      }
+      setBoard(payload.board as OverallRecommendationBoard);
+      setGitlabTaskId(null);
+      setGitlabProjectId(null);
+    } catch (createError) {
+      setError(
+        createError instanceof Error
+          ? createError.message
+          : "Could not create GitLab issue.",
+      );
+    } finally {
+      setGitlabCreating(false);
+      setUpdatingId(null);
+    }
+  }
+
   async function saveTaskContent(
     id: string,
     content: { title: string; why: string; action: string },
@@ -758,9 +822,10 @@ export function RecommendationsOverall({
                         key={task.id}
                         task={task}
                         busy={updatingId === task.id}
+                        gitlabConnected={gitlabReady}
                         onDone={() => setTaskStatus(task.id, "done")}
                         onClose={() => setTaskStatus(task.id, "closed")}
-                        onGitlab={() => setGitlabOpen(true)}
+                        onGitlab={() => startGitlabIssue(task.id)}
                         onSave={(content) => saveTaskContent(task.id, content)}
                       />
                     ))}
@@ -977,46 +1042,87 @@ export function RecommendationsOverall({
         </div>
       ) : null}
 
-      {gitlabOpen ? (
+      {gitlabTaskId ? (
         <div
           className={styles.modalBackdrop}
           role="presentation"
-          onClick={() => setGitlabOpen(false)}
+          onClick={() => {
+            if (!gitlabCreating) {
+              setGitlabTaskId(null);
+              setGitlabProjectId(null);
+            }
+          }}
         >
           <div
             className={styles.modal}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="gitlab-connect-title"
+            aria-labelledby="gitlab-issue-title"
             onClick={(event) => event.stopPropagation()}
           >
             <div className={styles.modalHead}>
-              <h2 id="gitlab-connect-title">Connect to GitLab</h2>
+              <h2 id="gitlab-issue-title">Create GitLab issue</h2>
               <button
                 type="button"
                 className={styles.modalClose}
                 aria-label="Close"
-                onClick={() => setGitlabOpen(false)}
+                disabled={gitlabCreating}
+                onClick={() => {
+                  setGitlabTaskId(null);
+                  setGitlabProjectId(null);
+                }}
               >
                 ×
               </button>
             </div>
             <p className={styles.modalCopy}>
-              Connect your GitLab account to create issues from recommendation
-              tasks. Coming Soon
+              Choose which selected repository should get this issue.
             </p>
+            <div className={styles.scheduleOptions} role="radiogroup">
+              {gitlabRepos.map((repo) => {
+                const checked = gitlabProjectId === repo.id;
+                return (
+                  <label
+                    key={repo.id}
+                    className={`${styles.scheduleOption}${
+                      checked ? ` ${styles.scheduleOptionActive}` : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gitlab-issue-project"
+                      checked={checked}
+                      disabled={gitlabCreating}
+                      onChange={() => setGitlabProjectId(repo.id)}
+                    />
+                    <span className={styles.scheduleOptionLabel}>
+                      {repo.pathWithNamespace}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
             <div className={styles.modalActions}>
               <button
                 type="button"
                 className={styles.modalSecondary}
-                onClick={() => setGitlabOpen(false)}
+                disabled={gitlabCreating}
+                onClick={() => {
+                  setGitlabTaskId(null);
+                  setGitlabProjectId(null);
+                }}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 className={styles.modalPrimary}
-                onClick={() => setGitlabOpen(false)}
+                disabled={gitlabCreating || gitlabProjectId === null}
+                onClick={() => {
+                  if (gitlabTaskId && gitlabProjectId !== null) {
+                    void createGitlabIssue(gitlabTaskId, gitlabProjectId);
+                  }
+                }}
               >
                 <img
                   src="/brands/gitlab.svg"
@@ -1025,7 +1131,7 @@ export function RecommendationsOverall({
                   height={14}
                   className={styles.recoGitlabLogo}
                 />
-                Connect to GitLab
+                {gitlabCreating ? "Creating…" : "Create issue"}
               </button>
             </div>
           </div>
@@ -1125,6 +1231,7 @@ function MetricLabel({ tip, children }: { tip: string; children: ReactNode }) {
 function TaskCard({
   task,
   busy,
+  gitlabConnected,
   onDone,
   onClose,
   onGitlab,
@@ -1132,6 +1239,7 @@ function TaskCard({
 }: {
   task: RecommendationTask;
   busy: boolean;
+  gitlabConnected: boolean;
   onDone: () => void;
   onClose: () => void;
   onGitlab: () => void;
@@ -1248,11 +1356,12 @@ function TaskCard({
           >
             Edit
           </button>
-          {isGitlabConnected() ? (
-            <button
-              type="button"
+          {task.gitlab ? (
+            <a
               className={styles.recoGitlabButton}
-              onClick={onGitlab}
+              href={task.gitlab.webUrl}
+              target="_blank"
+              rel="noreferrer"
             >
               <img
                 src="/brands/gitlab.svg"
@@ -1261,7 +1370,23 @@ function TaskCard({
                 height={14}
                 className={styles.recoGitlabLogo}
               />
-              Add Gitlab Issue
+              {`Open #${task.gitlab.issueIid}`}
+            </a>
+          ) : gitlabConnected ? (
+            <button
+              type="button"
+              className={styles.recoGitlabButton}
+              onClick={onGitlab}
+              disabled={busy}
+            >
+              <img
+                src="/brands/gitlab.svg"
+                alt=""
+                width={14}
+                height={14}
+                className={styles.recoGitlabLogo}
+              />
+              {busy ? "Creating…" : "Add Gitlab Issue"}
             </button>
           ) : null}
         </div>

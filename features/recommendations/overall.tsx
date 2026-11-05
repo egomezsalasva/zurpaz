@@ -19,6 +19,7 @@ import type {
   OpportunitySource,
   RecommendationSnapshot,
 } from "@/lib/recommendation-sources";
+import { isGitlabConnected } from "@/lib/gitlab-connection";
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
@@ -1247,20 +1248,22 @@ function TaskCard({
           >
             Edit
           </button>
-          <button
-            type="button"
-            className={styles.recoGitlabButton}
-            onClick={onGitlab}
-          >
-            <img
-              src="/brands/gitlab.svg"
-              alt=""
-              width={14}
-              height={14}
-              className={styles.recoGitlabLogo}
-            />
-            Add Gitlab Issue
-          </button>
+          {isGitlabConnected() ? (
+            <button
+              type="button"
+              className={styles.recoGitlabButton}
+              onClick={onGitlab}
+            >
+              <img
+                src="/brands/gitlab.svg"
+                alt=""
+                width={14}
+                height={14}
+                className={styles.recoGitlabLogo}
+              />
+              Add Gitlab Issue
+            </button>
+          ) : null}
         </div>
         <div className={styles.recoTaskActionsEnd}>
           <button

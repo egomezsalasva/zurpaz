@@ -53,11 +53,12 @@ export function RecommendationsOverall({
   const [error, setError] = useState("");
   const [panelTab, setPanelTab] = useState<"plan" | "sources">("plan");
   const [gitlabOpen, setGitlabOpen] = useState(false);
-  const [strategyPrompt, setStrategyPrompt] = useState("");
-  const [revisingStrategy, setRevisingStrategy] = useState(false);
+  // Strategy UI temporarily disabled
+  // const [strategyPrompt, setStrategyPrompt] = useState("");
+  // const [revisingStrategy, setRevisingStrategy] = useState(false);
 
   const openTasks = board?.tasks.filter((task) => task.status === "open") ?? [];
-  const strategyText = board?.plan || board?.summary || "";
+  // const strategyText = board?.plan || board?.summary || "";
   const archivedTasks =
     board?.tasks.filter(
       (task) => task.status === "done" || task.status === "closed",
@@ -74,7 +75,7 @@ export function RecommendationsOverall({
   );
 
   async function generate(mode: "expand" | "strategy") {
-    if (!snapshot || busy || discovering || revisingStrategy) return;
+    if (!snapshot || busy || discovering) return;
     setBusy(mode);
     setError("");
     try {
@@ -101,7 +102,7 @@ export function RecommendationsOverall({
   }
 
   async function discoverSources() {
-    if (discovering || busy || revisingStrategy) return;
+    if (discovering || busy) return;
     setDiscovering(true);
     setDiscoverStatus("Starting discovery…");
     setError("");
@@ -168,35 +169,8 @@ export function RecommendationsOverall({
     }
   }
 
-  async function reviseStrategyFromPrompt() {
-    if (revisingStrategy || busy || discovering) return;
-    const prompt = strategyPrompt.trim();
-    if (!prompt) return;
-    setRevisingStrategy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/recommendations/overall", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-      const payload: unknown = await response.json();
-      if (!response.ok) {
-        setError(readError(payload));
-        return;
-      }
-      if (!isBoard(payload)) {
-        setError("Unexpected response from the recommendations API.");
-        return;
-      }
-      setBoard(payload);
-      setStrategyPrompt("");
-    } catch {
-      setError("Could not revise the strategy.");
-    } finally {
-      setRevisingStrategy(false);
-    }
-  }
+  // Strategy UI temporarily disabled
+  // async function reviseStrategyFromPrompt() { ... }
 
   async function setTaskStatus(id: string, status: TaskStatus) {
     if (updatingId) return;
@@ -313,6 +287,7 @@ export function RecommendationsOverall({
                   >
                     {busy === "expand" ? "Expanding…" : "Expand Action Plan"}
                   </button>
+                  {/* Strategy UI temporarily disabled
                   <button
                     type="button"
                     className={styles.recoSecondaryButton}
@@ -324,154 +299,68 @@ export function RecommendationsOverall({
                       ? "Regenerating…"
                       : "Regenerate Strategy"}
                   </button>
+                  */}
                 </div>
-                <div className={styles.recoPlanLayout}>
-                  <div className={styles.recoPlanTasks}>
-                    {openTasks.length > 0 ? (
+                <div className={styles.recoPlanTasks}>
+                  {openTasks.length > 0 ? (
+                    <ol className={styles.recoTaskList}>
+                      {openTasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          busy={updatingId === task.id}
+                          onDone={() => setTaskStatus(task.id, "done")}
+                          onClose={() => setTaskStatus(task.id, "closed")}
+                          onGitlab={() => setGitlabOpen(true)}
+                        />
+                      ))}
+                    </ol>
+                  ) : board && board.tasks.length > 0 ? (
+                    <p className={styles.summary}>
+                      No open tasks. Generate more or review the archive below.
+                    </p>
+                  ) : null}
+                  {archivedTasks.length > 0 ? (
+                    <div className={styles.recoArchive}>
+                      <h3 className={styles.recoHeading}>Archive</h3>
+                      <p className={styles.summary}>
+                        Done and closed tasks stay here so Generate more won’t
+                        suggest them again.
+                      </p>
                       <ol className={styles.recoTaskList}>
-                        {openTasks.map((task) => (
-                          <TaskCard
+                        {archivedTasks.map((task) => (
+                          <li
                             key={task.id}
-                            task={task}
-                            busy={updatingId === task.id}
-                            onDone={() => setTaskStatus(task.id, "done")}
-                            onClose={() => setTaskStatus(task.id, "closed")}
-                            onGitlab={() => setGitlabOpen(true)}
-                          />
+                            className={`${styles.recoTask} ${styles.recoTaskArchived}`}
+                          >
+                            <div className={styles.recoTaskHead}>
+                              <strong>{task.title}</strong>
+                              <span className={styles.recoTaskBadges}>
+                                <span className={styles.recoCategory}>
+                                  {categoryLabel(task.category)}
+                                </span>
+                                <span className={styles.recoStatus}>
+                                  {task.status}
+                                </span>
+                              </span>
+                            </div>
+                            <p className={styles.recoTaskWhy}>{task.why}</p>
+                            <p className={styles.recoTaskAction}>
+                              {task.action}
+                            </p>
+                          </li>
                         ))}
                       </ol>
-                    ) : board && board.tasks.length > 0 ? (
-                      <p className={styles.summary}>
-                        No open tasks. Generate more or review the archive
-                        below.
-                      </p>
-                    ) : null}
-                    {archivedTasks.length > 0 ? (
-                      <div className={styles.recoArchive}>
-                        <h3 className={styles.recoHeading}>Archive</h3>
-                        <p className={styles.summary}>
-                          Done and closed tasks stay here so Generate more won’t
-                          suggest them again.
-                        </p>
-                        <ol className={styles.recoTaskList}>
-                          {archivedTasks.map((task) => (
-                            <li
-                              key={task.id}
-                              className={`${styles.recoTask} ${styles.recoTaskArchived}`}
-                            >
-                              <div className={styles.recoTaskHead}>
-                                <strong>{task.title}</strong>
-                                <span className={styles.recoTaskBadges}>
-                                  <span className={styles.recoCategory}>
-                                    {categoryLabel(task.category)}
-                                  </span>
-                                  <span className={styles.recoStatus}>
-                                    {task.status}
-                                  </span>
-                                </span>
-                              </div>
-                              <p className={styles.recoTaskWhy}>{task.why}</p>
-                              <p className={styles.recoTaskAction}>
-                                {task.action}
-                              </p>
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
+                </div>
+                {/* Strategy panel temporarily disabled
+                <div className={styles.recoPlanLayout}>
                   <aside className={styles.recoPlanNarrative}>
-                    <h3 className={styles.recoHeading}>Strategy</h3>
-                    {strategyText.trim() ? (
-                      strategyText
-                        .split(/\n\n+/)
-                        .filter((paragraph) => paragraph.trim())
-                        .map((paragraph, index) => (
-                          <p key={index} className={styles.recoPlanParagraph}>
-                            {paragraph.trim()}
-                          </p>
-                        ))
-                    ) : (
-                      <p className={styles.recoPlanParagraph}>
-                        After you generate, this panel explains why the tasks
-                        were chosen and how they fit into a concrete AEO plan.
-                      </p>
-                    )}
-                    <form
-                      className={styles.recoStrategyEdit}
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void reviseStrategyFromPrompt();
-                      }}
-                    >
-                      <label
-                        className={styles.recoStrategyEditLabel}
-                        htmlFor="strategy-prompt"
-                      >
-                        Prompt to revise strategy
-                      </label>
-                      <div className={styles.recoStrategyComposer}>
-                        <textarea
-                          id="strategy-prompt"
-                          className={styles.recoStrategyInput}
-                          value={strategyPrompt}
-                          rows={3}
-                          placeholder="e.g. Make it shorter and emphasize docs citations…"
-                          disabled={
-                            Boolean(busy) ||
-                            revisingStrategy ||
-                            !strategyText.trim()
-                          }
-                          onChange={(event) =>
-                            setStrategyPrompt(event.target.value)
-                          }
-                          onKeyDown={(event) => {
-                            if (
-                              event.key === "Enter" &&
-                              !event.shiftKey &&
-                              !event.nativeEvent.isComposing
-                            ) {
-                              event.preventDefault();
-                              void reviseStrategyFromPrompt();
-                            }
-                          }}
-                        />
-                        <button
-                          type="submit"
-                          className={styles.recoStrategySend}
-                          disabled={
-                            Boolean(busy) ||
-                            revisingStrategy ||
-                            !strategyPrompt.trim() ||
-                            !strategyText.trim()
-                          }
-                          aria-label={
-                            revisingStrategy
-                              ? "Revising strategy"
-                              : "Apply prompt"
-                          }
-                          aria-busy={revisingStrategy}
-                        >
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M8 13V3M8 3l-4 4M8 3l4 4"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </form>
+                    ...
                   </aside>
                 </div>
+                */}
               </>
             )}
           </div>

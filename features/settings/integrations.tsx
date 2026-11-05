@@ -9,7 +9,6 @@ import {
   saveGitlabRepos,
   type GitlabProjectOption,
   type GitlabStatus,
-  type GitlabStatusRepo,
 } from "@/lib/gitlab-connection";
 import styles from "@/app/page.module.css";
 
@@ -144,43 +143,47 @@ export function SettingsIntegrations() {
       {error ? <p className={styles.summary}>{error}</p> : null}
       <section className={styles.tagSection}>
         <ul className={styles.tagList}>
-          <li
-            className={
-              status.connected && !loading
-                ? `${styles.tagRow} ${styles.gitlabTagRow}`
-                : styles.tagRow
-            }
-          >
+          <li className={styles.tagRow}>
             <div className={styles.gitlabTagTop}>
-              <span className={styles.modelLabel}>
-                <img
-                  src="/brands/gitlab.svg"
-                  alt=""
-                  width={18}
-                  height={18}
-                  className={styles.modelLogo}
-                />
-                GitLab
-              </span>
+              <div className={styles.gitlabConnectedMeta}>
+                <span className={styles.modelLabel}>
+                  <img
+                    src="/brands/gitlab.svg"
+                    alt=""
+                    width={18}
+                    height={18}
+                    className={styles.modelLogo}
+                  />
+                  GitLab
+                </span>
+                {!loading && status.connected ? (
+                  <>
+                    <span className={styles.modelName}>
+                      {status.user
+                        ? `Connected as @${status.user.username}`
+                        : "Connected"}
+                    </span>
+                    <span className={styles.gitlabReposHeading}>
+                      Connected Repos:
+                    </span>
+                    {status.selectedRepos.length > 0 ? (
+                      <ul className={styles.gitlabReposList}>
+                        {status.selectedRepos.map((repo) => (
+                          <li key={repo.id}>{repo.pathWithNamespace}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className={styles.gitlabReposLine}>
+                        No repositories selected
+                      </span>
+                    )}
+                  </>
+                ) : null}
+              </div>
               {loading ? (
                 <span className={styles.modelName}>Loading…</span>
               ) : status.connected ? (
-                <span className={styles.tagForm}>
-                  <span className={styles.modelName}>
-                    {status.user
-                      ? `Connected as @${status.user.username}`
-                      : "Connected"}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.tagRemove}
-                    onClick={() => void openRepos()}
-                    disabled={busy}
-                  >
-                    {status.selectedRepos.length > 0
-                      ? "Edit repos"
-                      : "Choose repos"}
-                  </button>
+                <div className={styles.gitlabActions}>
                   <button
                     type="button"
                     className={styles.tagRemove}
@@ -189,7 +192,17 @@ export function SettingsIntegrations() {
                   >
                     Disconnect
                   </button>
-                </span>
+                  <button
+                    type="button"
+                    className={styles.tagRemove}
+                    onClick={() => void openRepos()}
+                    disabled={busy}
+                  >
+                    {status.selectedRepos.length > 0
+                      ? "Edit Repos"
+                      : "Choose Repos"}
+                  </button>
+                </div>
               ) : status.configured ? (
                 <a href="/api/gitlab/oauth/start" className={styles.tagRemove}>
                   Authorize with GitLab
@@ -203,9 +216,6 @@ export function SettingsIntegrations() {
                 </span>
               )}
             </div>
-            {!loading && status.connected ? (
-              <SelectedReposSummary repos={status.selectedRepos} />
-            ) : null}
           </li>
         </ul>
       </section>
@@ -293,21 +303,6 @@ export function SettingsIntegrations() {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function SelectedReposSummary({ repos }: { repos: GitlabStatusRepo[] }) {
-  if (repos.length === 0) {
-    return (
-      <p className={styles.gitlabReposLine}>
-        Choose at least one repository to create and sync issues.
-      </p>
-    );
-  }
-  return (
-    <p className={styles.gitlabReposLine}>
-      Issue access: {repos.map((repo) => repo.pathWithNamespace).join(", ")}
-    </p>
   );
 }
 

@@ -22,6 +22,7 @@ import type {
 import {
   createGitlabIssueForTask,
   fetchGitlabStatus,
+  syncGitlabIssues,
   type GitlabStatusRepo,
 } from "@/lib/gitlab-connection";
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
@@ -361,6 +362,7 @@ export function RecommendationsOverall({
       ? "/recommendations/sources"
       : "/recommendations/action-plan";
   const [gitlabReady, setGitlabReady] = useState(false);
+  const [gitlabConnected, setGitlabConnected] = useState(false);
   const [gitlabRepos, setGitlabRepos] = useState<GitlabStatusRepo[]>([]);
   const [gitlabTaskId, setGitlabTaskId] = useState<string | null>(null);
   const [gitlabProjectId, setGitlabProjectId] = useState<number | null>(null);
@@ -371,10 +373,12 @@ export function RecommendationsOverall({
       .then((status) => {
         if (cancelled) return;
         setGitlabRepos(status.selectedRepos);
+        setGitlabConnected(status.connected);
         setGitlabReady(status.connected && status.selectedRepos.length > 0);
       })
       .catch(() => {
         if (!cancelled) {
+          setGitlabConnected(false);
           setGitlabReady(false);
           setGitlabRepos([]);
         }
@@ -383,6 +387,32 @@ export function RecommendationsOverall({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (page !== "action-plan" || !gitlabConnected) return;
+    let cancelled = false;
+
+    async function syncFromGitlab() {
+      try {
+        const payload = await syncGitlabIssues();
+        if (cancelled) return;
+        if (payload.board && isBoard(payload.board)) {
+          setBoard(payload.board);
+        }
+      } catch {
+        // Ignore sync errors; local board stays as-is.
+      }
+    }
+
+    void syncFromGitlab();
+    const timer = window.setInterval(() => {
+      void syncFromGitlab();
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [page, gitlabConnected]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedules, setSchedules] = useState<
     Record<"action-plan" | "sources", ScheduleCadence>

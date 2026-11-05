@@ -78,6 +78,22 @@ export async function saveGitlabRepos(
   return payload as GitlabStatus;
 }
 
+export async function syncGitlabIssues(): Promise<{ board: unknown | null }> {
+  const response = await fetch("/api/gitlab/sync", { method: "POST" });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof (payload as { error: unknown }).error === "string"
+        ? (payload as { error: string }).error
+        : "Could not sync GitLab issues.";
+    throw new Error(message);
+  }
+  return payload as { board: unknown | null };
+}
+
 export async function createGitlabIssueForTask(input: {
   taskId: string;
   projectId: number;

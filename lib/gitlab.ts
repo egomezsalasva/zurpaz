@@ -72,6 +72,8 @@ export function gitlabAuthorizeUrl(input: {
   url.searchParams.set("response_type", "code");
   url.searchParams.set("state", input.state);
   url.searchParams.set("scope", "api");
+  // Ask GitLab to show the permission screen even if previously authorized.
+  url.searchParams.set("prompt", "consent");
   return url.toString();
 }
 
@@ -96,6 +98,90 @@ export async function clearGitlabConnection(): Promise<void> {
       if (!isMissingFile(error)) throw error;
     }
   });
+}
+
+/** Revoke GitLab tokens/grant, then delete local connection. */
+export async function disconnectGitlab(): Promise<void> {
+  const current = await readStoredConnection();
+  if (current?.accessToken) {
+    await revokeGitlabAuthorization(current);
+  }
+  await clearGitlabConnection();
+}
+
+async function revokeGitlabAuthorization(
+  current: GitlabConnection,
+): Promise<void> {
+  const config = getGitlabAppConfig();
+  const authHeaders = {
+    Authorization: `Bearer ${current.accessToken}`,
+    Accept: "application/json",
+  };
+
+  // Remove the app grant so the next Authorize shows consent again.
+  // GitLab accepts either the numeric authorized-app id or the application uid.
+  const revokeIds = new Set<string>();
+  if (config) revokeIds.add(config.applicationId);
+
+  try {
+    const appsResponse = await fetch(
+      `${GITLAB_BASE}/oauth/authorized_applications`,
+      { headers: authHeaders },
+    );
+    if (appsResponse.ok) {
+      const payload: unknown = await appsResponse.json();
+      if (Array.isArray(payload)) {
+        for (const item of payload) {
+          if (!isRecord(item)) continue;
+          const appId =
+            typeof item.application_id === "string"
+              ? item.application_id
+              : typeof item.uid === "string"
+                ? item.uid
+                : null;
+          if (config && appId && appId !== config.applicationId) continue;
+          if (typeof item.id === "number" || typeof item.id === "string") {
+            revokeIds.add(String(item.id));
+          }
+          if (appId) revokeIds.add(appId);
+        }
+      }
+    }
+  } catch {
+    // Still try known application id + token revoke below.
+  }
+
+  for (const id of revokeIds) {
+    await fetch(`${GITLAB_BASE}/oauth/authorized_applications/${id}`, {
+      method: "DELETE",
+      headers: authHeaders,
+    }).catch(() => undefined);
+  }
+
+  if (config) {
+    if (current.refreshToken) {
+      await revokeOauthToken(config, current.refreshToken, "refresh_token");
+    }
+    await revokeOauthToken(config, current.accessToken, "access_token");
+  }
+}
+
+async function revokeOauthToken(
+  config: GitlabAppConfig,
+  token: string,
+  tokenTypeHint: "access_token" | "refresh_token",
+): Promise<void> {
+  const body = new URLSearchParams({
+    client_id: config.applicationId,
+    client_secret: config.applicationSecret,
+    token,
+    token_type_hint: tokenTypeHint,
+  });
+  await fetch(`${GITLAB_BASE}/oauth/revoke`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  }).catch(() => undefined);
 }
 
 export async function exchangeGitlabCode(input: {
@@ -238,6 +324,97 @@ export type CreatedGitlabIssue = {
   issueIid: number;
   webUrl: string;
 };
+
+export type GitlabIssueSnapshot = {
+  state: "opened" | "closed";
+  labels: string[];
+};
+
+export async function getGitlabIssue(input: {
+  projectId: number;
+  issueIid: number;
+}): Promise<GitlabIssueSnapshot | null> {
+  const connectionState = await getValidConnection();
+  if (!connectionState) return null;
+
+  const issueResponse = await gitlabApi(
+    connectionState,
+    `/api/v4/projects/${input.projectId}/issues/${input.issueIid}`,
+  );
+  if (issueResponse.ok) {
+    const snapshot = parseIssueSnapshot(await issueResponse.json());
+    if (snapshot) return snapshot;
+  }
+
+  // Newer GitLab UIs use work items; fall back if classic issues lookup fails.
+  const workItemsResponse = await gitlabApi(
+    connectionState,
+    `/api/v4/projects/${input.projectId}/work_items?iids[]=${input.issueIid}`,
+  );
+  if (!workItemsResponse.ok) return null;
+  const workPayload: unknown = await workItemsResponse.json();
+  if (!Array.isArray(workPayload) || workPayload.length === 0) return null;
+  return parseWorkItemSnapshot(workPayload[0]);
+}
+
+function parseIssueSnapshot(payload: unknown): GitlabIssueSnapshot | null {
+  if (!isRecord(payload)) return null;
+  if (payload.state !== "opened" && payload.state !== "closed") return null;
+  return { state: payload.state, labels: readLabelNames(payload.labels) };
+}
+
+function parseWorkItemSnapshot(payload: unknown): GitlabIssueSnapshot | null {
+  if (!isRecord(payload)) return null;
+  const state =
+    payload.state === "opened" || payload.state === "closed"
+      ? payload.state
+      : payload.state === "open"
+        ? "opened"
+        : null;
+  if (!state) return null;
+  return { state, labels: readLabelNames(payload.labels) };
+}
+
+function readLabelNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const labels: string[] = [];
+  for (const label of value) {
+    if (typeof label === "string") labels.push(label);
+    else if (isRecord(label) && typeof label.name === "string") {
+      labels.push(label.name);
+    } else if (isRecord(label) && typeof label.title === "string") {
+      labels.push(label.title);
+    }
+  }
+  return labels;
+}
+
+export async function closeGitlabIssue(input: {
+  projectId: number;
+  issueIid: number;
+}): Promise<void> {
+  const connectionState = await getValidConnection();
+  if (!connectionState) throw new Error("GitLab is not connected.");
+
+  const response = await fetch(
+    `${GITLAB_BASE}/api/v4/projects/${input.projectId}/issues/${input.issueIid}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${connectionState.accessToken}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ state_event: "close" }),
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `Could not close GitLab issue (${response.status})${detail ? `: ${detail}` : ""}`,
+    );
+  }
+}
 
 export async function createGitlabIssue(input: {
   projectId: number;

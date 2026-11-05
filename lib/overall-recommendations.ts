@@ -10,6 +10,7 @@ import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
 } from "@/lib/competitor-source-discovery";
+import { closeGitlabIssue } from "@/lib/gitlab";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
@@ -210,10 +211,12 @@ export async function updateOverallTaskStatus(input: {
   status: TaskStatus;
 }): Promise<OverallRecommendationBoard> {
   await connection();
+  let linkedGitlab: RecommendationTask["gitlab"] | undefined;
   let next: OverallRecommendationBoard | null = null;
   await enqueueWrite((store) => {
     const index = store.tasks.findIndex((task) => task.id === input.id);
     if (index < 0) throw new Error("That task was not found.");
+    linkedGitlab = store.tasks[index]?.gitlab;
     const now = new Date().toISOString();
     const tasks = store.tasks.map((task, i) =>
       i === index ? { ...task, status: input.status, updatedAt: now } : task,
@@ -226,6 +229,18 @@ export async function updateOverallTaskStatus(input: {
     return next;
   });
   if (!next) throw new Error("Could not update the task.");
+
+  if (linkedGitlab && (input.status === "done" || input.status === "closed")) {
+    try {
+      await closeGitlabIssue({
+        projectId: linkedGitlab.projectId,
+        issueIid: linkedGitlab.issueIid,
+      });
+    } catch {
+      // Local status already updated; GitLab close can be retried later.
+    }
+  }
+
   return next;
 }
 

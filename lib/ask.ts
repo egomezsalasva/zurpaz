@@ -36,6 +36,24 @@ export async function askEngine(
   return askGemini(prompt, key);
 }
 
+/** OpenAI web search used for competitor source discovery (citations only). */
+export async function webSearchCitations(
+  query: string,
+  country = "US",
+): Promise<{ answer: string; citations: Citation[] }> {
+  await connection();
+  const key = apiKey("chatgpt");
+  const prompt: Prompt = {
+    id: "web-search",
+    text: query,
+    country,
+    language: "en",
+    active: true,
+  };
+  const result = await askOpenAI(prompt, key);
+  return { answer: result.answer, citations: result.citations };
+}
+
 function apiKey(engine: Engine): string {
   const name =
     engine === "chatgpt"

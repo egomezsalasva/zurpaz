@@ -15,6 +15,8 @@ import {
   shareOf,
 } from "@/lib/visibility";
 
+export type OpportunityOrigin = "run" | "search";
+
 export type OpportunitySource = {
   host: string;
   competitorMentions: number;
@@ -23,6 +25,13 @@ export type OpportunitySource = {
   brandDomainHits: number;
   exampleTitle: string;
   exampleUrl: string;
+  origins: OpportunityOrigin[];
+};
+
+export type DiscoveredSourcesStore = {
+  discoveredAt: string;
+  competitorKey: string;
+  sources: OpportunitySource[];
 };
 
 export type WeakPrompt = {
@@ -119,6 +128,82 @@ export function buildRecommendationSnapshot(input: {
     weakPrompts,
     opportunitySources,
   };
+}
+
+export function combinedOpportunitySources(input: {
+  runSources: OpportunitySource[];
+  discovered: OpportunitySource[];
+  limit?: number;
+}): OpportunitySource[] {
+  return mergeOpportunitySources(
+    input.runSources,
+    input.discovered,
+    input.limit ?? 40,
+  );
+}
+
+export function mergeOpportunitySources(
+  left: OpportunitySource[],
+  right: OpportunitySource[],
+  limit = 40,
+): OpportunitySource[] {
+  type Acc = {
+    competitorMentions: number;
+    competitors: Set<string>;
+    brandMentions: number;
+    brandDomainHits: number;
+    exampleTitle: string;
+    exampleUrl: string;
+    origins: Set<OpportunityOrigin>;
+  };
+  const hosts = new Map<string, Acc>();
+
+  for (const row of [...left, ...right]) {
+    const current = hosts.get(row.host) ?? {
+      competitorMentions: 0,
+      competitors: new Set<string>(),
+      brandMentions: 0,
+      brandDomainHits: 0,
+      exampleTitle: row.exampleTitle,
+      exampleUrl: row.exampleUrl,
+      origins: new Set<OpportunityOrigin>(),
+    };
+    current.competitorMentions += row.competitorMentions;
+    current.brandMentions += row.brandMentions;
+    current.brandDomainHits += row.brandDomainHits;
+    for (const name of row.competitors) current.competitors.add(name);
+    for (const origin of row.origins) current.origins.add(origin);
+    if (!current.exampleUrl && row.exampleUrl) {
+      current.exampleTitle = row.exampleTitle;
+      current.exampleUrl = row.exampleUrl;
+    }
+    hosts.set(row.host, current);
+  }
+
+  return [...hosts.entries()]
+    .map(([host, row]) => ({
+      host,
+      competitorMentions: row.competitorMentions,
+      competitors: [...row.competitors].sort((a, b) => a.localeCompare(b)),
+      brandMentions: row.brandMentions,
+      brandDomainHits: row.brandDomainHits,
+      exampleTitle: row.exampleTitle,
+      exampleUrl: row.exampleUrl,
+      origins: [...row.origins].sort(),
+    }))
+    .filter(
+      (row) =>
+        row.competitorMentions > 0 &&
+        row.brandMentions === 0 &&
+        row.brandDomainHits === 0,
+    )
+    .sort((a, b) => {
+      if (b.competitorMentions !== a.competitorMentions) {
+        return b.competitorMentions - a.competitorMentions;
+      }
+      return a.host.localeCompare(b.host);
+    })
+    .slice(0, limit);
 }
 
 function weakPromptsForSample(okRuns: Run[], active: Prompt[]): WeakPrompt[] {
@@ -221,6 +306,7 @@ function citationGaps(input: {
       brandDomainHits: row.brandDomainHits,
       exampleTitle: row.exampleTitle,
       exampleUrl: row.exampleUrl,
+      origins: ["run" as const],
     }))
     .filter(
       (row) =>
@@ -234,7 +320,7 @@ function citationGaps(input: {
       }
       return left.host.localeCompare(right.host);
     })
-    .slice(0, 20);
+    .slice(0, 40);
 }
 
 function mentionsEntity(text: string, entity: LandscapeEntity): boolean {

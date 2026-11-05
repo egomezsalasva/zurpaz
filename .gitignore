@@ -64,5 +64,9 @@ next-env.d.ts
 /data/overall-recommendations.json
 /data/.overall-recommendations-*.tmp
 
+# discovered competitor opportunity sources
+/data/opportunity-sources.json
+/data/.opportunity-sources-*.tmp
+
 *storybook.log
 storybook-static

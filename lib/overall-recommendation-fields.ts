@@ -1,0 +1,37 @@
+import type { OpportunitySource } from "@/lib/recommendation-sources";
+
+export type TaskStatus = "open" | "done" | "closed";
+export type TaskPriority = "high" | "medium" | "low";
+export type TaskCategory = "web" | "docs" | "content" | "listings" | "prompts";
+
+export const TASK_CATEGORIES = [
+  "web",
+  "docs",
+  "content",
+  "listings",
+  "prompts",
+] as const;
+
+export type RecommendationTask = {
+  id: string;
+  title: string;
+  why: string;
+  action: string;
+  priority: TaskPriority;
+  category: TaskCategory;
+  status: TaskStatus;
+  createdAt: string;
+  updatedAt: string;
+  sampleId: string;
+};
+
+export type OverallRecommendationBoard = {
+  summary: string;
+  updatedAt: string;
+  lastSampleId: string;
+  sourcesPreview: OpportunitySource[];
+  tasks: RecommendationTask[];
+};
+
+/** @deprecated Prefer OverallRecommendationBoard */
+export type OverallRecommendationPlan = OverallRecommendationBoard;

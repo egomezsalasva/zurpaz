@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import { RecommendationsOverall } from "@/features/recommendations/overall";
 import { readBrand } from "@/lib/brand";
-import { readOverallPlan } from "@/lib/overall-recommendations";
+import {
+  discoveredSourcesForBrand,
+  readDiscoveredSources,
+} from "@/lib/competitor-source-discovery";
+import { readOverallBoard } from "@/lib/overall-recommendations";
 import { buildRecommendationSnapshot } from "@/lib/recommendation-sources";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
@@ -17,17 +21,23 @@ export default function RecommendationsOverallPage() {
 
 async function OverallContent() {
   try {
-    const [prompts, runs, brand] = await Promise.all([
-      readPrompts(),
-      readRuns(),
-      readBrand(),
-    ]);
+    const [prompts, runs, brand, initialBoard, discoveredStore] =
+      await Promise.all([
+        readPrompts(),
+        readRuns(),
+        readBrand(),
+        readOverallBoard(),
+        readDiscoveredSources(),
+      ]);
     const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
-    const initialPlan = snapshot
-      ? await readOverallPlan(snapshot.sampleId)
-      : null;
+    const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
-      <RecommendationsOverall snapshot={snapshot} initialPlan={initialPlan} />
+      <RecommendationsOverall
+        snapshot={snapshot}
+        initialBoard={initialBoard}
+        initialDiscovered={discoveredSources}
+        discoveredAt={discoveredStore?.discoveredAt ?? null}
+      />
     );
   } catch (error) {
     const message =

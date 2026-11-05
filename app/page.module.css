@@ -1491,7 +1491,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px 20px;
+  column-gap: var(--space-7);
   padding: var(--space-7) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1503,8 +1503,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  min-width: 110px;
+  gap: var(--space-3);
 }
 
 .recoMetricDivider {
@@ -1583,6 +1582,26 @@
   font-weight: 600;
   line-height: 1;
   letter-spacing: -1px;
+}
+
+.recoMetricDateTime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.recoMetricDateTime span:first-child {
+  font-size: var(--text-xl);
+}
+
+.recoMetricDateTime span:last-child {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
 }
 
 .recoActions {

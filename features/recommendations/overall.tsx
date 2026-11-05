@@ -31,6 +31,13 @@ const dateParts = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const timeParts = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "UTC",
+});
+
 function formatDate(value: string | Date): string {
   const parts = dateParts.formatToParts(
     value instanceof Date ? value : new Date(value),
@@ -39,6 +46,10 @@ function formatDate(value: string | Date): string {
   const month = parts.find((part) => part.type === "month")?.value ?? "";
   const year = parts.find((part) => part.type === "year")?.value ?? "";
   return `${day}/${month}/${year}`;
+}
+
+function formatTime(value: string | Date): string {
+  return timeParts.format(value instanceof Date ? value : new Date(value));
 }
 
 function SourceContacts({ source }: { source: OpportunitySource }) {
@@ -537,20 +548,34 @@ export function RecommendationsOverall({
           ))}
           <div className={styles.recoMetricDivider} aria-hidden />
           <div className={styles.recoMetric}>
-            <MetricLabel tip="Sites citing competitors, not you">
+            <MetricLabel tip="When the action plan was last generated (UTC)">
+              Action Plan
+            </MetricLabel>
+            {board?.updatedAt ? (
+              <strong className={styles.recoMetricDateTime}>
+                <span>{formatDate(board.updatedAt)}</span>
+                <span>{`${formatTime(board.updatedAt)} UTC`}</span>
+              </strong>
+            ) : (
+              <strong className={styles.recoMetricDateTime}>
+                <span>—</span>
+              </strong>
+            )}
+          </div>
+          <div className={styles.recoMetric}>
+            <MetricLabel tip="Last opportunity-source discovery (UTC)">
               Opportunity Sources
             </MetricLabel>
-            <strong>{sources.length}</strong>
-          </div>
-          <div className={styles.recoMetric}>
-            <MetricLabel tip="Successful answers in this run">
-              Answers
-            </MetricLabel>
-            <strong>{snapshot.okCount}</strong>
-          </div>
-          <div className={styles.recoMetric}>
-            <MetricLabel tip="Visibility run date">Sample</MetricLabel>
-            <strong>{formatDate(snapshot.startedAt)}</strong>
+            {lastDiscoveredAt ? (
+              <strong className={styles.recoMetricDateTime}>
+                <span>{formatDate(lastDiscoveredAt)}</span>
+                <span>{`${formatTime(lastDiscoveredAt)} UTC`}</span>
+              </strong>
+            ) : (
+              <strong className={styles.recoMetricDateTime}>
+                <span>—</span>
+              </strong>
+            )}
           </div>
         </section>
       )}

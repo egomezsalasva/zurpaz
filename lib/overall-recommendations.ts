@@ -209,8 +209,10 @@ export async function generateOverallPlan(input: {
 export async function updateOverallTaskStatus(input: {
   id: string;
   status: TaskStatus;
+  source?: "local" | "gitlab";
 }): Promise<OverallRecommendationBoard> {
   await connection();
+  const source = input.source ?? "local";
   let linkedGitlab: RecommendationTask["gitlab"] | undefined;
   let next: OverallRecommendationBoard | null = null;
   await enqueueWrite((store) => {
@@ -218,9 +220,21 @@ export async function updateOverallTaskStatus(input: {
     if (index < 0) throw new Error("That task was not found.");
     linkedGitlab = store.tasks[index]?.gitlab;
     const now = new Date().toISOString();
-    const tasks = store.tasks.map((task, i) =>
-      i === index ? { ...task, status: input.status, updatedAt: now } : task,
-    );
+    const closedFromGitlab =
+      input.status === "open"
+        ? false
+        : source === "gitlab" &&
+          (input.status === "done" || input.status === "closed");
+    const tasks = store.tasks.map((task, i) => {
+      if (i !== index) return task;
+      const { closedFromGitlab: _prev, ...rest } = task;
+      return {
+        ...rest,
+        status: input.status,
+        updatedAt: now,
+        ...(closedFromGitlab ? { closedFromGitlab: true } : {}),
+      };
+    });
     next = {
       ...store,
       updatedAt: now,
@@ -230,7 +244,11 @@ export async function updateOverallTaskStatus(input: {
   });
   if (!next) throw new Error("Could not update the task.");
 
-  if (linkedGitlab && (input.status === "done" || input.status === "closed")) {
+  if (
+    source === "local" &&
+    linkedGitlab &&
+    (input.status === "done" || input.status === "closed")
+  ) {
     try {
       await closeGitlabIssue({
         projectId: linkedGitlab.projectId,
@@ -312,6 +330,31 @@ export async function linkOverallTaskGitlab(input: {
     return next;
   });
   if (!next) throw new Error("Could not link the GitLab issue.");
+  return next;
+}
+
+export async function unlinkOverallTaskGitlab(input: {
+  id: string;
+}): Promise<OverallRecommendationBoard> {
+  await connection();
+  let next: OverallRecommendationBoard | null = null;
+  await enqueueWrite((store) => {
+    const index = store.tasks.findIndex((task) => task.id === input.id);
+    if (index < 0) throw new Error("That task was not found.");
+    const now = new Date().toISOString();
+    const tasks = store.tasks.map((task, i) => {
+      if (i !== index) return task;
+      const { gitlab: _removed, ...rest } = task;
+      return { ...rest, updatedAt: now };
+    });
+    next = {
+      ...store,
+      updatedAt: now,
+      tasks,
+    };
+    return next;
+  });
+  if (!next) throw new Error("Could not unlink the GitLab issue.");
   return next;
 }
 
@@ -984,6 +1027,7 @@ function readStoredTask(value: unknown): RecommendationTask | null {
     updatedAt,
     sampleId: typeof row.sampleId === "string" ? row.sampleId : "",
     ...(gitlab ? { gitlab } : {}),
+    ...(row.closedFromGitlab === true ? { closedFromGitlab: true } : {}),
   };
 }
 

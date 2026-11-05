@@ -4,8 +4,11 @@ import type {
   OverallRecommendationBoard,
   TaskStatus,
 } from "@/lib/overall-recommendation-fields";
-import { readOverallBoard } from "@/lib/overall-recommendations";
-import { updateOverallTaskStatus } from "@/lib/overall-recommendations";
+import {
+  readOverallBoard,
+  unlinkOverallTaskGitlab,
+  updateOverallTaskStatus,
+} from "@/lib/overall-recommendations";
 
 /** Pull GitLab issue state into local task status for linked tasks. */
 export async function syncOverallTasksFromGitlab(): Promise<OverallRecommendationBoard | null> {
@@ -20,16 +23,24 @@ export async function syncOverallTasksFromGitlab(): Promise<OverallRecommendatio
   for (const task of linked) {
     const link = task.gitlab;
     if (!link) continue;
-    const issue = await getGitlabIssue({
+    const lookup = await getGitlabIssue({
       projectId: link.projectId,
       issueIid: link.issueIid,
     });
-    if (!issue) continue;
-    const nextStatus = statusFromGitlabIssue(issue.state, issue.labels);
+    if (lookup.kind === "error") continue;
+    if (lookup.kind === "missing") {
+      nextBoard = await unlinkOverallTaskGitlab({ id: task.id });
+      continue;
+    }
+    const nextStatus = statusFromGitlabIssue(
+      lookup.issue.state,
+      lookup.issue.labels,
+    );
     if (nextStatus === task.status) continue;
     nextBoard = await updateOverallTaskStatus({
       id: task.id,
       status: nextStatus,
+      source: "gitlab",
     });
   }
 

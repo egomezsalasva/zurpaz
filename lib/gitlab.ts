@@ -330,12 +330,17 @@ export type GitlabIssueSnapshot = {
   labels: string[];
 };
 
+export type GitlabIssueLookup =
+  | { kind: "found"; issue: GitlabIssueSnapshot }
+  | { kind: "missing" }
+  | { kind: "error" };
+
 export async function getGitlabIssue(input: {
   projectId: number;
   issueIid: number;
-}): Promise<GitlabIssueSnapshot | null> {
+}): Promise<GitlabIssueLookup> {
   const connectionState = await getValidConnection();
-  if (!connectionState) return null;
+  if (!connectionState) return { kind: "error" };
 
   const issueResponse = await gitlabApi(
     connectionState,
@@ -343,7 +348,9 @@ export async function getGitlabIssue(input: {
   );
   if (issueResponse.ok) {
     const snapshot = parseIssueSnapshot(await issueResponse.json());
-    if (snapshot) return snapshot;
+    if (snapshot) return { kind: "found", issue: snapshot };
+  } else if (issueResponse.status !== 404) {
+    return { kind: "error" };
   }
 
   // Newer GitLab UIs use work items; fall back if classic issues lookup fails.
@@ -351,10 +358,18 @@ export async function getGitlabIssue(input: {
     connectionState,
     `/api/v4/projects/${input.projectId}/work_items?iids[]=${input.issueIid}`,
   );
-  if (!workItemsResponse.ok) return null;
-  const workPayload: unknown = await workItemsResponse.json();
-  if (!Array.isArray(workPayload) || workPayload.length === 0) return null;
-  return parseWorkItemSnapshot(workPayload[0]);
+  if (workItemsResponse.ok) {
+    const workPayload: unknown = await workItemsResponse.json();
+    if (Array.isArray(workPayload) && workPayload.length > 0) {
+      const snapshot = parseWorkItemSnapshot(workPayload[0]);
+      if (snapshot) return { kind: "found", issue: snapshot };
+    }
+    return { kind: "missing" };
+  }
+  if (workItemsResponse.status === 404 || issueResponse.status === 404) {
+    return { kind: "missing" };
+  }
+  return { kind: "error" };
 }
 
 function parseIssueSnapshot(payload: unknown): GitlabIssueSnapshot | null {

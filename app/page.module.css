@@ -908,6 +908,7 @@
 .modalSecondary {
   background: var(--color-surface);
   color: var(--text-primary);
+  text-decoration: none;
 }
 
 .modalPrimary {
@@ -2199,6 +2200,21 @@
   cursor: wait;
 }
 
+.recoGitlabLinked {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.recoGitlabLinked .recoGitlabButton {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
 .recoGitlabButton {
   display: inline-flex;
   align-items: center;
@@ -2216,6 +2232,29 @@
 }
 
 .recoGitlabButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.recoGitlabUnlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.recoGitlabUnlink:hover {
+  color: var(--text-primary);
+  background: var(--color-bg);
+}
+
+.recoGitlabUnlink:disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -2252,6 +2291,14 @@
   color: #2f6b4f;
   border-color: color-mix(in srgb, #2f6b4f 35%, var(--line));
   background: color-mix(in srgb, #2f6b4f 10%, transparent);
+}
+
+.recoStatusGitlab {
+  color: #6e49cb;
+  border-color: color-mix(in srgb, #6e49cb 35%, var(--line));
+  background: color-mix(in srgb, #6e49cb 10%, transparent);
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 
 @media (max-width: 900px) {

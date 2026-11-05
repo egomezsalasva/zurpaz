@@ -4,6 +4,7 @@ import type { TaskStatus } from "@/lib/overall-recommendation-fields";
 import {
   generateOverallPlan,
   reviseOverallStrategy,
+  unlinkOverallTaskGitlab,
   updateOverallTaskContent,
   updateOverallTaskStatus,
 } from "@/lib/overall-recommendations";
@@ -92,6 +93,19 @@ export async function PATCH(request: Request) {
       },
       { status: 400 },
     );
+  }
+
+  if (record.unlinkGitlab === true) {
+    try {
+      const board = await unlinkOverallTaskGitlab({ id });
+      return Response.json(board);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not unlink the GitLab issue.";
+      return Response.json({ error: message }, { status: 400 });
+    }
   }
 
   const hasContent =

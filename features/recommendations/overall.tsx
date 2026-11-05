@@ -665,6 +665,35 @@ export function RecommendationsOverall({
     }
   }
 
+  async function unlinkGitlabIssue(id: string) {
+    if (updatingId) return false;
+    setUpdatingId(id);
+    setError("");
+    try {
+      const response = await fetch("/api/recommendations/overall", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, unlinkGitlab: true }),
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        setError(readError(payload));
+        return false;
+      }
+      if (!isBoard(payload)) {
+        setError("Unexpected response from the recommendations API.");
+        return false;
+      }
+      setBoard(payload);
+      return true;
+    } catch {
+      setError("Could not unlink that GitLab issue.");
+      return false;
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   async function saveTaskContent(
     id: string,
     content: { title: string; why: string; action: string },
@@ -856,6 +885,7 @@ export function RecommendationsOverall({
                         onDone={() => setTaskStatus(task.id, "done")}
                         onClose={() => setTaskStatus(task.id, "closed")}
                         onGitlab={() => startGitlabIssue(task.id)}
+                        onUnlinkGitlab={() => unlinkGitlabIssue(task.id)}
                         onSave={(content) => saveTaskContent(task.id, content)}
                       />
                     ))}
@@ -892,6 +922,13 @@ export function RecommendationsOverall({
                         >
                           {task.status === "done" ? "Done" : "Closed"}
                         </span>
+                        {task.closedFromGitlab ? (
+                          <span
+                            className={`${styles.recoStatusPill} ${styles.recoStatusGitlab}`}
+                          >
+                            Closed From Gitlab
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                     <TaskMarkdown
@@ -1265,6 +1302,7 @@ function TaskCard({
   onDone,
   onClose,
   onGitlab,
+  onUnlinkGitlab,
   onSave,
 }: {
   task: RecommendationTask;
@@ -1273,6 +1311,7 @@ function TaskCard({
   onDone: () => void;
   onClose: () => void;
   onGitlab: () => void;
+  onUnlinkGitlab: () => Promise<boolean>;
   onSave: (content: {
     title: string;
     why: string;
@@ -1280,6 +1319,7 @@ function TaskCard({
   }) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [why, setWhy] = useState(task.why);
   const [action, setAction] = useState(task.action);
@@ -1387,21 +1427,66 @@ function TaskCard({
             Edit
           </button>
           {task.gitlab ? (
-            <a
-              className={styles.recoGitlabButton}
-              href={task.gitlab.webUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <img
-                src="/brands/gitlab.svg"
-                alt=""
-                width={14}
-                height={14}
-                className={styles.recoGitlabLogo}
-              />
-              {`Open #${task.gitlab.issueIid}`}
-            </a>
+            <span className={styles.recoGitlabLinked}>
+              <a
+                className={styles.recoGitlabButton}
+                href={task.gitlab.webUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <img
+                  src="/brands/gitlab.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  className={styles.recoGitlabLogo}
+                />
+                {`Open #${task.gitlab.issueIid}`}
+              </a>
+              <button
+                type="button"
+                className={styles.recoGitlabUnlink}
+                onClick={() => setUnlinkOpen(true)}
+                disabled={busy}
+                aria-label="Unlink GitLab issue"
+                title="Unlink GitLab issue"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8.5 14.5l-1.2 1.2a3.5 3.5 0 11-4.95-4.95l2.4-2.4a3.5 3.5 0 014.2-.55"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M15.5 9.5l1.2-1.2a3.5 3.5 0 114.95 4.95l-2.4 2.4a3.5 3.5 0 01-4.2.55"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M9.5 9.5l1.25-1.25M13.25 15.75L14.5 14.5"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M8 16l8-8"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </span>
           ) : gitlabConnected ? (
             <button
               type="button"
@@ -1460,6 +1545,81 @@ function TaskCard({
           </button>
         </div>
       </div>
+      {unlinkOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={() => {
+            if (!busy) setUnlinkOpen(false);
+          }}
+        >
+          <div
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`unlink-gitlab-${task.id}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHead}>
+              <h2 id={`unlink-gitlab-${task.id}`}>Unlink GitLab issue?</h2>
+              <button
+                type="button"
+                className={styles.modalClose}
+                aria-label="Close"
+                disabled={busy}
+                onClick={() => setUnlinkOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              Remove the link from this task to{" "}
+              {task.gitlab ? `#${task.gitlab.issueIid}` : "the GitLab issue"}.
+              The issue on GitLab will not be deleted. You won’t be able to
+              relink this task to that issue. You’ll need to create a new one.
+            </p>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalSecondary}
+                disabled={busy}
+                onClick={() => setUnlinkOpen(false)}
+              >
+                Cancel
+              </button>
+              {task.gitlab ? (
+                <a
+                  className={styles.modalSecondary}
+                  href={task.gitlab.webUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <img
+                    src="/brands/gitlab.svg"
+                    alt=""
+                    width={14}
+                    height={14}
+                    className={styles.recoGitlabLogo}
+                  />
+                  View issue
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className={styles.modalPrimary}
+                disabled={busy}
+                onClick={() => {
+                  void onUnlinkGitlab().then((ok) => {
+                    if (ok) setUnlinkOpen(false);
+                  });
+                }}
+              >
+                {busy ? "Unlinking…" : "Unlink"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </li>
   );
 }

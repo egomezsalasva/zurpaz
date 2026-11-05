@@ -30,6 +30,8 @@ export type RecommendationTask = {
   updatedAt: string;
   sampleId: string;
   gitlab?: TaskGitlabLink;
+  /** Set when status became done/closed via GitLab sync. */
+  closedFromGitlab?: boolean;
 };
 
 export type OverallRecommendationBoard = {

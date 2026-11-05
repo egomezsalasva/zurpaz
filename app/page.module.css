@@ -1824,7 +1824,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  padding: 12px 14px;
+  padding: var(--space-4) var(--space-5);
 }
 
 .recoSourceMain {
@@ -1872,8 +1872,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-top: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .recoTaskHead strong {
@@ -1908,6 +1908,91 @@
 .recoTaskWhy {
   color: var(--text-secondary);
   margin-bottom: 6px;
+}
+
+.recoTaskWhy p,
+.recoTaskWhy ul,
+.recoTaskWhy ol,
+.recoTaskWhy pre,
+.recoTaskWhy blockquote,
+.recoTaskWhy h1,
+.recoTaskWhy h2,
+.recoTaskWhy h3,
+.recoTaskAction p,
+.recoTaskAction ul,
+.recoTaskAction ol,
+.recoTaskAction pre,
+.recoTaskAction blockquote,
+.recoTaskAction h1,
+.recoTaskAction h2,
+.recoTaskAction h3 {
+  margin: 0 0 0.55em;
+}
+
+.recoTaskWhy p:last-child,
+.recoTaskWhy ul:last-child,
+.recoTaskWhy ol:last-child,
+.recoTaskWhy pre:last-child,
+.recoTaskWhy blockquote:last-child,
+.recoTaskAction p:last-child,
+.recoTaskAction ul:last-child,
+.recoTaskAction ol:last-child,
+.recoTaskAction pre:last-child,
+.recoTaskAction blockquote:last-child {
+  margin-bottom: 0;
+}
+
+.recoTaskWhy ul,
+.recoTaskWhy ol,
+.recoTaskAction ul,
+.recoTaskAction ol {
+  padding-left: 1.25em;
+}
+
+.recoTaskWhy li + li,
+.recoTaskAction li + li {
+  margin-top: 0.25em;
+}
+
+.recoTaskWhy a,
+.recoTaskAction a {
+  text-decoration: underline;
+}
+
+.recoTaskWhy strong,
+.recoTaskAction strong {
+  font-weight: 600;
+}
+
+.recoTaskWhy code,
+.recoTaskAction code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.recoTaskWhy pre,
+.recoTaskAction pre {
+  overflow-x: auto;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.recoTaskWhy pre code,
+.recoTaskAction pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.recoTaskWhy blockquote,
+.recoTaskAction blockquote {
+  margin-left: 0;
+  padding-left: 0.75em;
+  border-left: 2px solid var(--line);
+  color: var(--text-secondary);
 }
 
 .recoTaskEdit {
@@ -1954,7 +2039,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .recoTaskActionsStart,

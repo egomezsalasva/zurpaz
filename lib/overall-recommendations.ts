@@ -367,6 +367,7 @@ async function askTasksFromStrategy(input: {
     "Do NOT rewrite the strategy. Do NOT invent a parallel plan. Every task must clearly implement a priority already justified in the strategy.",
     "Each task why must state the causal reason from the strategy/evidence (not a paraphrase of the title).",
     "Tasks must be concrete — name a specific URL, host, prompt, or content action. No generic SEO advice.",
+    "action may use light Markdown (links, bold, lists) when it helps readability.",
     "Include at least 2–4 tasks grounded in the site audit when pages were available.",
     "Do NOT repeat or rephrase any task in the avoid list — those are already open, done, or closed.",
     "Return JSON only with this shape:",

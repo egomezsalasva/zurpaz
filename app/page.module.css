@@ -645,6 +645,15 @@
   min-height: 280px;
 }
 
+.metricPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
 .infoPill {
   align-self: flex-start;
   margin: 0;
@@ -654,6 +663,13 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   line-height: 1.4;
+}
+
+.chartHead {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
 }
 
 @media (max-width: 720px) {
@@ -753,6 +769,44 @@
 
 .runButton:disabled {
   opacity: 0.6;
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--text-primary);
+  background: var(--text-primary);
+  color: var(--background);
+  cursor: pointer;
+}
+
+.filterButton:hover {
+  opacity: 0.9;
+}
+
+.filterCountRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  grid-column: 2;
+}
+
+.filterCountInput {
+  width: 72px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--background);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
 }
 
 .scheduleButton {
@@ -861,7 +915,8 @@
   cursor: pointer;
 }
 
-.scheduleOption input {
+.scheduleOption > input[type="radio"],
+.scheduleOption > input[type="checkbox"] {
   grid-row: 1 / span 2;
   margin-top: 3px;
   accent-color: var(--color-text);
@@ -914,6 +969,11 @@
 .modalPrimary {
   background: var(--text-primary);
   color: var(--background);
+}
+
+.modalPrimary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .legend {

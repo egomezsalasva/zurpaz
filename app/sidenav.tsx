@@ -19,7 +19,7 @@ const DASHBOARD_CHILDREN = [
 const RECOMMENDATIONS_CHILDREN = [
   { href: "/recommendations/action-plan", label: "Action Plan" },
   // { href: "/recommendations/prompts", label: "Prompts" },
-  { href: "/recommendations/sources", label: "Opportunity Sources" },
+  { href: "/recommendations/sources", label: "Sources" },
 ] as const;
 
 const SETTINGS_CHILDREN = [

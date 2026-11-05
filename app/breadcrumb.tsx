@@ -20,7 +20,7 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
   ],
   "/recommendations/sources": [
     { href: "/recommendations/action-plan", label: "Recommendations" },
-    { label: "Opportunity Sources" },
+    { label: "Sources" },
   ],
   // "/recommendations/prompts": [
   //   { href: "/recommendations/action-plan", label: "Recommendations" },

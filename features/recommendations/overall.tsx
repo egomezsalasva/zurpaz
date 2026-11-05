@@ -533,7 +533,7 @@ export function RecommendationsOverall({
         <section className={styles.recoSnapshot}>
           <div className={styles.recoMetric}>
             <MetricLabel tip="Brand mention rate across all engines">
-              Overall
+              Overall Visibility
             </MetricLabel>
             <strong>{formatShare(snapshot.overall)}</strong>
           </div>
@@ -564,7 +564,7 @@ export function RecommendationsOverall({
           </div>
           <div className={styles.recoMetric}>
             <MetricLabel tip="Last opportunity-source discovery (UTC)">
-              Opportunity Sources
+              Sources
             </MetricLabel>
             {lastDiscoveredAt ? (
               <strong className={styles.recoMetricDateTime}>
@@ -624,11 +624,7 @@ export function RecommendationsOverall({
         <div
           className={`${styles.tabList} ${styles.answerTabs}`}
           role="tablist"
-          aria-label={
-            page === "sources"
-              ? "Opportunity source lists"
-              : "Action plan lists"
-          }
+          aria-label={page === "sources" ? "Source lists" : "Action plan lists"}
         >
           <button
             type="button"
@@ -637,7 +633,7 @@ export function RecommendationsOverall({
             aria-selected={listTab === "open"}
             onClick={() => setListTab("open")}
           >
-            {page === "sources" ? "Opportunity Sources" : "Action Plan"}
+            {page === "sources" ? "Sources" : "Action Plan"}
           </button>
           <button
             type="button"

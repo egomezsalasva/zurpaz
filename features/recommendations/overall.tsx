@@ -44,30 +44,108 @@ function SourceContacts({ source }: { source: OpportunitySource }) {
     Boolean(source.contactFormUrl) ||
     Boolean(person);
 
-  if (!hasContacts) {
-    if (!source.origins.includes("search")) return null;
-    return (
-      <p className={styles.recoSourceContactsEmpty}>No contact found yet</p>
-    );
-  }
+  if (!hasContacts) return null;
+
+  const personIsLinkedIn =
+    person !== null &&
+    (person.source === "linkedin" ||
+      /linkedin\.com\/in\//i.test(person.profileUrl));
 
   return (
     <div className={styles.recoSourceContacts}>
       {source.contactEmail ? (
-        <a href={`mailto:${source.contactEmail}`}>{source.contactEmail}</a>
+        <a
+          className={styles.recoSourceContactLink}
+          href={`mailto:${source.contactEmail}`}
+        >
+          <EmailContactIcon />
+          <span>{source.contactEmail}</span>
+        </a>
       ) : null}
       {source.contactFormUrl ? (
-        <a href={source.contactFormUrl} target="_blank" rel="noreferrer">
-          Contact form
+        <a
+          className={styles.recoSourceContactLink}
+          href={source.contactFormUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <GlobeContactIcon />
+          <span>Contact form</span>
         </a>
       ) : null}
       {person ? (
-        <a href={person.profileUrl} target="_blank" rel="noreferrer">
-          {person.name}
-          {person.role ? ` · ${person.role}` : ""}
+        <a
+          className={styles.recoSourceContactLink}
+          href={person.profileUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {personIsLinkedIn ? <LinkedInContactIcon /> : <GlobeContactIcon />}
+          <span>
+            {person.name}
+            {person.role ? ` · ${person.role}` : ""}
+          </span>
         </a>
       ) : null}
     </div>
+  );
+}
+
+function EmailContactIcon() {
+  return (
+    <svg
+      className={styles.recoSourceContactIcon}
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
+  );
+}
+
+function GlobeContactIcon() {
+  return (
+    <svg
+      className={styles.recoSourceContactIcon}
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18" />
+    </svg>
+  );
+}
+
+function LinkedInContactIcon() {
+  return (
+    <svg
+      className={styles.recoSourceContactIcon}
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
+      />
+    </svg>
   );
 }
 

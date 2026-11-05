@@ -1,0 +1,250 @@
+import type { BrandSettings } from "@/lib/brand-fields";
+import { landscapeEntities, type LandscapeEntity } from "@/lib/competitors";
+import {
+  answerMentionsAlias,
+  answerMentionsBrand,
+  sourceMatchesDomain,
+} from "@/lib/mentions";
+import type { Prompt } from "@/lib/prompt-fields";
+import { ENGINES, type Engine, type Run } from "@/lib/run-fields";
+import {
+  type EngineShare,
+  formatShare,
+  runGroupsOf,
+  type RunGroup,
+  shareOf,
+} from "@/lib/visibility";
+
+export type OpportunitySource = {
+  host: string;
+  competitorMentions: number;
+  competitors: string[];
+  brandMentions: number;
+  brandDomainHits: number;
+  exampleTitle: string;
+  exampleUrl: string;
+};
+
+export type WeakPrompt = {
+  promptId: string;
+  text: string;
+  mentioned: number;
+  total: number;
+  share: string;
+};
+
+export type RecommendationSnapshot = {
+  sampleId: string;
+  startedAt: string;
+  okCount: number;
+  overall: EngineShare;
+  byEngine: Record<Engine, EngineShare>;
+  entityShares: {
+    name: string;
+    mentioned: number;
+    total: number;
+    share: string;
+  }[];
+  weakPrompts: WeakPrompt[];
+  opportunitySources: OpportunitySource[];
+};
+
+export function pickRecommendationSample(runs: Run[]): RunGroup | null {
+  const groups = runGroupsOf(runs);
+  if (groups.length === 0) return null;
+  return (
+    [...groups].sort((left, right) => {
+      const leftOk = left.runs.filter((run) => run.status === "ok").length;
+      const rightOk = right.runs.filter((run) => run.status === "ok").length;
+      if (rightOk !== leftOk) return rightOk - leftOk;
+      return right.startedAt.localeCompare(left.startedAt);
+    })[0] ?? null
+  );
+}
+
+export function buildRecommendationSnapshot(input: {
+  runs: Run[];
+  brand: BrandSettings;
+  prompts: Prompt[];
+  sampleId?: string;
+}): RecommendationSnapshot | null {
+  const groups = runGroupsOf(input.runs);
+  const group = input.sampleId
+    ? (groups.find((item) => item.sampleId === input.sampleId) ?? null)
+    : pickRecommendationSample(input.runs);
+  if (!group) return null;
+
+  const okRuns = group.runs.filter((run) => run.status === "ok");
+  const active = input.prompts.filter((prompt) => prompt.active);
+  const entities = landscapeEntities(
+    input.brand.names,
+    input.brand.competitors,
+  );
+  const brandEntity = entities[0] ?? null;
+  const competitorEntities = entities.slice(1);
+
+  const overall = shareOf(okRuns);
+  const byEngine = Object.fromEntries(
+    ENGINES.map((engine) => [engine, shareOf(okRuns, engine)]),
+  ) as Record<Engine, EngineShare>;
+
+  const entityShares = entities.map((entity) => {
+    const mentioned = okRuns.filter((run) =>
+      mentionsEntity(run.answer, entity),
+    ).length;
+    const share = { mentioned, total: okRuns.length };
+    return {
+      name: entity.label,
+      mentioned,
+      total: okRuns.length,
+      share: formatShare(share),
+    };
+  });
+
+  const weakPrompts = weakPromptsForSample(okRuns, active);
+  const opportunitySources = citationGaps({
+    runs: okRuns,
+    brand: input.brand,
+    brandEntity,
+    competitorEntities,
+  });
+
+  return {
+    sampleId: group.sampleId,
+    startedAt: group.startedAt,
+    okCount: okRuns.length,
+    overall,
+    byEngine,
+    entityShares,
+    weakPrompts,
+    opportunitySources,
+  };
+}
+
+function weakPromptsForSample(okRuns: Run[], active: Prompt[]): WeakPrompt[] {
+  const byPrompt = new Map<
+    string,
+    { mentioned: number; total: number; text: string }
+  >();
+  for (const prompt of active) {
+    byPrompt.set(prompt.id, { mentioned: 0, total: 0, text: prompt.text });
+  }
+  for (const run of okRuns) {
+    const row = byPrompt.get(run.promptId);
+    if (!row) continue;
+    row.total += 1;
+    if (run.mentioned) row.mentioned += 1;
+    row.text = run.promptText || row.text;
+  }
+  return [...byPrompt.entries()]
+    .map(([promptId, row]) => ({
+      promptId,
+      text: row.text,
+      mentioned: row.mentioned,
+      total: row.total,
+      share: formatShare({ mentioned: row.mentioned, total: row.total }),
+    }))
+    .filter((row) => row.total > 0)
+    .sort((left, right) => {
+      const leftRate = left.mentioned / left.total;
+      const rightRate = right.mentioned / right.total;
+      if (leftRate !== rightRate) return leftRate - rightRate;
+      return left.text.localeCompare(right.text);
+    })
+    .slice(0, 8);
+}
+
+function citationGaps(input: {
+  runs: Run[];
+  brand: BrandSettings;
+  brandEntity: LandscapeEntity | null;
+  competitorEntities: LandscapeEntity[];
+}): OpportunitySource[] {
+  type Acc = {
+    competitorMentions: number;
+    competitors: Set<string>;
+    brandMentions: number;
+    brandDomainHits: number;
+    exampleTitle: string;
+    exampleUrl: string;
+  };
+  const hosts = new Map<string, Acc>();
+
+  for (const run of input.runs) {
+    if (run.citations.length === 0) continue;
+    const brandMentioned =
+      input.brandEntity !== null
+        ? mentionsEntity(run.answer, input.brandEntity)
+        : answerMentionsBrand(run.answer, input.brand.names);
+    const mentionedCompetitors = input.competitorEntities
+      .filter((entity) => mentionsEntity(run.answer, entity))
+      .map((entity) => entity.label);
+    const competitorMentioned = mentionedCompetitors.length > 0;
+    const urls = run.citations.map((citation) => citation.url);
+    const brandDomainHit = input.brand.domains.some((domain) =>
+      sourceMatchesDomain(run.answer, urls, domain),
+    );
+
+    for (const citation of run.citations) {
+      const host = hostnameOf(citation.url);
+      if (!host) continue;
+      const current = hosts.get(host) ?? {
+        competitorMentions: 0,
+        competitors: new Set<string>(),
+        brandMentions: 0,
+        brandDomainHits: 0,
+        exampleTitle: citation.title || host,
+        exampleUrl: citation.url,
+      };
+      if (competitorMentioned) {
+        current.competitorMentions += 1;
+        for (const name of mentionedCompetitors) current.competitors.add(name);
+      }
+      if (brandMentioned) current.brandMentions += 1;
+      if (brandDomainHit) current.brandDomainHits += 1;
+      if (!current.exampleUrl) {
+        current.exampleTitle = citation.title || host;
+        current.exampleUrl = citation.url;
+      }
+      hosts.set(host, current);
+    }
+  }
+
+  return [...hosts.entries()]
+    .map(([host, row]) => ({
+      host,
+      competitorMentions: row.competitorMentions,
+      competitors: [...row.competitors].sort((left, right) =>
+        left.localeCompare(right),
+      ),
+      brandMentions: row.brandMentions,
+      brandDomainHits: row.brandDomainHits,
+      exampleTitle: row.exampleTitle,
+      exampleUrl: row.exampleUrl,
+    }))
+    .filter(
+      (row) =>
+        row.competitorMentions > 0 &&
+        row.brandMentions === 0 &&
+        row.brandDomainHits === 0,
+    )
+    .sort((left, right) => {
+      if (right.competitorMentions !== left.competitorMentions) {
+        return right.competitorMentions - left.competitorMentions;
+      }
+      return left.host.localeCompare(right.host);
+    })
+    .slice(0, 20);
+}
+
+function mentionsEntity(text: string, entity: LandscapeEntity): boolean {
+  return entity.aliases.some((alias) => answerMentionsAlias(text, alias));
+}
+
+function hostnameOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}

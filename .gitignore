@@ -60,5 +60,9 @@ next-env.d.ts
 /data/suggested-prompt.json
 /data/.suggested-prompt-*.tmp
 
+# overall recommendations cache
+/data/overall-recommendations.json
+/data/.overall-recommendations-*.tmp
+
 *storybook.log
 storybook-static

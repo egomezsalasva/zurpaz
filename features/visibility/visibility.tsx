@@ -46,10 +46,7 @@ function scheduleLabel(cadence: ScheduleCadence): string {
   return "Daily";
 }
 
-function engineSwatchClass(
-  engine: Engine,
-  classes: typeof styles,
-): string {
+function engineSwatchClass(engine: Engine, classes: typeof styles): string {
   if (engine === "chatgpt") return classes.chatgptSwatch;
   if (engine === "perplexity") return classes.perplexitySwatch;
   return classes.geminiSwatch;
@@ -1008,9 +1005,7 @@ function sampleCost(sample: SamplePoint): number | null {
   if (points.some((point) => point.total > 0 && point.costUsd === null)) {
     return null;
   }
-  return roundUsd(
-    points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0),
-  );
+  return roundUsd(points.reduce((sum, point) => sum + (point.costUsd ?? 0), 0));
 }
 
 function sampleCostEstimated(sample: SamplePoint): boolean {

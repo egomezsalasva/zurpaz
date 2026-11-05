@@ -20,7 +20,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <div className={styles.page}>
           <div className={styles.shell}>
-            <Sidenav />
+            <Suspense fallback={null}>
+              <Sidenav />
+            </Suspense>
             <Suspense
               fallback={
                 <MainShell credits={DEFAULT_CREDITS}>{children}</MainShell>

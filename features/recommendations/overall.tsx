@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
@@ -51,8 +52,19 @@ export function RecommendationsOverall({
   const [discoverStatus, setDiscoverStatus] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [panelTab, setPanelTab] = useState<"plan" | "sources">("plan");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const panelTab =
+    searchParams.get("tab") === "sources" ? "sources" : ("plan" as const);
   const [gitlabOpen, setGitlabOpen] = useState(false);
+
+  function setPanelTab(tab: "plan" | "sources") {
+    const href =
+      tab === "sources"
+        ? "/recommendations/overall?tab=sources"
+        : "/recommendations/overall?tab=plan";
+    router.replace(href, { scroll: false });
+  }
   // Strategy UI temporarily disabled
   // const [strategyPrompt, setStrategyPrompt] = useState("");
   // const [revisingStrategy, setRevisingStrategy] = useState(false);
@@ -256,7 +268,7 @@ export function RecommendationsOverall({
             aria-selected={panelTab === "plan"}
             onClick={() => setPanelTab("plan")}
           >
-            Plan
+            Action Plan
           </button>
           <button
             type="button"

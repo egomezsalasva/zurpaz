@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import styles from "./page.module.css";
 
 const TRAILS: Record<string, { href?: string; label: string }[]> = {
@@ -15,13 +15,17 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
   ],
   "/prompts": [{ label: "Prompts" }],
   "/recommendations/overall": [
-    { href: "/recommendations/overall", label: "Recommendations" },
-    { label: "Overall" },
+    { href: "/recommendations/overall?tab=plan", label: "Recommendations" },
+    { label: "Action Plan" },
   ],
-  "/recommendations/prompts": [
-    { href: "/recommendations/overall", label: "Recommendations" },
-    { label: "Prompts" },
+  "/recommendations/overall?tab=sources": [
+    { href: "/recommendations/overall?tab=plan", label: "Recommendations" },
+    { label: "Opportunity Sources" },
   ],
+  // "/recommendations/prompts": [
+  //   { href: "/recommendations/overall", label: "Recommendations" },
+  //   { label: "Prompts" },
+  // ],
   "/settings/brand": [
     { href: "/settings/brand", label: "Settings" },
     { label: "Brand" },
@@ -38,7 +42,13 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
 
 export function Breadcrumb() {
   const pathname = usePathname();
-  const crumbs = TRAILS[pathname];
+  const searchParams = useSearchParams();
+  const trailKey =
+    pathname === "/recommendations/overall" &&
+    searchParams.get("tab") === "sources"
+      ? "/recommendations/overall?tab=sources"
+      : pathname;
+  const crumbs = TRAILS[trailKey];
   if (!crumbs || crumbs.length === 0) return null;
 
   return (

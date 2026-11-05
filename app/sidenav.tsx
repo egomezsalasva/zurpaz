@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useEffect,
   useLayoutEffect,
@@ -17,8 +17,17 @@ const DASHBOARD_CHILDREN = [
 ] as const;
 
 const RECOMMENDATIONS_CHILDREN = [
-  { href: "/recommendations/overall", label: "Overall" },
-  { href: "/recommendations/prompts", label: "Prompts" },
+  {
+    href: "/recommendations/overall?tab=plan",
+    label: "Action Plan",
+    match: "plan" as const,
+  },
+  // { href: "/recommendations/prompts", label: "Prompts" },
+  {
+    href: "/recommendations/overall?tab=sources",
+    label: "Opportunity Sources",
+    match: "sources" as const,
+  },
 ] as const;
 
 const SETTINGS_CHILDREN = [
@@ -36,8 +45,20 @@ function sectionFromPath(pathname: string): AccordionId | null {
   return null;
 }
 
+function recommendationsTabActive(
+  pathname: string,
+  searchParams: { get: (key: string) => string | null },
+  match: "plan" | "sources",
+): boolean {
+  if (pathname !== "/recommendations/overall") return false;
+  const tab = searchParams.get("tab");
+  if (match === "sources") return tab === "sources";
+  return tab !== "sources";
+}
+
 export function Sidenav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const activeSection = sectionFromPath(pathname);
   const [openSections, setOpenSections] = useState<AccordionId[]>(() =>
     activeSection ? [activeSection] : [],
@@ -138,7 +159,11 @@ export function Sidenav() {
                   key={item.href}
                   href={item.href}
                   className={styles.navChild}
-                  aria-current={pathname === item.href ? "page" : undefined}
+                  aria-current={
+                    recommendationsTabActive(pathname, searchParams, item.match)
+                      ? "page"
+                      : undefined
+                  }
                 >
                   {item.label}
                 </Link>
@@ -192,13 +217,16 @@ function NavChildren({ children }: { children: ReactNode }) {
     height: number;
   } | null>(null);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
 
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
+    const root = list;
 
     function update() {
-      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+      const active = root.querySelector<HTMLElement>('[aria-current="page"]');
       if (!active) {
         setIndicator(null);
         return;
@@ -211,9 +239,9 @@ function NavChildren({ children }: { children: ReactNode }) {
 
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(list);
+    observer.observe(root);
     return () => observer.disconnect();
-  }, [pathname, children]);
+  }, [pathname, searchKey, children]);
 
   return (
     <div className={styles.navChildren} ref={listRef}>

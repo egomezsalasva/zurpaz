@@ -46,14 +46,18 @@ export function RecommendationsOverall({
   const [board, setBoard] = useState(initialBoard);
   const [discovered, setDiscovered] = useState(initialDiscovered);
   const [lastDiscoveredAt, setLastDiscoveredAt] = useState(discoveredAt);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"expand" | "strategy" | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [discoverStatus, setDiscoverStatus] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [panelTab, setPanelTab] = useState<"plan" | "sources">("plan");
+  const [gitlabOpen, setGitlabOpen] = useState(false);
+  const [strategyPrompt, setStrategyPrompt] = useState("");
+  const [revisingStrategy, setRevisingStrategy] = useState(false);
 
   const openTasks = board?.tasks.filter((task) => task.status === "open") ?? [];
+  const strategyText = board?.plan || board?.summary || "";
   const archivedTasks =
     board?.tasks.filter(
       (task) => task.status === "done" || task.status === "closed",
@@ -69,15 +73,15 @@ export function RecommendationsOverall({
     [snapshot, discovered],
   );
 
-  async function generate() {
-    if (!snapshot || busy || discovering) return;
-    setBusy(true);
+  async function generate(mode: "expand" | "strategy") {
+    if (!snapshot || busy || discovering || revisingStrategy) return;
+    setBusy(mode);
     setError("");
     try {
       const response = await fetch("/api/recommendations/overall", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sampleId: snapshot.sampleId }),
+        body: JSON.stringify({ sampleId: snapshot.sampleId, mode }),
       });
       const payload: unknown = await response.json();
       if (!response.ok) {
@@ -92,12 +96,12 @@ export function RecommendationsOverall({
     } catch {
       setError("Could not reach the recommendations API.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function discoverSources() {
-    if (discovering || busy) return;
+    if (discovering || busy || revisingStrategy) return;
     setDiscovering(true);
     setDiscoverStatus("Starting discovery…");
     setError("");
@@ -164,6 +168,36 @@ export function RecommendationsOverall({
     }
   }
 
+  async function reviseStrategyFromPrompt() {
+    if (revisingStrategy || busy || discovering) return;
+    const prompt = strategyPrompt.trim();
+    if (!prompt) return;
+    setRevisingStrategy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/recommendations/overall", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        setError(readError(payload));
+        return;
+      }
+      if (!isBoard(payload)) {
+        setError("Unexpected response from the recommendations API.");
+        return;
+      }
+      setBoard(payload);
+      setStrategyPrompt("");
+    } catch {
+      setError("Could not revise the strategy.");
+    } finally {
+      setRevisingStrategy(false);
+    }
+  }
+
   async function setTaskStatus(id: string, status: TaskStatus) {
     if (updatingId) return;
     setUpdatingId(id);
@@ -190,12 +224,6 @@ export function RecommendationsOverall({
       setUpdatingId(null);
     }
   }
-
-  const generateLabel = busy
-    ? "Generating…"
-    : board && board.tasks.length > 0
-      ? "Generate more"
-      : "Generate plan";
 
   return (
     <div className={styles.stack}>
@@ -225,7 +253,7 @@ export function RecommendationsOverall({
             </div>
           ))}
           <div className={styles.recoMetric}>
-            <span className={styles.recoMetricLabel}>Opportunity sources</span>
+            <span className={styles.recoMetricLabel}>Opportunity Sources</span>
             <strong>{sources.length}</strong>
           </div>
           <div className={styles.recoMetric}>
@@ -254,7 +282,7 @@ export function RecommendationsOverall({
             aria-selected={panelTab === "plan"}
             onClick={() => setPanelTab("plan")}
           >
-            Action plan
+            Plan
           </button>
           <button
             type="button"
@@ -263,7 +291,7 @@ export function RecommendationsOverall({
             aria-selected={panelTab === "sources"}
             onClick={() => setPanelTab("sources")}
           >
-            Opportunity sources
+            Opportunity Sources
           </button>
         </div>
 
@@ -271,92 +299,193 @@ export function RecommendationsOverall({
           <div className={styles.recoSection} role="tabpanel">
             {!snapshot ? (
               <p className={styles.summary}>
-                Run visibility first to unlock the action plan.
+                Run visibility first to unlock the plan.
               </p>
             ) : (
               <>
-                <p className={styles.summary}>
-                  {board?.summary
-                    ? board.summary
-                    : "Generate a plan from this sample’s visibility and opportunity sources."}
-                </p>
                 <div className={styles.recoTabActions}>
                   <button
                     type="button"
                     className={styles.runButton}
-                    onClick={generate}
-                    disabled={busy || discovering}
-                    aria-busy={busy}
+                    onClick={() => generate("expand")}
+                    disabled={Boolean(busy) || discovering}
+                    aria-busy={busy === "expand"}
                   >
-                    {generateLabel}
+                    {busy === "expand" ? "Expanding…" : "Expand Action Plan"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.recoSecondaryButton}
+                    onClick={() => generate("strategy")}
+                    disabled={Boolean(busy) || discovering}
+                    aria-busy={busy === "strategy"}
+                  >
+                    {busy === "strategy"
+                      ? "Regenerating…"
+                      : "Regenerate Strategy"}
                   </button>
                 </div>
-                {openTasks.length > 0 ? (
-                  <ol className={styles.recoTaskList}>
-                    {openTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        busy={updatingId === task.id}
-                        onDone={() => setTaskStatus(task.id, "done")}
-                        onClose={() => setTaskStatus(task.id, "closed")}
-                      />
-                    ))}
-                  </ol>
-                ) : board && board.tasks.length > 0 ? (
-                  <p className={styles.summary}>
-                    No open tasks. Generate more or review the archive below.
-                  </p>
-                ) : null}
-                {archivedTasks.length > 0 ? (
-                  <div className={styles.recoArchive}>
-                    <h3 className={styles.recoHeading}>Archive</h3>
-                    <p className={styles.summary}>
-                      Done and closed tasks stay here so Generate more won’t
-                      suggest them again.
-                    </p>
-                    <ol className={styles.recoTaskList}>
-                      {archivedTasks.map((task) => (
-                        <li
-                          key={task.id}
-                          className={`${styles.recoTask} ${styles.recoTaskArchived}`}
-                        >
-                          <div className={styles.recoTaskHead}>
-                            <strong>{task.title}</strong>
-                            <span className={styles.recoTaskBadges}>
-                              <span className={styles.recoCategory}>
-                                {categoryLabel(task.category)}
-                              </span>
-                              <span className={styles.recoStatus}>
-                                {task.status}
-                              </span>
-                            </span>
-                          </div>
-                          <p className={styles.recoTaskWhy}>{task.why}</p>
-                          <p className={styles.recoTaskAction}>{task.action}</p>
-                        </li>
-                      ))}
-                    </ol>
+                <div className={styles.recoPlanLayout}>
+                  <div className={styles.recoPlanTasks}>
+                    {openTasks.length > 0 ? (
+                      <ol className={styles.recoTaskList}>
+                        {openTasks.map((task) => (
+                          <TaskCard
+                            key={task.id}
+                            task={task}
+                            busy={updatingId === task.id}
+                            onDone={() => setTaskStatus(task.id, "done")}
+                            onClose={() => setTaskStatus(task.id, "closed")}
+                            onGitlab={() => setGitlabOpen(true)}
+                          />
+                        ))}
+                      </ol>
+                    ) : board && board.tasks.length > 0 ? (
+                      <p className={styles.summary}>
+                        No open tasks. Generate more or review the archive
+                        below.
+                      </p>
+                    ) : null}
+                    {archivedTasks.length > 0 ? (
+                      <div className={styles.recoArchive}>
+                        <h3 className={styles.recoHeading}>Archive</h3>
+                        <p className={styles.summary}>
+                          Done and closed tasks stay here so Generate more won’t
+                          suggest them again.
+                        </p>
+                        <ol className={styles.recoTaskList}>
+                          {archivedTasks.map((task) => (
+                            <li
+                              key={task.id}
+                              className={`${styles.recoTask} ${styles.recoTaskArchived}`}
+                            >
+                              <div className={styles.recoTaskHead}>
+                                <strong>{task.title}</strong>
+                                <span className={styles.recoTaskBadges}>
+                                  <span className={styles.recoCategory}>
+                                    {categoryLabel(task.category)}
+                                  </span>
+                                  <span className={styles.recoStatus}>
+                                    {task.status}
+                                  </span>
+                                </span>
+                              </div>
+                              <p className={styles.recoTaskWhy}>{task.why}</p>
+                              <p className={styles.recoTaskAction}>
+                                {task.action}
+                              </p>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
+                  <aside className={styles.recoPlanNarrative}>
+                    <h3 className={styles.recoHeading}>Strategy</h3>
+                    {strategyText.trim() ? (
+                      strategyText
+                        .split(/\n\n+/)
+                        .filter((paragraph) => paragraph.trim())
+                        .map((paragraph, index) => (
+                          <p key={index} className={styles.recoPlanParagraph}>
+                            {paragraph.trim()}
+                          </p>
+                        ))
+                    ) : (
+                      <p className={styles.recoPlanParagraph}>
+                        After you generate, this panel explains why the tasks
+                        were chosen and how they fit into a concrete AEO plan.
+                      </p>
+                    )}
+                    <form
+                      className={styles.recoStrategyEdit}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void reviseStrategyFromPrompt();
+                      }}
+                    >
+                      <label
+                        className={styles.recoStrategyEditLabel}
+                        htmlFor="strategy-prompt"
+                      >
+                        Prompt to revise strategy
+                      </label>
+                      <div className={styles.recoStrategyComposer}>
+                        <textarea
+                          id="strategy-prompt"
+                          className={styles.recoStrategyInput}
+                          value={strategyPrompt}
+                          rows={3}
+                          placeholder="e.g. Make it shorter and emphasize docs citations…"
+                          disabled={
+                            Boolean(busy) ||
+                            revisingStrategy ||
+                            !strategyText.trim()
+                          }
+                          onChange={(event) =>
+                            setStrategyPrompt(event.target.value)
+                          }
+                          onKeyDown={(event) => {
+                            if (
+                              event.key === "Enter" &&
+                              !event.shiftKey &&
+                              !event.nativeEvent.isComposing
+                            ) {
+                              event.preventDefault();
+                              void reviseStrategyFromPrompt();
+                            }
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          className={styles.recoStrategySend}
+                          disabled={
+                            Boolean(busy) ||
+                            revisingStrategy ||
+                            !strategyPrompt.trim() ||
+                            !strategyText.trim()
+                          }
+                          aria-label={
+                            revisingStrategy
+                              ? "Revising strategy"
+                              : "Apply prompt"
+                          }
+                          aria-busy={revisingStrategy}
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M8 13V3M8 3l-4 4M8 3l4 4"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </form>
+                  </aside>
+                </div>
               </>
             )}
           </div>
         ) : (
           <div className={styles.recoSection} role="tabpanel">
-            <p className={styles.summary}>
-              Sites from visibility citations and web discovery where
-              competitors appear and your brand does not.
-            </p>
             <div className={styles.recoTabActions}>
               <button
                 type="button"
                 className={styles.recoSecondaryButton}
                 onClick={discoverSources}
-                disabled={busy || discovering}
+                disabled={Boolean(busy) || discovering}
                 aria-busy={discovering}
               >
-                {discovering ? "Discovering…" : "Discover sources"}
+                {discovering ? "Discovering…" : "Discover More Sources"}
               </button>
             </div>
             {discoverStatus ? (
@@ -423,6 +552,61 @@ export function RecommendationsOverall({
           </div>
         )}
       </section>
+
+      {gitlabOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={() => setGitlabOpen(false)}
+        >
+          <div
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gitlab-connect-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHead}>
+              <h2 id="gitlab-connect-title">Connect to GitLab</h2>
+              <button
+                type="button"
+                className={styles.modalClose}
+                aria-label="Close"
+                onClick={() => setGitlabOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              Connect your GitLab account to create issues from recommendation
+              tasks. Coming Soon
+            </p>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalSecondary}
+                onClick={() => setGitlabOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.modalPrimary}
+                onClick={() => setGitlabOpen(false)}
+              >
+                <img
+                  src="/brands/gitlab.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  className={styles.recoGitlabLogo}
+                />
+                Connect to GitLab
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -432,11 +616,13 @@ function TaskCard({
   busy,
   onDone,
   onClose,
+  onGitlab,
 }: {
   task: RecommendationTask;
   busy: boolean;
   onDone: () => void;
   onClose: () => void;
+  onGitlab: () => void;
 }) {
   return (
     <li className={styles.recoTask}>
@@ -471,6 +657,20 @@ function TaskCard({
           disabled={busy}
         >
           Close
+        </button>
+        <button
+          type="button"
+          className={styles.recoGitlabButton}
+          onClick={onGitlab}
+        >
+          <img
+            src="/brands/gitlab.svg"
+            alt=""
+            width={14}
+            height={14}
+            className={styles.recoGitlabLogo}
+          />
+          Add Gitlab Issue
         </button>
       </div>
     </li>

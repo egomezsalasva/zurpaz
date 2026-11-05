@@ -27,6 +27,8 @@ export type RecommendationTask = {
 
 export type OverallRecommendationBoard = {
   summary: string;
+  /** Longer narrative explaining strategy and why the open tasks were chosen. */
+  plan: string;
   updatedAt: string;
   lastSampleId: string;
   sourcesPreview: OpportunitySource[];

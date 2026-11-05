@@ -73,8 +73,10 @@ export async function generateOverallPlan(input: {
   prompts: Prompt[];
   runs: Run[];
   sampleId?: string;
+  mode?: "expand" | "strategy";
 }): Promise<OverallRecommendationBoard> {
   await connection();
+  const mode = input.mode === "strategy" ? "strategy" : "expand";
   const snapshot = buildRecommendationSnapshot(input);
   if (!snapshot) {
     throw new Error("Run visibility first so there is a sample to analyze.");
@@ -92,23 +94,76 @@ export async function generateOverallPlan(input: {
   }).slice(0, 16);
   const avoid = existing.tasks.map((task) => task.title);
   const siteAudits = await auditBrandSites().catch(() => [] as SiteAudit[]);
+  const openTasks = existing.tasks.filter((task) => task.status === "open");
 
-  let summary: string;
+  const activePrompts = input.prompts.filter((prompt) => prompt.active);
+  const strategyInput = {
+    brand: input.brand,
+    prompts: activePrompts,
+    snapshot,
+    sourcesPreview,
+    openTasks,
+    siteAudits,
+  };
+
+  if (mode === "strategy") {
+    let summary: string;
+    let plan: string;
+    try {
+      const generated = await askStrategy(strategyInput);
+      summary = generated.summary;
+      plan = generated.plan;
+    } catch {
+      const fallback = fallbackPlan(
+        snapshot,
+        sourcesPreview,
+        avoid,
+        siteAudits,
+      );
+      summary = fallback.summary;
+      plan = fallback.plan;
+    }
+
+    let board: OverallRecommendationBoard = emptyBoard();
+    await enqueueWrite((store) => {
+      const now = new Date().toISOString();
+      board = {
+        ...store,
+        summary,
+        plan,
+        updatedAt: now,
+        lastSampleId: snapshot.sampleId,
+        sourcesPreview,
+      };
+      return board;
+    });
+    return board;
+  }
+
+  // Expand: strategy first (why/plan), then concrete tasks that implement it.
+  let summary = existing.summary.trim();
+  let plan = existing.plan.trim() || existing.summary.trim();
   let drafts: DraftTask[];
   try {
-    const generated = await askPlan({
+    if (!plan) {
+      const generated = await askStrategy(strategyInput);
+      summary = generated.summary;
+      plan = generated.plan;
+    }
+    drafts = await askTasksFromStrategy({
       brand: input.brand,
-      prompts: input.prompts.filter((prompt) => prompt.active),
+      prompts: activePrompts,
       snapshot,
       sourcesPreview,
       avoidTitles: avoid,
       siteAudits,
+      strategy: plan,
+      summary,
     });
-    summary = generated.summary;
-    drafts = generated.tasks;
   } catch {
     const fallback = fallbackPlan(snapshot, sourcesPreview, avoid, siteAudits);
-    summary = fallback.summary;
+    if (!summary) summary = fallback.summary;
+    if (!plan) plan = fallback.plan;
     drafts = fallback.tasks;
   }
 
@@ -138,6 +193,7 @@ export async function generateOverallPlan(input: {
     }
     board = {
       summary,
+      plan,
       updatedAt: now,
       lastSampleId: snapshot.sampleId,
       sourcesPreview,
@@ -172,31 +228,168 @@ export async function updateOverallTaskStatus(input: {
   return next;
 }
 
-async function askPlan(input: {
+export async function reviseOverallStrategy(input: {
+  prompt: string;
+}): Promise<OverallRecommendationBoard> {
+  await connection();
+  const instruction = input.prompt.trim();
+  if (!instruction) throw new Error("Provide a prompt to revise the strategy.");
+
+  const existing = await readStore();
+  const currentPlan = existing.plan.trim() || existing.summary.trim();
+  if (!currentPlan) {
+    throw new Error("Generate a strategy first, then revise it with a prompt.");
+  }
+
+  const openTasks = existing.tasks.filter((task) => task.status === "open");
+  let summary = existing.summary;
+  let plan = currentPlan;
+  try {
+    const revised = await askStrategyRevision({
+      currentSummary: existing.summary,
+      currentPlan,
+      prompt: instruction,
+      openTasks,
+    });
+    summary = revised.summary;
+    plan = revised.plan;
+  } catch {
+    // Keep a light local revision note if the model call fails.
+    plan = `${currentPlan}\n\nRevision note: ${instruction}`;
+  }
+
+  let next: OverallRecommendationBoard | null = null;
+  await enqueueWrite((store) => {
+    const now = new Date().toISOString();
+    next = {
+      ...store,
+      summary,
+      plan,
+      updatedAt: now,
+    };
+    return next;
+  });
+  if (!next) throw new Error("Could not revise the strategy.");
+  return next;
+}
+
+const STRATEGY_SHAPE =
+  '{"summary":"1-2 sentences","plan":"exactly 2 short paragraphs as plain text with \\n\\n between them"}';
+
+const STRATEGY_RULES = [
+  "Strategy is a tight plan of priorities and causal WHY — not a restatement of task titles.",
+  "Exactly 2 paragraphs. No fluff, no throat-clearing, no success-criteria padding.",
+  "Paragraph 1: diagnosis from the evidence (visibility, weak prompts, citation gaps).",
+  "Paragraph 2: ordered priorities and WHY that sequence (cite hosts, prompts, or site pages).",
+  "When open tasks exist, fold their WHY into those two paragraphs — do not paraphrase the task list.",
+  "Do NOT invent concrete task titles, URLs, or checklists in the strategy. Tasks are created separately after the strategy.",
+].join(" ");
+
+async function askStrategy(input: {
+  brand: BrandSettings;
+  prompts: Prompt[];
+  snapshot: RecommendationSnapshot;
+  sourcesPreview: OpportunitySource[];
+  openTasks: RecommendationTask[];
+  siteAudits: SiteAudit[];
+}): Promise<{ summary: string; plan: string }> {
+  const instruction = [
+    "You are an AEO (answer engine optimization) strategist.",
+    "Write the Strategy first: a concise plan that explains the WHY of the work, grounded in the evidence below.",
+    STRATEGY_RULES,
+    "Return JSON only with this shape:",
+    STRATEGY_SHAPE,
+    "summary: 1-2 sentences on the visibility situation and the strategic bet.",
+    "plan: exactly 2 short paragraphs — diagnosis, then priorities + WHY. No filler.",
+    `Open tasks (explain WHY they fit; do not rewrite them as the plan):\n- ${
+      input.openTasks
+        .slice(0, 20)
+        .map(
+          (task) =>
+            `${task.title} [${task.category}/${task.priority}] — ${task.why}`,
+        )
+        .join("\n- ") ||
+      "(none yet — write the priority plan and WHY from evidence alone)"
+    }`,
+    evidenceBlock(input),
+  ].join("\n");
+
+  const text = await askModel(instruction);
+  return parseStrategyJson(text);
+}
+
+async function askTasksFromStrategy(input: {
   brand: BrandSettings;
   prompts: Prompt[];
   snapshot: RecommendationSnapshot;
   sourcesPreview: OpportunitySource[];
   avoidTitles: string[];
   siteAudits: SiteAudit[];
-}): Promise<{ summary: string; tasks: DraftTask[] }> {
-  const key = process.env.OPENAI_KEY;
-  if (!key) throw new Error("OPENAI_KEY is not set.");
-
+  strategy: string;
+  summary: string;
+}): Promise<DraftTask[]> {
   const instruction = [
-    "You are an AEO (answer engine optimization) strategist.",
-    "Using the evidence below, write a short overall plan to raise brand visibility in ChatGPT, Perplexity, and Gemini.",
-    "Prefer proven AEO methods: earn presence on citation sources competitors already use, fix prompts with zero/low brand mention, publish comparison/alternative pages, strengthen first-party pages that match prompt language, pursue listings/reviews those answers cite.",
-    "Also audit the first-party website pages provided (21analytics.co and docs.21analytics.ch).",
-    "For each important gap on those sites, write a concrete task naming the exact URL to improve for AI visibility (clear definitions, FAQs, comparisons, structured facts, Travel Rule answers matching weak prompts).",
+    "You are an AEO (answer engine optimization) operator.",
+    "The Strategy below is already decided. Derive concrete tasks that implement it.",
+    "Do NOT rewrite the strategy. Do NOT invent a parallel plan. Every task must clearly implement a priority already justified in the strategy.",
+    "Each task why must state the causal reason from the strategy/evidence (not a paraphrase of the title).",
+    "Tasks must be concrete — name a specific URL, host, prompt, or content action. No generic SEO advice.",
     "Include at least 2–4 tasks grounded in the site audit when pages were available.",
-    "Tasks must be concrete and actionable — name a specific URL, prompt, or content action. No generic SEO advice.",
     "Do NOT repeat or rephrase any task in the avoid list — those are already open, done, or closed.",
     "Return JSON only with this shape:",
-    '{"summary":"2-3 sentences","tasks":[{"title":"...","why":"...","action":"...","priority":"high|medium|low","category":"web|docs|content|listings|prompts"}]}',
+    '{"tasks":[{"title":"...","why":"...","action":"...","priority":"high|medium|low","category":"web|docs|content|listings|prompts"}]}',
     "Return 6 to 10 new tasks. priority must be high, medium, or low.",
     "category must be one of: web (third-party sites/citations), docs (docs.21analytics.ch), content (21analytics.co pages), listings (directories/reviews), prompts (prompt-specific visibility).",
+    `Strategy summary:\n${input.summary || "(none)"}`,
+    `Strategy plan:\n${input.strategy}`,
     `Avoid suggesting these existing tasks:\n- ${input.avoidTitles.slice(0, 40).join("\n- ") || "(none)"}`,
+    evidenceBlock(input),
+  ].join("\n");
+
+  const text = await askModel(instruction);
+  return parseTasksJson(text);
+}
+
+async function askStrategyRevision(input: {
+  currentSummary: string;
+  currentPlan: string;
+  prompt: string;
+  openTasks: RecommendationTask[];
+}): Promise<{ summary: string; plan: string }> {
+  const instruction = [
+    "You are an AEO (answer engine optimization) strategist.",
+    "Revise the existing Strategy according to the user's prompt.",
+    STRATEGY_RULES,
+    "Keep continuity with the current strategy unless the prompt asks for a major redirect.",
+    "Apply the prompt as an edit instruction: shorten, expand, re-prioritize, change emphasis, etc.",
+    "Return JSON only with this shape:",
+    STRATEGY_SHAPE,
+    `User prompt:\n${input.prompt}`,
+    `Current summary:\n${input.currentSummary || "(none)"}`,
+    `Current strategy:\n${input.currentPlan}`,
+    `Open tasks (use only to keep WHY accurate; do not turn the strategy into a task dump):\n- ${
+      input.openTasks
+        .slice(0, 20)
+        .map(
+          (task) =>
+            `${task.title} [${task.category}/${task.priority}] — ${task.why}`,
+        )
+        .join("\n- ") || "(none)"
+    }`,
+  ].join("\n");
+
+  const text = await askModel(instruction);
+  return parseStrategyJson(text);
+}
+
+function evidenceBlock(input: {
+  brand: BrandSettings;
+  prompts: Prompt[];
+  snapshot: RecommendationSnapshot;
+  sourcesPreview: OpportunitySource[];
+  siteAudits: SiteAudit[];
+}): string {
+  return [
     `Brand names: ${input.brand.names.join(", ") || "unknown"}`,
     `Brand domains: ${input.brand.domains.join(", ") || "unknown"}`,
     `Competitors: ${input.brand.competitors.join(", ") || "unknown"}`,
@@ -212,6 +405,11 @@ async function askPlan(input: {
       .join(" | ")}`,
     `First-party site audit:\n${formatSiteAuditsForPrompt(input.siteAudits)}`,
   ].join("\n");
+}
+
+async function askModel(instruction: string): Promise<string> {
+  const key = process.env.OPENAI_KEY;
+  if (!key) throw new Error("OPENAI_KEY is not set.");
 
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -232,32 +430,51 @@ async function askPlan(input: {
     throw new Error(`Recommendation request failed (${response.status}).`);
   }
   const parsed: unknown = JSON.parse(raw);
-  const text = extractOutputText(parsed);
-  return parsePlanJson(text);
+  return extractOutputText(parsed);
 }
 
-function parsePlanJson(text: string): { summary: string; tasks: DraftTask[] } {
+function parseTasksJson(text: string): DraftTask[] {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
   const body = fenced?.[1]?.trim() ?? trimmed;
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("Plan JSON missing.");
+  if (start < 0 || end <= start) throw new Error("Tasks JSON missing.");
   const parsed: unknown = JSON.parse(body.slice(start, end + 1));
   if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("Plan JSON invalid.");
+    throw new Error("Tasks JSON invalid.");
   }
   const record = parsed as Record<string, unknown>;
-  if (typeof record.summary !== "string" || !record.summary.trim()) {
-    throw new Error("Plan summary missing.");
-  }
-  if (!Array.isArray(record.tasks)) throw new Error("Plan tasks missing.");
+  if (!Array.isArray(record.tasks)) throw new Error("Tasks array missing.");
   const tasks = record.tasks
     .map(readDraftTask)
     .filter((task): task is DraftTask => task !== null)
     .slice(0, 10);
-  if (tasks.length === 0) throw new Error("Plan had no valid tasks.");
-  return { summary: record.summary.trim(), tasks };
+  if (tasks.length === 0) throw new Error("No valid tasks returned.");
+  return tasks;
+}
+
+function parseStrategyJson(text: string): { summary: string; plan: string } {
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = fenced?.[1]?.trim() ?? trimmed;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("Strategy JSON missing.");
+  const parsed: unknown = JSON.parse(body.slice(start, end + 1));
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Strategy JSON invalid.");
+  }
+  const record = parsed as Record<string, unknown>;
+  if (typeof record.summary !== "string" || !record.summary.trim()) {
+    throw new Error("Strategy summary missing.");
+  }
+  const summary = record.summary.trim();
+  const plan =
+    typeof record.plan === "string" && record.plan.trim()
+      ? record.plan.trim()
+      : summary;
+  return { summary, plan };
 }
 
 function readDraftTask(value: unknown): DraftTask | null {
@@ -313,7 +530,7 @@ function fallbackPlan(
   sources: OpportunitySource[],
   avoidTitles: string[],
   siteAudits: SiteAudit[],
-): { summary: string; tasks: DraftTask[] } {
+): { summary: string; plan: string; tasks: DraftTask[] } {
   const avoid = new Set(avoidTitles.map(normalizeTitle));
   const visibility = formatShare(snapshot.overall);
   const topHosts = sources.slice(0, 3).map((row) => row.host);
@@ -410,8 +627,32 @@ function fallbackPlan(
   const tasks = drafts
     .filter((task) => !avoid.has(normalizeTitle(task.title)))
     .slice(0, 10);
+  const summary = `Visibility ${visibility} across ${snapshot.okCount} answers — close citation gaps and lift weak prompts.`;
+  const competitorLeaders = snapshot.entityShares
+    .slice(1, 4)
+    .map((row) => row.name)
+    .join(", ");
+  const plan = [
+    `Visibility is ${visibility} across ${snapshot.okCount} answers${
+      weak
+        ? `; weakest coverage is “${weak.text.slice(0, 90)}${weak.text.length > 90 ? "…" : ""}” (${weak.share})`
+        : ""
+    }. Competitors win citations more often than the brand, so the bet is closing gaps engines already use — not broad SEO.`,
+    [
+      topHosts.length > 0
+        ? `Prioritize presence on ${topHosts.join(", ")} because competitors appear there and the brand does not.`
+        : "Prioritize answer-ready first-party pages until discovery fills the citation map.",
+      siteAudits.length > 0
+        ? "Expand thin docs/marketing URLs so models have verifiable Travel Rule facts to quote."
+        : "Put clear Travel Rule facts on 21analytics.co and docs.21analytics.ch.",
+      competitorLeaders
+        ? `Then ship comparison and listings coverage against ${competitorLeaders}, which already show up in answers.`
+        : "Then ship comparison and listings coverage on sources already cited in answers.",
+    ].join(" "),
+  ].join("\n\n");
   return {
-    summary: `Overall brand visibility is ${visibility} across ${snapshot.okCount} answers in this sample. Focus on closing citation gaps where competitors already appear and lifting the weakest prompts.`,
+    summary,
+    plan,
     tasks:
       tasks.length > 0
         ? tasks
@@ -508,6 +749,7 @@ async function writeStore(store: OverallRecommendationBoard): Promise<void> {
 function emptyBoard(): OverallRecommendationBoard {
   return {
     summary: "",
+    plan: "",
     updatedAt: "",
     lastSampleId: "",
     sourcesPreview: [],
@@ -541,8 +783,14 @@ function parseStore(raw: string): OverallRecommendationBoard {
         .map(readSource)
         .filter((row): row is OpportunitySource => row !== null)
     : [];
+  const summary = typeof record.summary === "string" ? record.summary : "";
+  const plan =
+    typeof record.plan === "string" && record.plan.trim()
+      ? record.plan
+      : summary;
   return {
-    summary: typeof record.summary === "string" ? record.summary : "",
+    summary,
+    plan,
     updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : "",
     lastSampleId:
       typeof record.lastSampleId === "string" ? record.lastSampleId : "",
@@ -606,6 +854,7 @@ function migrateLegacy(
 
   return {
     summary,
+    plan: summary,
     updatedAt,
     lastSampleId,
     sourcesPreview,

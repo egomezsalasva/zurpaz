@@ -24,6 +24,14 @@ import {
   samplesOf,
   shareOf,
 } from "@/lib/visibility";
+import {
+  DOT_RADIUS,
+  formatTick,
+  lerp,
+  SAME_RATE_OVERLAP_PX,
+  scaleRange,
+  yTicks,
+} from "@/features/shared/chart-math";
 import styles from "@/app/page.module.css";
 
 const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
@@ -1329,7 +1337,9 @@ function RunChart({
   const targetRange =
     focusEngines.length === 0
       ? { yMin: 0, yMax: 100 }
-      : scaleRange(engineRateBounds(samples, scopedEngines));
+      : scaleRange(engineRateBounds(samples, scopedEngines), {
+          clampMax: 100,
+        });
   const rangeRef = useRef(targetRange);
   const [range, setRange] = useState(targetRange);
 
@@ -1614,9 +1624,6 @@ function enginePath(
   return path;
 }
 
-const DOT_RADIUS = 4.5;
-const SAME_RATE_OVERLAP_PX = 2;
-
 function engineRateBounds(
   samples: SamplePoint[],
   engines: Engine[],
@@ -1636,37 +1643,6 @@ function engineRateBounds(
     return { min: 0, max: 100 };
   }
   return { min, max };
-}
-
-function scaleRange(bounds: { min: number; max: number }): {
-  yMin: number;
-  yMax: number;
-} {
-  if (bounds.max <= bounds.min) {
-    const pad = Math.max(1, Math.abs(bounds.max) * 0.1);
-    return {
-      yMin: Math.max(0, bounds.min - pad),
-      yMax: Math.min(100, bounds.max + pad),
-    };
-  }
-  return { yMin: bounds.min, yMax: bounds.max };
-}
-
-function lerp(from: number, to: number, amount: number): number {
-  return from + (to - from) * amount;
-}
-
-function yTicks(yMin: number, yMax: number): number[] {
-  const steps = 4;
-  return Array.from(
-    { length: steps + 1 },
-    (_, index) => yMin + ((yMax - yMin) * index) / steps,
-  );
-}
-
-function formatTick(value: number): string {
-  if (Math.abs(value) >= 10 || Math.abs(value) < 0.05) return value.toFixed(0);
-  return value.toFixed(1).replace(/\.0$/, "");
 }
 
 function sameRateShift(

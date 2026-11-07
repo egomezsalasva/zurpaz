@@ -33,6 +33,7 @@ import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule";
+import { Modal } from "@/features/shared/modal";
 import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
@@ -957,69 +958,20 @@ export function RecommendationsOverall({
       ) : null}
 
       {gitlabTaskId ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => {
-            if (!gitlabCreating) {
-              setGitlabTaskId(null);
-              setGitlabProjectId(null);
-            }
+        <Modal
+          title="Create GitLab issue"
+          titleId="gitlab-issue-title"
+          copy="Choose which selected repository should get this issue."
+          closeDisabled={gitlabCreating}
+          onClose={() => {
+            setGitlabTaskId(null);
+            setGitlabProjectId(null);
           }}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="gitlab-issue-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="gitlab-issue-title">Create GitLab issue</h2>
+          actions={
+            <>
               <button
                 type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                disabled={gitlabCreating}
-                onClick={() => {
-                  setGitlabTaskId(null);
-                  setGitlabProjectId(null);
-                }}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
-              Choose which selected repository should get this issue.
-            </p>
-            <div className={shared.optionList} role="radiogroup">
-              {gitlabRepos.map((repo) => {
-                const checked = gitlabProjectId === repo.id;
-                return (
-                  <label
-                    key={repo.id}
-                    className={`${shared.optionRow}${
-                      checked ? ` ${shared.optionRowActive}` : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="gitlab-issue-project"
-                      checked={checked}
-                      disabled={gitlabCreating}
-                      onChange={() => setGitlabProjectId(repo.id)}
-                    />
-                    <span className={shared.optionRowLabel}>
-                      {repo.pathWithNamespace}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondary}
+                className={shared.modalSecondary}
                 disabled={gitlabCreating}
                 onClick={() => {
                   setGitlabTaskId(null);
@@ -1030,7 +982,7 @@ export function RecommendationsOverall({
               </button>
               <button
                 type="button"
-                className={styles.modalPrimary}
+                className={shared.modalPrimary}
                 disabled={gitlabCreating || gitlabProjectId === null}
                 onClick={() => {
                   if (gitlabTaskId && gitlabProjectId !== null) {
@@ -1047,9 +999,34 @@ export function RecommendationsOverall({
                 />
                 {gitlabCreating ? "Creating…" : "Create issue"}
               </button>
-            </div>
+            </>
+          }
+        >
+          <div className={shared.optionList} role="radiogroup">
+            {gitlabRepos.map((repo) => {
+              const checked = gitlabProjectId === repo.id;
+              return (
+                <label
+                  key={repo.id}
+                  className={`${shared.optionRow}${
+                    checked ? ` ${shared.optionRowActive}` : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="gitlab-issue-project"
+                    checked={checked}
+                    disabled={gitlabCreating}
+                    onChange={() => setGitlabProjectId(repo.id)}
+                  />
+                  <span className={shared.optionRowLabel}>
+                    {repo.pathWithNamespace}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-        </div>
+        </Modal>
       ) : null}
     </div>
   );
@@ -1393,42 +1370,24 @@ function TaskCard({
         </div>
       </div>
       {unlinkOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => {
-            if (!busy) setUnlinkOpen(false);
-          }}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`unlink-gitlab-${task.id}`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id={`unlink-gitlab-${task.id}`}>Unlink GitLab issue?</h2>
-              <button
-                type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                disabled={busy}
-                onClick={() => setUnlinkOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
+        <Modal
+          title="Unlink GitLab issue?"
+          titleId={`unlink-gitlab-${task.id}`}
+          closeDisabled={busy}
+          onClose={() => setUnlinkOpen(false)}
+          copy={
+            <>
               Remove the link from this task to{" "}
               {task.gitlab ? `#${task.gitlab.issueIid}` : "the GitLab issue"}.
               The issue on GitLab will not be deleted. You won’t be able to
               relink this task to that issue. You’ll need to create a new one.
-            </p>
-            <div className={styles.modalActions}>
+            </>
+          }
+          actions={
+            <>
               <button
                 type="button"
-                className={styles.modalSecondary}
+                className={shared.modalSecondary}
                 disabled={busy}
                 onClick={() => setUnlinkOpen(false)}
               >
@@ -1436,7 +1395,7 @@ function TaskCard({
               </button>
               {task.gitlab ? (
                 <a
-                  className={styles.modalSecondary}
+                  className={shared.modalSecondary}
                   href={task.gitlab.webUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -1453,7 +1412,7 @@ function TaskCard({
               ) : null}
               <button
                 type="button"
-                className={styles.modalPrimary}
+                className={shared.modalPrimary}
                 disabled={busy}
                 onClick={() => {
                   void onUnlinkGitlab().then((ok) => {
@@ -1463,9 +1422,9 @@ function TaskCard({
               >
                 {busy ? "Unlinking…" : "Unlink"}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
       ) : null}
     </li>
   );

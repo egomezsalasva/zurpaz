@@ -41,6 +41,7 @@ import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule";
+import { Modal } from "@/features/shared/modal";
 import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
@@ -410,24 +411,6 @@ export function Visibility({
     ? sampleAttemptsComplete(active, runs, activeSample.sampleId)
     : false;
 
-  useEffect(() => {
-    if (!filterOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setFilterOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [filterOpen]);
-
-  useEffect(() => {
-    if (!pdfOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setPdfOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pdfOpen]);
-
   function toggleFocusEngine(engine: Engine) {
     setFocusEngines((current) =>
       current.includes(engine)
@@ -602,78 +585,28 @@ export function Visibility({
       </div>
 
       {pdfOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setPdfOpen(false)}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="visibility-pdf-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="visibility-pdf-title">Download PDF</h2>
-              <button
-                type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                onClick={() => setPdfOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
+        <Modal
+          title="Download PDF"
+          titleId="visibility-pdf-title"
+          copy={
+            <>
               Choose what to include. The report uses your current filter (
               {filterLabel(filter)}).
-            </p>
-            <div
-              className={shared.optionList}
-              role="group"
-              aria-label="PDF sections"
-            >
-              {PDF_EXPORT_OPTIONS.map((option) => {
-                const checked = draftPdfOptions[option.key];
-                return (
-                  <label
-                    key={option.key}
-                    className={
-                      checked
-                        ? `${shared.optionRow} ${shared.optionRowActive}`
-                        : shared.optionRow
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setDraftPdfOptions((current) => ({
-                          ...current,
-                          [option.key]: !current[option.key],
-                        }))
-                      }
-                    />
-                    <span className={shared.optionRowLabel}>
-                      {option.label}
-                    </span>
-                    <span className={shared.optionRowHint}>{option.hint}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className={styles.modalActions}>
+            </>
+          }
+          onClose={() => setPdfOpen(false)}
+          actions={
+            <>
               <button
                 type="button"
-                className={styles.modalSecondary}
+                className={shared.modalSecondary}
                 onClick={() => setPdfOpen(false)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className={styles.modalPrimary}
+                className={shared.modalPrimary}
                 disabled={
                   !draftPdfOptions.overall &&
                   !draftPdfOptions.engines &&
@@ -697,134 +630,62 @@ export function Visibility({
               >
                 Download PDF
               </button>
-            </div>
+            </>
+          }
+        >
+          <div
+            className={shared.optionList}
+            role="group"
+            aria-label="PDF sections"
+          >
+            {PDF_EXPORT_OPTIONS.map((option) => {
+              const checked = draftPdfOptions[option.key];
+              return (
+                <label
+                  key={option.key}
+                  className={
+                    checked
+                      ? `${shared.optionRow} ${shared.optionRowActive}`
+                      : shared.optionRow
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() =>
+                      setDraftPdfOptions((current) => ({
+                        ...current,
+                        [option.key]: !current[option.key],
+                      }))
+                    }
+                  />
+                  <span className={shared.optionRowLabel}>{option.label}</span>
+                  <span className={shared.optionRowHint}>{option.hint}</span>
+                </label>
+              );
+            })}
           </div>
-        </div>
+        </Modal>
       ) : null}
 
       {filterOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setFilterOpen(false)}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="visibility-filter-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="visibility-filter-title">Filter runs</h2>
+        <Modal
+          title="Filter runs"
+          titleId="visibility-filter-title"
+          copy="Limit the chart and answers to recent samples or a time window."
+          onClose={() => setFilterOpen(false)}
+          actions={
+            <>
               <button
                 type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                onClick={() => setFilterOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
-              Limit the chart and answers to recent samples or a time window.
-            </p>
-            <div
-              className={shared.optionList}
-              role="radiogroup"
-              aria-label="Run filter"
-            >
-              <label
-                className={
-                  draftFilter.kind === "lastSamples"
-                    ? `${shared.optionRow} ${shared.optionRowActive}`
-                    : shared.optionRow
-                }
-              >
-                <input
-                  type="radio"
-                  name="visibility-run-filter"
-                  checked={draftFilter.kind === "lastSamples"}
-                  onChange={() =>
-                    setDraftFilter({
-                      kind: "lastSamples",
-                      count: clampSampleCount(Number(draftSampleCount)),
-                    })
-                  }
-                />
-                <span className={shared.optionRowLabel}>Last runs</span>
-                <span className={styles.filterCountRow}>
-                  <input
-                    type="number"
-                    min={1}
-                    max={MAX_SAMPLE_FILTER}
-                    className={styles.filterCountInput}
-                    value={draftSampleCount}
-                    onClick={(event) => event.stopPropagation()}
-                    onFocus={() =>
-                      setDraftFilter({
-                        kind: "lastSamples",
-                        count: clampSampleCount(Number(draftSampleCount)),
-                      })
-                    }
-                    onChange={(event) => {
-                      setDraftSampleCount(event.target.value);
-                      setDraftFilter({
-                        kind: "lastSamples",
-                        count: clampSampleCount(Number(event.target.value)),
-                      });
-                    }}
-                  />
-                  {Number(draftSampleCount) > MAX_SAMPLE_FILTER ? (
-                    <span className={shared.optionRowHint}>
-                      Max {MAX_SAMPLE_FILTER}
-                    </span>
-                  ) : null}
-                </span>
-              </label>
-              {DATE_FILTER_OPTIONS.map((option) => {
-                const checked =
-                  draftFilter.kind === "lastDays" &&
-                  draftFilter.days === option.days;
-                return (
-                  <label
-                    key={option.days}
-                    className={
-                      checked
-                        ? `${shared.optionRow} ${shared.optionRowActive}`
-                        : shared.optionRow
-                    }
-                  >
-                    <input
-                      type="radio"
-                      name="visibility-run-filter"
-                      checked={checked}
-                      onChange={() =>
-                        setDraftFilter({
-                          kind: "lastDays",
-                          days: option.days,
-                        })
-                      }
-                    />
-                    <span className={shared.optionRowLabel}>
-                      {option.label}
-                    </span>
-                    <span className={shared.optionRowHint}>{option.hint}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondary}
+                className={shared.modalSecondary}
                 onClick={() => setFilterOpen(false)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className={styles.modalPrimary}
+                className={shared.modalPrimary}
                 onClick={() => {
                   const next =
                     draftFilter.kind === "lastSamples"
@@ -839,9 +700,93 @@ export function Visibility({
               >
                 Apply
               </button>
-            </div>
+            </>
+          }
+        >
+          <div
+            className={shared.optionList}
+            role="radiogroup"
+            aria-label="Run filter"
+          >
+            <label
+              className={
+                draftFilter.kind === "lastSamples"
+                  ? `${shared.optionRow} ${shared.optionRowActive}`
+                  : shared.optionRow
+              }
+            >
+              <input
+                type="radio"
+                name="visibility-run-filter"
+                checked={draftFilter.kind === "lastSamples"}
+                onChange={() =>
+                  setDraftFilter({
+                    kind: "lastSamples",
+                    count: clampSampleCount(Number(draftSampleCount)),
+                  })
+                }
+              />
+              <span className={shared.optionRowLabel}>Last runs</span>
+              <span className={styles.filterCountRow}>
+                <input
+                  type="number"
+                  min={1}
+                  max={MAX_SAMPLE_FILTER}
+                  className={styles.filterCountInput}
+                  value={draftSampleCount}
+                  onClick={(event) => event.stopPropagation()}
+                  onFocus={() =>
+                    setDraftFilter({
+                      kind: "lastSamples",
+                      count: clampSampleCount(Number(draftSampleCount)),
+                    })
+                  }
+                  onChange={(event) => {
+                    setDraftSampleCount(event.target.value);
+                    setDraftFilter({
+                      kind: "lastSamples",
+                      count: clampSampleCount(Number(event.target.value)),
+                    });
+                  }}
+                />
+                {Number(draftSampleCount) > MAX_SAMPLE_FILTER ? (
+                  <span className={shared.optionRowHint}>
+                    Max {MAX_SAMPLE_FILTER}
+                  </span>
+                ) : null}
+              </span>
+            </label>
+            {DATE_FILTER_OPTIONS.map((option) => {
+              const checked =
+                draftFilter.kind === "lastDays" &&
+                draftFilter.days === option.days;
+              return (
+                <label
+                  key={option.days}
+                  className={
+                    checked
+                      ? `${shared.optionRow} ${shared.optionRowActive}`
+                      : shared.optionRow
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="visibility-run-filter"
+                    checked={checked}
+                    onChange={() =>
+                      setDraftFilter({
+                        kind: "lastDays",
+                        days: option.days,
+                      })
+                    }
+                  />
+                  <span className={shared.optionRowLabel}>{option.label}</span>
+                  <span className={shared.optionRowHint}>{option.hint}</span>
+                </label>
+              );
+            })}
           </div>
-        </div>
+        </Modal>
       ) : null}
 
       {scheduleOpen ? (

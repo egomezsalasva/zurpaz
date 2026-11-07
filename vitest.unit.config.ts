@@ -13,8 +13,9 @@ export default defineConfig({
   test: {
     name: "unit",
     environment: "node",
-    include: ["**/*.{test,spec}.ts"],
+    include: ["**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", ".next", "storybook-static"],
     passWithNoTests: true,
+    css: true,
   },
 });

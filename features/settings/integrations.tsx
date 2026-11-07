@@ -11,6 +11,7 @@ import {
   type GitlabStatus,
 } from "@/lib/gitlab-connection";
 import styles from "@/app/page.module.css";
+import { Modal } from "@/features/shared/modal";
 import shared from "@/features/shared/shared.module.css";
 
 const EMPTY_STATUS: GitlabStatus = {
@@ -222,70 +223,17 @@ export function SettingsIntegrations() {
       </section>
 
       {reposOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setReposOpen(false)}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="gitlab-repos-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="gitlab-repos-title">Choose repositories</h2>
+        <Modal
+          title="Choose repositories"
+          titleId="gitlab-repos-title"
+          copy="Pick projects this app may use to create and sync issues."
+          onClose={() => setReposOpen(false)}
+          closeDisabled={busy}
+          actions={
+            <>
               <button
                 type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                onClick={() => setReposOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
-              Pick projects this app may use to create and sync issues.
-            </p>
-            {loadingProjects ? (
-              <p className={styles.summary}>Loading projects…</p>
-            ) : projects.length === 0 ? (
-              <p className={styles.summary}>
-                No projects found for this account.
-              </p>
-            ) : (
-              <div className={shared.optionList} role="group">
-                {projects.map((project) => {
-                  const checked = draftRepoIds.includes(project.id);
-                  return (
-                    <label
-                      key={project.id}
-                      className={`${shared.optionRow}${
-                        checked ? ` ${shared.optionRowActive}` : ""
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleDraftRepo(project.id)}
-                        disabled={busy}
-                      />
-                      <span className={shared.optionRowLabel}>
-                        {project.pathWithNamespace}
-                      </span>
-                      <span className={shared.optionRowHint}>
-                        {project.description || "No description"}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondary}
+                className={shared.modalSecondary}
                 onClick={() => setReposOpen(false)}
                 disabled={busy}
               >
@@ -293,15 +241,50 @@ export function SettingsIntegrations() {
               </button>
               <button
                 type="button"
-                className={styles.modalPrimary}
+                className={shared.modalPrimary}
                 onClick={() => void saveRepos()}
                 disabled={busy || draftRepoIds.length === 0 || loadingProjects}
               >
                 {busy ? "Saving…" : "Save"}
               </button>
+            </>
+          }
+        >
+          {loadingProjects ? (
+            <p className={styles.summary}>Loading projects…</p>
+          ) : projects.length === 0 ? (
+            <p className={styles.summary}>
+              No projects found for this account.
+            </p>
+          ) : (
+            <div className={shared.optionList} role="group">
+              {projects.map((project) => {
+                const checked = draftRepoIds.includes(project.id);
+                return (
+                  <label
+                    key={project.id}
+                    className={`${shared.optionRow}${
+                      checked ? ` ${shared.optionRowActive}` : ""
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleDraftRepo(project.id)}
+                      disabled={busy}
+                    />
+                    <span className={shared.optionRowLabel}>
+                      {project.pathWithNamespace}
+                    </span>
+                    <span className={shared.optionRowHint}>
+                      {project.description || "No description"}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
-          </div>
-        </div>
+          )}
+        </Modal>
       ) : null}
     </div>
   );

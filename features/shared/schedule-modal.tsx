@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
+import { Modal } from "@/features/shared/modal";
 import {
   SCHEDULE_OPTIONS,
   type ScheduleCadence,
@@ -68,78 +67,57 @@ export function ScheduleModal({
   onSave: () => void;
   radioName?: string;
 }) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   return (
-    <div className={styles.modalBackdrop} role="presentation" onClick={onClose}>
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className={styles.modalHead}>
-          <h2 id={titleId}>Run schedule</h2>
+    <Modal
+      title="Run schedule"
+      titleId={titleId}
+      copy={copy}
+      onClose={onClose}
+      actions={
+        <>
           <button
             type="button"
-            className={styles.modalClose}
-            aria-label="Close"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        <p className={styles.modalCopy}>{copy}</p>
-        <div
-          className={shared.optionList}
-          role="radiogroup"
-          aria-label="Schedule cadence"
-        >
-          {SCHEDULE_OPTIONS.map((option) => (
-            <label
-              key={option.value}
-              className={
-                value === option.value
-                  ? `${shared.optionRow} ${shared.optionRowActive}`
-                  : shared.optionRow
-              }
-            >
-              <input
-                type="radio"
-                name={radioName}
-                value={option.value}
-                checked={value === option.value}
-                onChange={() => onChange(option.value)}
-              />
-              <span className={shared.optionRowLabel}>{option.label}</span>
-              <span className={shared.optionRowHint}>{option.hint}</span>
-            </label>
-          ))}
-        </div>
-        <div className={styles.modalActions}>
-          <button
-            type="button"
-            className={styles.modalSecondary}
+            className={shared.modalSecondary}
             onClick={onClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            className={styles.modalPrimary}
+            className={shared.modalPrimary}
             onClick={onSave}
           >
             Save
           </button>
-        </div>
+        </>
+      }
+    >
+      <div
+        className={shared.optionList}
+        role="radiogroup"
+        aria-label="Schedule cadence"
+      >
+        {SCHEDULE_OPTIONS.map((option) => (
+          <label
+            key={option.value}
+            className={
+              value === option.value
+                ? `${shared.optionRow} ${shared.optionRowActive}`
+                : shared.optionRow
+            }
+          >
+            <input
+              type="radio"
+              name={radioName}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+            />
+            <span className={shared.optionRowLabel}>{option.label}</span>
+            <span className={shared.optionRowHint}>{option.hint}</span>
+          </label>
+        ))}
       </div>
-    </div>
+    </Modal>
   );
 }

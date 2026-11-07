@@ -18,12 +18,12 @@ import {
   SAME_RATE_OVERLAP_PX,
   scaleRange,
   yTicks,
-} from "@/features/shared/chart-math";
+} from "@/features/shared/chart/chart-math";
 import {
   clockLabel,
   dateLabel,
   timeLabel,
-} from "@/features/shared/date-format";
+} from "@/features/shared/dates/date-format";
 import styles from "@/app/page.module.css";
 
 export function Competitors({

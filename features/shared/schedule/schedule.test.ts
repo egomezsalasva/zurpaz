@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scheduleLabel } from "@/features/shared/schedule";
+import { scheduleLabel } from "@/features/shared/schedule/schedule";
 
 describe("scheduleLabel", () => {
   it("labels each cadence", () => {

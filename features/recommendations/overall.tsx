@@ -28,13 +28,16 @@ import {
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
-import { formatDate, formatTime } from "@/features/shared/date-format";
+import { formatDate, formatTime } from "@/features/shared/dates/date-format";
 import {
   type ScheduleCadence,
   scheduleLabel,
-} from "@/features/shared/schedule";
-import { Modal } from "@/features/shared/modal";
-import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
+} from "@/features/shared/schedule/schedule";
+import { Modal } from "@/features/shared/modal/modal";
+import {
+  RecurringIcon,
+  ScheduleModal,
+} from "@/features/shared/schedule/schedule-modal";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
 

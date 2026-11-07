@@ -1,11 +1,11 @@
 "use client";
 
 import shared from "@/features/shared/shared.module.css";
-import { Modal } from "@/features/shared/modal";
+import { Modal } from "@/features/shared/modal/modal";
 import {
   SCHEDULE_OPTIONS,
   type ScheduleCadence,
-} from "@/features/shared/schedule";
+} from "@/features/shared/schedule/schedule";
 
 export function RecurringIcon() {
   return (

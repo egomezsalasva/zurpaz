@@ -31,18 +31,21 @@ import {
   SAME_RATE_OVERLAP_PX,
   scaleRange,
   yTicks,
-} from "@/features/shared/chart-math";
+} from "@/features/shared/chart/chart-math";
 import {
   clockLabel,
   dateLabel,
   timeLabel,
-} from "@/features/shared/date-format";
+} from "@/features/shared/dates/date-format";
 import {
   type ScheduleCadence,
   scheduleLabel,
-} from "@/features/shared/schedule";
-import { Modal } from "@/features/shared/modal";
-import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
+} from "@/features/shared/schedule/schedule";
+import { Modal } from "@/features/shared/modal/modal";
+import {
+  RecurringIcon,
+  ScheduleModal,
+} from "@/features/shared/schedule/schedule-modal";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
 

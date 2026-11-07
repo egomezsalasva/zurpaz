@@ -4,7 +4,7 @@ import {
   lerp,
   scaleRange,
   yTicks,
-} from "@/features/shared/chart-math";
+} from "@/features/shared/chart/chart-math";
 
 describe("scaleRange", () => {
   it("returns bounds when min and max differ", () => {

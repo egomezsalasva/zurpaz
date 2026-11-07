@@ -46,10 +46,10 @@ import {
   RecurringIcon,
   ScheduleModal,
 } from "@/features/shared/schedule/schedule-modal";
+import { VisibilityGauge } from "@/features/visibility/visibility-gauge";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
-
-const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
+import vis from "@/features/visibility/visibility.module.css";
 
 type VisibilityFilter =
   | { kind: "lastSamples"; count: number }
@@ -491,18 +491,18 @@ export function Visibility({
 
   return (
     <div className={styles.dashboard}>
-      <div className={styles.gaugeColumn}>
-        <section className={styles.card}>
-          <div className={styles.metrics}>
-            <div className={styles.metricPills}>
-              <p className={styles.infoPill}>
+      <div className={vis.gaugeColumn}>
+        <section className={`${styles.card} ${vis.gaugePanel}`}>
+          <div className={vis.metrics}>
+            <div className={vis.metricPills}>
+              <p className={vis.infoPill}>
                 {active.length} active{" "}
                 {active.length === 1 ? "prompt" : "prompts"}
               </p>
-              <p className={styles.infoPill}>{filterLabel(filter)}</p>
+              <p className={vis.infoPill}>{filterLabel(filter)}</p>
             </div>
             <VisibilityGauge share={overall} />
-            <div className={styles.gaugeCaption}>
+            <div className={vis.gaugeCaption}>
               {overall.total === 0
                 ? "No answers yet."
                 : brand.names.length === 0
@@ -513,8 +513,8 @@ export function Visibility({
                         type="button"
                         className={
                           selectedNames.includes(name)
-                            ? `${styles.nameToggle} ${styles.mentionOn}`
-                            : `${styles.nameToggle} ${styles.mentionOff}`
+                            ? `${vis.nameToggle} ${vis.mentionOn}`
+                            : `${vis.nameToggle} ${vis.mentionOff}`
                         }
                         aria-pressed={selectedNames.includes(name)}
                         onClick={() =>
@@ -807,7 +807,7 @@ export function Visibility({
 
       <section className={styles.card}>
         <div className={styles.chartHead}>
-          <p className={styles.infoPill}>{filterLabel(filter)}</p>
+          <p className={vis.infoPill}>{filterLabel(filter)}</p>
         </div>
         <div className={styles.legend}>
           {ENGINES.map((engine) => (
@@ -1025,77 +1025,9 @@ export function Visibility({
   );
 }
 
-function VisibilityGauge({ share }: { share: EngineShare }) {
-  const pct = share.total === 0 ? null : (share.mentioned / share.total) * 100;
-  const clamped = pct === null ? 0 : Math.min(100, Math.max(0, pct));
-  const cx = 160;
-  const cy = 158;
-  const r = 112;
-  const stroke = 18;
-  const labelR = r + 28;
-  const trackLen = Math.PI * r;
-  const fillLen = (clamped / 100) * trackLen;
-  const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
-
-  return (
-    <div className={styles.gauge}>
-      <svg
-        className={styles.gaugeSvg}
-        viewBox="0 0 320 186"
-        role="img"
-        aria-label={
-          pct === null
-            ? "Brand visibility unavailable"
-            : `Brand visibility ${formatShare(share)}`
-        }
-      >
-        <path
-          className={styles.gaugeTrack}
-          d={arc}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-        />
-        {clamped > 0 ? (
-          <path
-            className={styles.gaugeFill}
-            d={arc}
-            fill="none"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={`${fillLen} ${trackLen}`}
-          />
-        ) : null}
-        {GAUGE_TICKS.map((tick) => {
-          const tickAngle = Math.PI * (1 - tick / 100);
-          const x = cx + Math.cos(tickAngle) * labelR;
-          const y = cy - Math.sin(tickAngle) * labelR;
-          return (
-            <text
-              key={tick}
-              className={styles.gaugeTick}
-              x={x}
-              y={y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {tick}%
-            </text>
-          );
-        })}
-      </svg>
-      <div className={styles.gaugeCenter}>
-        <p className={styles.gaugeValue}>{formatShare(share)}</p>
-      </div>
-    </div>
-  );
-}
-
 function MentionBadge({ name, present }: { name: string; present: boolean }) {
   return (
-    <span className={present ? styles.mentionOn : styles.mentionOff}>
-      {name}
-    </span>
+    <span className={present ? vis.mentionOn : vis.mentionOff}>{name}</span>
   );
 }
 

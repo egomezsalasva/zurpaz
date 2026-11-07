@@ -626,45 +626,6 @@
   grid-column: 1 / -1;
 }
 
-.gaugeColumn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.gaugeColumn > .card {
-  flex: 1;
-}
-
-.metrics {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  height: 100%;
-  min-height: 280px;
-}
-
-.metricPills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.infoPill {
-  align-self: flex-start;
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-line) 70%, var(--color-surface));
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
 .chartHead {
   display: flex;
   align-items: center;
@@ -676,68 +637,6 @@
   .dashboard {
     grid-template-columns: 1fr;
   }
-}
-
-.gauge {
-  position: relative;
-  width: 100%;
-  max-width: 380px;
-  margin-inline: auto;
-}
-
-.gaugeSvg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.gaugeTrack {
-  stroke: color-mix(in srgb, var(--color-line) 85%, var(--color-text-muted));
-}
-
-.gaugeFill {
-  stroke: #d4a017;
-}
-
-.gaugeTick {
-  fill: var(--color-text-muted);
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.gaugeCenter {
-  position: absolute;
-  left: 50%;
-  top: 68%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  text-align: center;
-  pointer-events: none;
-}
-
-.gaugeValue {
-  font-size: 44px;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-
-.gaugeCaption {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  line-height: 1.4;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.gaugeCaption .nameToggle {
-  flex: 0 0 auto;
-  white-space: nowrap;
 }
 
 .runControl {
@@ -1142,61 +1041,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.mentionOn,
-.mentionOff {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 12px;
-}
-
-.nameToggle {
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.nameToggle:hover {
-  border-color: var(--text-secondary);
-}
-
-.nameToggle:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-.nameToggle:focus-visible {
-  outline: 2px solid #0f8f78;
-  outline-offset: 2px;
-}
-
-.mentionOn {
-  background: #0f8f78;
-  border-color: #0f8f78;
-  color: #f4fffb;
-}
-
-.nameToggle.mentionOn {
-  border-color: #0c7a66;
-  box-shadow: 0 1px 0 #0a6554;
-}
-
-.nameToggle.mentionOn:hover {
-  background: #12a088;
-  border-color: #0f8f78;
-}
-
-.mentionOff {
-  color: var(--text-secondary);
 }
 
 .tagSection {
@@ -2230,11 +2074,6 @@
 @media (max-width: 640px) {
   .fields {
     grid-template-columns: 1fr;
-  }
-
-  .metrics {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .runControl {

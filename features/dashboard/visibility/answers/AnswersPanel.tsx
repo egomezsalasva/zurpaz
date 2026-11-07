@@ -1,10 +1,10 @@
 "use client";
 
-import { AnswerMarkdown } from "@/features/visibility/AnswerMarkdown";
+import { AnswerMarkdown } from "@/features/dashboard/visibility/AnswerMarkdown";
 import {
   sampleCost,
   sampleCostEstimated,
-} from "@/features/visibility/chart/sample-cost";
+} from "@/features/dashboard/visibility/chart/sample-cost";
 import {
   clockLabel,
   dateLabel,
@@ -16,7 +16,7 @@ import { ENGINE_LOGOS } from "@/lib/models";
 import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
 import type { SamplePoint } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
-import vis from "@/features/visibility/visibility.module.css";
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 
 export function AnswersPanel({
   brandNames,

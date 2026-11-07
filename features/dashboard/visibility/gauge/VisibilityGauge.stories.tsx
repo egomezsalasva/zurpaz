@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { VisibilityGauge } from "@/features/visibility/gauge/VisibilityGauge";
+import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";
 import type { EngineShare } from "@/lib/visibility";
 
 const meta = {

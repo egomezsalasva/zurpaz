@@ -6,7 +6,7 @@ import {
   filterLabel,
   filterRuns,
   MAX_SAMPLE_FILTER,
-} from "@/features/visibility/filter/visibility-filter";
+} from "@/features/dashboard/visibility/filter/visibility-filter";
 
 function run(
   partial: Partial<Run> & Pick<Run, "id" | "sampleId" | "createdAt">,

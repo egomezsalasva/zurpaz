@@ -14,8 +14,8 @@ import {
 import {
   sampleCost,
   sampleCostEstimated,
-} from "@/features/visibility/chart/sample-cost";
-import styles from "@/features/visibility/visibility.module.css";
+} from "@/features/dashboard/visibility/chart/sample-cost";
+import styles from "@/features/dashboard/visibility/visibility.module.css";
 import { formatCost } from "@/lib/cost";
 import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
 import {

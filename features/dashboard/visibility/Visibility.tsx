@@ -2,28 +2,28 @@
 
 import { useState } from "react";
 import { useCredits } from "@/app/credits-provider";
-import { AnswersPanel } from "@/features/visibility/answers/AnswersPanel";
-import { RunChart } from "@/features/visibility/chart/RunChart";
-import { FilterModal } from "@/features/visibility/filter/FilterModal";
+import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
+import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
+import { FilterModal } from "@/features/dashboard/visibility/filter/FilterModal";
 import {
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
   type VisibilityFilter,
-} from "@/features/visibility/filter/visibility-filter";
-import { VisibilityGauge } from "@/features/visibility/gauge/VisibilityGauge";
-import { FilterIcon } from "@/features/visibility/icons/FilterIcon";
-import { PdfIcon } from "@/features/visibility/icons/PdfIcon";
-import { PdfModal } from "@/features/visibility/pdf/PdfModal";
+} from "@/features/dashboard/visibility/filter/visibility-filter";
+import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";
+import { FilterIcon } from "@/features/dashboard/visibility/icons/FilterIcon";
+import { PdfIcon } from "@/features/dashboard/visibility/icons/PdfIcon";
+import { PdfModal } from "@/features/dashboard/visibility/pdf/PdfModal";
 import {
   DEFAULT_PDF_OPTIONS,
   downloadVisibilityPdf,
   type PdfExportOptions,
-} from "@/features/visibility/pdf/visibility-pdf";
+} from "@/features/dashboard/visibility/pdf/visibility-pdf";
 import {
   remainingJobsForSample,
   sampleAttemptsComplete,
-} from "@/features/visibility/sample/run-sample";
+} from "@/features/dashboard/visibility/sample/run-sample";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import {
   type ScheduleCadence,
@@ -44,7 +44,7 @@ import {
 } from "@/lib/run-fields";
 import { formatShare, samplesOf, shareOf } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
-import vis from "@/features/visibility/visibility.module.css";
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 
 function engineSwatchClass(engine: Engine, classes: typeof styles): string {
   if (engine === "chatgpt") return classes.chatgptSwatch;

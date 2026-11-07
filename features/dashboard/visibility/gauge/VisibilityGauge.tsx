@@ -1,5 +1,5 @@
 import { type EngineShare, formatShare } from "@/lib/visibility";
-import styles from "@/features/visibility/visibility.module.css";
+import styles from "@/features/dashboard/visibility/visibility.module.css";
 
 const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
 

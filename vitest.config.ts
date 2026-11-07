@@ -12,7 +12,7 @@ const dirname =
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
-// More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
+// Storybook browser tests. Unit tests use vitest.unit.config.ts via `pnpm test`.
 export default defineConfig({
   test: {
     projects: [

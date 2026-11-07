@@ -1,6 +1,6 @@
 "use client";
 
-import { SourceContacts } from "@/features/recommendations/SourceContacts";
+import { SourceContacts } from "@/features/recommendations/source/SourceContacts";
 import type { OpportunitySource } from "@/lib/recommendation-sources";
 import reco from "@/features/recommendations/recommendations.module.css";
 

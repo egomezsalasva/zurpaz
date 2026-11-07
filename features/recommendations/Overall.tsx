@@ -38,10 +38,10 @@ import {
   isSourceStatusesPayload,
   readError,
 } from "@/features/recommendations/recommendations-api";
-import { SourceCard } from "@/features/recommendations/SourceCard";
-import { TaskCard } from "@/features/recommendations/TaskCard";
-import { TaskMarkdown } from "@/features/recommendations/TaskMarkdown";
-import { categoryLabel } from "@/features/recommendations/task-labels";
+import { SourceCard } from "@/features/recommendations/source/SourceCard";
+import { TaskCard } from "@/features/recommendations/task/TaskCard";
+import { TaskMarkdown } from "@/features/recommendations/task/TaskMarkdown";
+import { categoryLabel } from "@/features/recommendations/task/task-labels";
 import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";

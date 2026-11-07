@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Modal } from "@/features/shared/modal/Modal";
-import { TaskMarkdown } from "@/features/recommendations/TaskMarkdown";
+import { TaskMarkdown } from "@/features/recommendations/task/TaskMarkdown";
 import {
   categoryLabel,
   priorityClass,
-} from "@/features/recommendations/task-labels";
+} from "@/features/recommendations/task/task-labels";
 import type { RecommendationTask } from "@/lib/overall-recommendation-fields";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";

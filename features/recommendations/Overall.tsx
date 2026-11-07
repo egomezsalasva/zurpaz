@@ -38,211 +38,13 @@ import {
   isSourceStatusesPayload,
   readError,
 } from "@/features/recommendations/recommendations-api";
+import { SourceCard } from "@/features/recommendations/SourceCard";
 import { TaskCard } from "@/features/recommendations/TaskCard";
 import { TaskMarkdown } from "@/features/recommendations/TaskMarkdown";
 import { categoryLabel } from "@/features/recommendations/task-labels";
 import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";
-
-function SourceContacts({ source }: { source: OpportunitySource }) {
-  const person = source.contacts[0] ?? null;
-  const hasContacts =
-    Boolean(source.contactEmail) ||
-    Boolean(source.contactFormUrl) ||
-    Boolean(person);
-
-  if (!hasContacts) return null;
-
-  const personIsLinkedIn =
-    person !== null &&
-    (person.source === "linkedin" ||
-      /linkedin\.com\/in\//i.test(person.profileUrl));
-
-  return (
-    <div className={styles.recoSourceContacts}>
-      {source.contactEmail ? (
-        <a
-          className={styles.recoSourceContactLink}
-          href={`mailto:${source.contactEmail}`}
-        >
-          <EmailContactIcon />
-          <span>{source.contactEmail}</span>
-        </a>
-      ) : null}
-      {source.contactFormUrl ? (
-        <a
-          className={styles.recoSourceContactLink}
-          href={source.contactFormUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <GlobeContactIcon />
-          <span>Contact form</span>
-        </a>
-      ) : null}
-      {person ? (
-        <a
-          className={styles.recoSourceContactLink}
-          href={person.profileUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {personIsLinkedIn ? <LinkedInContactIcon /> : <GlobeContactIcon />}
-          <span>
-            {person.name}
-            {person.role ? ` · ${person.role}` : ""}
-          </span>
-        </a>
-      ) : null}
-    </div>
-  );
-}
-
-function EmailContactIcon() {
-  return (
-    <svg
-      className={styles.recoSourceContactIcon}
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </svg>
-  );
-}
-
-function GlobeContactIcon() {
-  return (
-    <svg
-      className={styles.recoSourceContactIcon}
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18" />
-      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18" />
-    </svg>
-  );
-}
-
-function LinkedInContactIcon() {
-  return (
-    <svg
-      className={styles.recoSourceContactIcon}
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        fill="currentColor"
-        d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
-      />
-    </svg>
-  );
-}
-
-function SourceCard({
-  source,
-  busy,
-  onDone,
-  onClose,
-}: {
-  source: OpportunitySource;
-  busy: boolean;
-  onDone: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <li className={styles.recoSourceRow}>
-      <div className={styles.recoSourceMain}>
-        <div className={styles.recoSourceIdentity}>
-          <a href={source.exampleUrl} target="_blank" rel="noreferrer">
-            {source.host}
-          </a>
-          <span className={styles.recoOriginBadges}>
-            {source.origins.map((origin) => (
-              <span key={origin} className={styles.recoOriginBadge}>
-                {origin === "run" ? "run" : "web"}
-              </span>
-            ))}
-          </span>
-        </div>
-        <div className={styles.recoSourceMetaBlock}>
-          <span className={styles.recoSourceMeta}>
-            {source.competitorMentions} competitor citation
-            {source.competitorMentions === 1 ? "" : "s"}
-          </span>
-          {source.competitors.length > 0 ? (
-            <span className={styles.recoSourceCompetitors}>
-              {source.competitors.join(", ")}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      {source.exampleTitle ? (
-        <p className={styles.recoSourceTitle}>{source.exampleTitle}</p>
-      ) : null}
-      <SourceContacts source={source} />
-      <div className={reco.recoTaskActions}>
-        <div className={reco.recoTaskActionsEnd}>
-          <button
-            type="button"
-            className={reco.recoTaskIconButton}
-            onClick={onDone}
-            disabled={busy}
-            aria-label="Done"
-            title="Done"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <path
-                d="M2.5 7.2l3 3 6-6.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className={reco.recoTaskIconButton}
-            onClick={onClose}
-            disabled={busy}
-            aria-label="Close"
-            title="Close"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <path
-                d="M3.5 3.5l7 7M10.5 3.5l-7 7"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </li>
-  );
-}
 
 export function RecommendationsOverall({
   page,
@@ -872,7 +674,7 @@ export function RecommendationsOverall({
           <div className={styles.recoSection} role="tabpanel">
             {listTab === "open" ? (
               openSources.length > 0 ? (
-                <ul className={styles.recoSourceList}>
+                <ul className={reco.recoSourceList}>
                   {openSources.map((source) => (
                     <SourceCard
                       key={source.host}
@@ -894,38 +696,16 @@ export function RecommendationsOverall({
                 </p>
               )
             ) : archivedSources.length > 0 ? (
-              <ul className={styles.recoSourceList}>
-                {archivedSources.map((source) => {
-                  const status =
-                    sourceStatuses[source.host.toLowerCase()] ?? "done";
-                  return (
-                    <li
-                      key={source.host}
-                      className={`${styles.recoSourceRow} ${reco.recoTaskArchived}`}
-                    >
-                      <div className={styles.recoSourceMain}>
-                        <div className={styles.recoSourceIdentity}>
-                          <a
-                            href={source.exampleUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {source.host}
-                          </a>
-                          <span className={styles.recoOriginBadges}>
-                            <span className={reco.recoStatus}>{status}</span>
-                          </span>
-                        </div>
-                        <div className={styles.recoSourceMetaBlock}>
-                          <span className={styles.recoSourceMeta}>
-                            {source.competitorMentions} competitor citation
-                            {source.competitorMentions === 1 ? "" : "s"}
-                          </span>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
+              <ul className={reco.recoSourceList}>
+                {archivedSources.map((source) => (
+                  <SourceCard
+                    key={source.host}
+                    source={source}
+                    archivedStatus={
+                      sourceStatuses[source.host.toLowerCase()] ?? "done"
+                    }
+                  />
+                ))}
               </ul>
             ) : (
               <p className={styles.summary}>No closed sources yet.</p>

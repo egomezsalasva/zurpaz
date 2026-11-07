@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Modal } from "@/features/shared/modal/modal";
+import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
 
 function ModalDemo({

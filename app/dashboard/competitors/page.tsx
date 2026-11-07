@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Competitors } from "@/features/competitors/competitors";
+import { Competitors } from "@/features/competitors/Competitors";
 import { readBrand } from "@/lib/brand";
 import { readRuns } from "@/lib/runs";
 import styles from "@/app/page.module.css";

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Visibility } from "@/features/visibility/visibility";
+import { Visibility } from "@/features/visibility/Visibility";
 import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";

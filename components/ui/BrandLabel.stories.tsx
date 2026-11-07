@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { BrandLabel } from "./brand-label";
+import { BrandLabel } from "./BrandLabel";
 
 const meta = {
   title: "UI/BrandLabel",

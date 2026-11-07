@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { SettingsCompetitors } from "@/features/settings/brand-settings";
+import { SettingsCompetitors } from "@/features/settings/BrandSettings";
 import { readBrand } from "@/lib/brand";
 import styles from "@/app/page.module.css";
 

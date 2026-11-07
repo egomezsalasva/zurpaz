@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PromptList } from "@/features/prompts/prompt-list";
+import { PromptList } from "@/features/prompts/PromptList";
 import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readTodaysSuggestion } from "@/lib/suggested-prompt";

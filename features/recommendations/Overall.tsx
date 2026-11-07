@@ -33,11 +33,11 @@ import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
-import { Modal } from "@/features/shared/modal/modal";
+import { Modal } from "@/features/shared/modal/Modal";
 import {
   RecurringIcon,
   ScheduleModal,
-} from "@/features/shared/schedule/schedule-modal";
+} from "@/features/shared/schedule/ScheduleModal";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import shared from "@/features/shared/shared.module.css";
-import { Modal } from "@/features/shared/modal/modal";
+import { Modal } from "@/features/shared/modal/Modal";
 import {
   SCHEDULE_OPTIONS,
   type ScheduleCadence,

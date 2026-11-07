@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ScheduleModal } from "@/features/shared/schedule/schedule-modal";
+import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 
 function ScheduleModalDemo({

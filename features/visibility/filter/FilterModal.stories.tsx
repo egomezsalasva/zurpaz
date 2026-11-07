@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FilterModal } from "@/features/visibility/filter/filter-modal";
+import { FilterModal } from "@/features/visibility/filter/FilterModal";
 import {
   DEFAULT_SAMPLE_FILTER,
   type VisibilityFilter,

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RecommendationsOverall } from "@/features/recommendations/overall";
+import { RecommendationsOverall } from "@/features/recommendations/Overall";
 import { readBrand } from "@/lib/brand";
 import {
   discoveredSourcesForBrand,

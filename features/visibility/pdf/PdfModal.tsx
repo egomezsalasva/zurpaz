@@ -1,6 +1,6 @@
 "use client";
 
-import { Modal } from "@/features/shared/modal/modal";
+import { Modal } from "@/features/shared/modal/Modal";
 import {
   PDF_EXPORT_OPTIONS,
   type PdfExportOptions,

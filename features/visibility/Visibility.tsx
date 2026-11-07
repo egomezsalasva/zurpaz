@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCredits } from "@/app/credits-provider";
-import { AnswerMarkdown } from "@/features/visibility/answer-markdown";
+import { AnswerMarkdown } from "@/features/visibility/AnswerMarkdown";
 import type { BrandSettings } from "@/lib/brand-fields";
 import type { Credits } from "@/lib/credit-fields";
 import { formatCost } from "@/lib/cost";
@@ -34,21 +34,21 @@ import {
 import {
   RecurringIcon,
   ScheduleModal,
-} from "@/features/shared/schedule/schedule-modal";
-import { RunChart } from "@/features/visibility/chart/run-chart";
+} from "@/features/shared/schedule/ScheduleModal";
+import { RunChart } from "@/features/visibility/chart/RunChart";
 import {
   sampleCost,
   sampleCostEstimated,
 } from "@/features/visibility/chart/sample-cost";
-import { FilterModal } from "@/features/visibility/filter/filter-modal";
+import { FilterModal } from "@/features/visibility/filter/FilterModal";
 import {
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
   type VisibilityFilter,
 } from "@/features/visibility/filter/visibility-filter";
-import { VisibilityGauge } from "@/features/visibility/gauge/visibility-gauge";
-import { PdfModal } from "@/features/visibility/pdf/pdf-modal";
+import { VisibilityGauge } from "@/features/visibility/gauge/VisibilityGauge";
+import { PdfModal } from "@/features/visibility/pdf/PdfModal";
 import {
   DEFAULT_PDF_OPTIONS,
   downloadVisibilityPdf,

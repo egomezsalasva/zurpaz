@@ -11,7 +11,7 @@ import {
   type GitlabStatus,
 } from "@/lib/gitlab-connection";
 import styles from "@/app/page.module.css";
-import { Modal } from "@/features/shared/modal/modal";
+import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
 
 const EMPTY_STATUS: GitlabStatus = {

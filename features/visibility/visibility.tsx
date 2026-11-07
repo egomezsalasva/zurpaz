@@ -35,29 +35,29 @@ import {
   RecurringIcon,
   ScheduleModal,
 } from "@/features/shared/schedule/schedule-modal";
-import { FilterModal } from "@/features/visibility/filter-modal";
-import { PdfModal } from "@/features/visibility/pdf-modal";
-import { RunChart } from "@/features/visibility/run-chart";
-import {
-  remainingJobsForSample,
-  sampleAttemptsComplete,
-} from "@/features/visibility/run-sample";
+import { RunChart } from "@/features/visibility/chart/run-chart";
 import {
   sampleCost,
   sampleCostEstimated,
-} from "@/features/visibility/sample-cost";
+} from "@/features/visibility/chart/sample-cost";
+import { FilterModal } from "@/features/visibility/filter/filter-modal";
 import {
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
   type VisibilityFilter,
-} from "@/features/visibility/visibility-filter";
-import { VisibilityGauge } from "@/features/visibility/visibility-gauge";
+} from "@/features/visibility/filter/visibility-filter";
+import { VisibilityGauge } from "@/features/visibility/gauge/visibility-gauge";
+import { PdfModal } from "@/features/visibility/pdf/pdf-modal";
 import {
   DEFAULT_PDF_OPTIONS,
   downloadVisibilityPdf,
   type PdfExportOptions,
-} from "@/features/visibility/visibility-pdf";
+} from "@/features/visibility/pdf/visibility-pdf";
+import {
+  remainingJobsForSample,
+  sampleAttemptsComplete,
+} from "@/features/visibility/sample/run-sample";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/visibility/visibility.module.css";

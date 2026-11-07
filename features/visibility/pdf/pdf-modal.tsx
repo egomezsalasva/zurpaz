@@ -4,7 +4,7 @@ import { Modal } from "@/features/shared/modal/modal";
 import {
   PDF_EXPORT_OPTIONS,
   type PdfExportOptions,
-} from "@/features/visibility/visibility-pdf";
+} from "@/features/visibility/pdf/visibility-pdf";
 import shared from "@/features/shared/shared.module.css";
 
 export function PdfModal({

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { PdfModal } from "@/features/visibility/pdf-modal";
+import { PdfModal } from "@/features/visibility/pdf/pdf-modal";
 import {
   DEFAULT_PDF_OPTIONS,
   type PdfExportOptions,
-} from "@/features/visibility/visibility-pdf";
+} from "@/features/visibility/pdf/visibility-pdf";
 
 function PdfModalDemo({
   initialOptions = DEFAULT_PDF_OPTIONS,

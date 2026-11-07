@@ -6,7 +6,7 @@ import {
   DATE_FILTER_OPTIONS,
   MAX_SAMPLE_FILTER,
   type VisibilityFilter,
-} from "@/features/visibility/visibility-filter";
+} from "@/features/visibility/filter/visibility-filter";
 import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/visibility/visibility.module.css";
 

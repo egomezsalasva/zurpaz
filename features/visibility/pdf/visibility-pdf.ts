@@ -2,7 +2,7 @@ import { timeLabel } from "@/features/shared/dates/date-format";
 import {
   filterLabel,
   type VisibilityFilter,
-} from "@/features/visibility/visibility-filter";
+} from "@/features/visibility/filter/visibility-filter";
 import { ENGINES, engineLabel, type Run } from "@/lib/run-fields";
 import {
   type EngineShare,

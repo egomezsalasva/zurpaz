@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { RunChart } from "@/features/visibility/run-chart";
+import { RunChart } from "@/features/visibility/chart/run-chart";
 import type { Engine, Run } from "@/lib/run-fields";
 
 function fixtureRuns(): Run[] {

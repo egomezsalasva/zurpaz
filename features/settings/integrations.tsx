@@ -11,6 +11,7 @@ import {
   type GitlabStatus,
 } from "@/lib/gitlab-connection";
 import styles from "@/app/page.module.css";
+import shared from "@/features/shared/shared.module.css";
 
 const EMPTY_STATUS: GitlabStatus = {
   configured: false,
@@ -254,14 +255,14 @@ export function SettingsIntegrations() {
                 No projects found for this account.
               </p>
             ) : (
-              <div className={styles.scheduleOptions} role="group">
+              <div className={shared.scheduleOptions} role="group">
                 {projects.map((project) => {
                   const checked = draftRepoIds.includes(project.id);
                   return (
                     <label
                       key={project.id}
-                      className={`${styles.scheduleOption}${
-                        checked ? ` ${styles.scheduleOptionActive}` : ""
+                      className={`${shared.scheduleOption}${
+                        checked ? ` ${shared.scheduleOptionActive}` : ""
                       }`}
                     >
                       <input
@@ -270,10 +271,10 @@ export function SettingsIntegrations() {
                         onChange={() => toggleDraftRepo(project.id)}
                         disabled={busy}
                       />
-                      <span className={styles.scheduleOptionLabel}>
+                      <span className={shared.scheduleOptionLabel}>
                         {project.pathWithNamespace}
                       </span>
-                      <span className={styles.scheduleOptionHint}>
+                      <span className={shared.scheduleOptionHint}>
                         {project.description || "No description"}
                       </span>
                     </label>

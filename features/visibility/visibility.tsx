@@ -32,11 +32,20 @@ import {
   scaleRange,
   yTicks,
 } from "@/features/shared/chart-math";
+import {
+  clockLabel,
+  dateLabel,
+  timeLabel,
+} from "@/features/shared/date-format";
+import {
+  type ScheduleCadence,
+  scheduleLabel,
+} from "@/features/shared/schedule";
+import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
 import styles from "@/app/page.module.css";
+import shared from "@/features/shared/shared.module.css";
 
 const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
-
-type ScheduleCadence = "daily" | "weekly" | "biweekly";
 
 type VisibilityFilter =
   | { kind: "lastSamples"; count: number }
@@ -44,16 +53,6 @@ type VisibilityFilter =
 
 const MAX_SAMPLE_FILTER = 30;
 const DEFAULT_SAMPLE_FILTER = 5;
-
-const SCHEDULE_OPTIONS: {
-  value: ScheduleCadence;
-  label: string;
-  hint: string;
-}[] = [
-  { value: "daily", label: "Daily", hint: "Once every day" },
-  { value: "weekly", label: "Weekly", hint: "Once every week" },
-  { value: "biweekly", label: "Biweekly", hint: "Once every two weeks" },
-];
 
 const DATE_FILTER_OPTIONS: {
   days: 5 | 7 | 30;
@@ -98,12 +97,6 @@ const PDF_EXPORT_OPTIONS: {
     hint: "Sample-by-sample history",
   },
 ];
-
-function scheduleLabel(cadence: ScheduleCadence): string {
-  if (cadence === "weekly") return "Weekly";
-  if (cadence === "biweekly") return "Biweekly";
-  return "Daily";
-}
 
 function filterLabel(filter: VisibilityFilter): string {
   if (filter.kind === "lastSamples") {
@@ -160,53 +153,10 @@ function sampleAttemptsComplete(
   );
 }
 
-function RecurringIcon() {
-  return (
-    <svg
-      className={styles.scheduleIcon}
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        d="M13.2 8a5.2 5.2 0 0 0-8.9-3.7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M3.4 2.6v2.6h2.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M2.8 8a5.2 5.2 0 0 0 8.9 3.7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12.6 13.4v-2.6h-2.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function FilterIcon() {
   return (
     <svg
-      className={styles.scheduleIcon}
+      className={shared.scheduleIcon}
       viewBox="0 0 16 16"
       width="14"
       height="14"
@@ -226,7 +176,7 @@ function FilterIcon() {
 function PdfIcon() {
   return (
     <svg
-      className={styles.scheduleIcon}
+      className={shared.scheduleIcon}
       viewBox="0 0 16 16"
       width="14"
       height="14"
@@ -399,28 +349,6 @@ function filterRuns(runs: Run[], filter: VisibilityFilter): Run[] {
   return runs.filter((run) => Date.parse(run.createdAt) >= cutoff);
 }
 
-const timeLabel = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-  hourCycle: "h23",
-});
-
-const dateLabel = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-
-const clockLabel = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-  hourCycle: "h23",
-});
-
 export function Visibility({
   prompts,
   initialRuns,
@@ -481,15 +409,6 @@ export function Visibility({
   const sampleComplete = activeSample
     ? sampleAttemptsComplete(active, runs, activeSample.sampleId)
     : false;
-
-  useEffect(() => {
-    if (!scheduleOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setScheduleOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [scheduleOpen]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -711,7 +630,7 @@ export function Visibility({
               {filterLabel(filter)}).
             </p>
             <div
-              className={styles.scheduleOptions}
+              className={shared.scheduleOptions}
               role="group"
               aria-label="PDF sections"
             >
@@ -722,8 +641,8 @@ export function Visibility({
                     key={option.key}
                     className={
                       checked
-                        ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
-                        : styles.scheduleOption
+                        ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
+                        : shared.scheduleOption
                     }
                   >
                     <input
@@ -736,10 +655,10 @@ export function Visibility({
                         }))
                       }
                     />
-                    <span className={styles.scheduleOptionLabel}>
+                    <span className={shared.scheduleOptionLabel}>
                       {option.label}
                     </span>
-                    <span className={styles.scheduleOptionHint}>
+                    <span className={shared.scheduleOptionHint}>
                       {option.hint}
                     </span>
                   </label>
@@ -813,15 +732,15 @@ export function Visibility({
               Limit the chart and answers to recent samples or a time window.
             </p>
             <div
-              className={styles.scheduleOptions}
+              className={shared.scheduleOptions}
               role="radiogroup"
               aria-label="Run filter"
             >
               <label
                 className={
                   draftFilter.kind === "lastSamples"
-                    ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
-                    : styles.scheduleOption
+                    ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
+                    : shared.scheduleOption
                 }
               >
                 <input
@@ -835,7 +754,7 @@ export function Visibility({
                     })
                   }
                 />
-                <span className={styles.scheduleOptionLabel}>Last runs</span>
+                <span className={shared.scheduleOptionLabel}>Last runs</span>
                 <span className={styles.filterCountRow}>
                   <input
                     type="number"
@@ -859,7 +778,7 @@ export function Visibility({
                     }}
                   />
                   {Number(draftSampleCount) > MAX_SAMPLE_FILTER ? (
-                    <span className={styles.scheduleOptionHint}>
+                    <span className={shared.scheduleOptionHint}>
                       Max {MAX_SAMPLE_FILTER}
                     </span>
                   ) : null}
@@ -874,8 +793,8 @@ export function Visibility({
                     key={option.days}
                     className={
                       checked
-                        ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
-                        : styles.scheduleOption
+                        ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
+                        : shared.scheduleOption
                     }
                   >
                     <input
@@ -889,10 +808,10 @@ export function Visibility({
                         })
                       }
                     />
-                    <span className={styles.scheduleOptionLabel}>
+                    <span className={shared.scheduleOptionLabel}>
                       {option.label}
                     </span>
-                    <span className={styles.scheduleOptionHint}>
+                    <span className={shared.scheduleOptionHint}>
                       {option.hint}
                     </span>
                   </label>
@@ -930,83 +849,16 @@ export function Visibility({
       ) : null}
 
       {scheduleOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setScheduleOpen(false)}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="schedule-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="schedule-title">Run schedule</h2>
-              <button
-                type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                onClick={() => setScheduleOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
-              Choose how often active prompts should run.
-            </p>
-            <div
-              className={styles.scheduleOptions}
-              role="radiogroup"
-              aria-label="Schedule cadence"
-            >
-              {SCHEDULE_OPTIONS.map((option) => (
-                <label
-                  key={option.value}
-                  className={
-                    draftSchedule === option.value
-                      ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
-                      : styles.scheduleOption
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="schedule"
-                    value={option.value}
-                    checked={draftSchedule === option.value}
-                    onChange={() => setDraftSchedule(option.value)}
-                  />
-                  <span className={styles.scheduleOptionLabel}>
-                    {option.label}
-                  </span>
-                  <span className={styles.scheduleOptionHint}>
-                    {option.hint}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondary}
-                onClick={() => setScheduleOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={styles.modalPrimary}
-                onClick={() => {
-                  setSchedule(draftSchedule);
-                  setScheduleOpen(false);
-                }}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
+        <ScheduleModal
+          copy="Choose how often active prompts should run."
+          value={draftSchedule}
+          onChange={setDraftSchedule}
+          onClose={() => setScheduleOpen(false)}
+          onSave={() => {
+            setSchedule(draftSchedule);
+            setScheduleOpen(false);
+          }}
+        />
       ) : null}
 
       <section className={styles.card}>

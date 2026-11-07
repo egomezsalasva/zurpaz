@@ -19,29 +19,12 @@ import {
   scaleRange,
   yTicks,
 } from "@/features/shared/chart-math";
+import {
+  clockLabel,
+  dateLabel,
+  timeLabel,
+} from "@/features/shared/date-format";
 import styles from "@/app/page.module.css";
-
-const dateLabel = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-
-const clockLabel = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-  hourCycle: "h23",
-});
-
-const timeLabel = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-  hourCycle: "h23",
-});
 
 export function Competitors({
   runs,

@@ -28,96 +28,14 @@ import {
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
+import { formatDate, formatTime } from "@/features/shared/date-format";
+import {
+  type ScheduleCadence,
+  scheduleLabel,
+} from "@/features/shared/schedule";
+import { RecurringIcon, ScheduleModal } from "@/features/shared/schedule-modal";
 import styles from "@/app/page.module.css";
-
-type ScheduleCadence = "daily" | "weekly" | "biweekly";
-
-const SCHEDULE_OPTIONS: {
-  value: ScheduleCadence;
-  label: string;
-  hint: string;
-}[] = [
-  { value: "daily", label: "Daily", hint: "Once every day" },
-  { value: "weekly", label: "Weekly", hint: "Once every week" },
-  { value: "biweekly", label: "Biweekly", hint: "Once every two weeks" },
-];
-
-function scheduleLabel(cadence: ScheduleCadence): string {
-  if (cadence === "weekly") return "Weekly";
-  if (cadence === "biweekly") return "Biweekly";
-  return "Daily";
-}
-
-function RecurringIcon() {
-  return (
-    <svg
-      className={styles.scheduleIcon}
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        d="M13.2 8a5.2 5.2 0 0 0-8.9-3.7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M3.4 2.6v2.6h2.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M2.8 8a5.2 5.2 0 0 0 8.9 3.7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12.6 13.4v-2.6h-2.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-const dateParts = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const timeParts = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "UTC",
-});
-
-function formatDate(value: string | Date): string {
-  const parts = dateParts.formatToParts(
-    value instanceof Date ? value : new Date(value),
-  );
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  const year = parts.find((part) => part.type === "year")?.value ?? "";
-  return `${day}/${month}/${year}`;
-}
-
-function formatTime(value: string | Date): string {
-  return timeParts.format(value instanceof Date ? value : new Date(value));
-}
+import shared from "@/features/shared/shared.module.css";
 
 function SourceContacts({ source }: { source: OpportunitySource }) {
   const person = source.contacts[0] ?? null;
@@ -428,14 +346,6 @@ export function RecommendationsOverall({
     router.replace(href, { scroll: false });
   }
 
-  useEffect(() => {
-    if (!scheduleOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setScheduleOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [scheduleOpen]);
   // Strategy UI temporarily disabled
   // const [strategyPrompt, setStrategyPrompt] = useState("");
   // const [revisingStrategy, setRevisingStrategy] = useState(false);
@@ -1025,88 +935,25 @@ export function RecommendationsOverall({
       </section>
 
       {scheduleOpen ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setScheduleOpen(false)}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reco-schedule-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="reco-schedule-title">Run schedule</h2>
-              <button
-                type="button"
-                className={styles.modalClose}
-                aria-label="Close"
-                onClick={() => setScheduleOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalCopy}>
-              {page === "sources"
-                ? "Choose how often to discover more sources."
-                : "Choose how often to expand the action plan."}
-            </p>
-            <div
-              className={styles.scheduleOptions}
-              role="radiogroup"
-              aria-label="Schedule cadence"
-            >
-              {SCHEDULE_OPTIONS.map((option) => (
-                <label
-                  key={option.value}
-                  className={
-                    draftSchedule === option.value
-                      ? `${styles.scheduleOption} ${styles.scheduleOptionActive}`
-                      : styles.scheduleOption
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="reco-schedule"
-                    value={option.value}
-                    checked={draftSchedule === option.value}
-                    onChange={() => setDraftSchedule(option.value)}
-                  />
-                  <span className={styles.scheduleOptionLabel}>
-                    {option.label}
-                  </span>
-                  <span className={styles.scheduleOptionHint}>
-                    {option.hint}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondary}
-                onClick={() => setScheduleOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={styles.modalPrimary}
-                onClick={() => {
-                  setSchedules((current) => ({
-                    ...current,
-                    [page]: draftSchedule,
-                  }));
-                  setScheduleOpen(false);
-                }}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
+        <ScheduleModal
+          titleId="reco-schedule-title"
+          radioName="reco-schedule"
+          copy={
+            page === "sources"
+              ? "Choose how often to discover more sources."
+              : "Choose how often to expand the action plan."
+          }
+          value={draftSchedule}
+          onChange={setDraftSchedule}
+          onClose={() => setScheduleOpen(false)}
+          onSave={() => {
+            setSchedules((current) => ({
+              ...current,
+              [page]: draftSchedule,
+            }));
+            setScheduleOpen(false);
+          }}
+        />
       ) : null}
 
       {gitlabTaskId ? (
@@ -1145,14 +992,14 @@ export function RecommendationsOverall({
             <p className={styles.modalCopy}>
               Choose which selected repository should get this issue.
             </p>
-            <div className={styles.scheduleOptions} role="radiogroup">
+            <div className={shared.scheduleOptions} role="radiogroup">
               {gitlabRepos.map((repo) => {
                 const checked = gitlabProjectId === repo.id;
                 return (
                   <label
                     key={repo.id}
-                    className={`${styles.scheduleOption}${
-                      checked ? ` ${styles.scheduleOptionActive}` : ""
+                    className={`${shared.scheduleOption}${
+                      checked ? ` ${shared.scheduleOptionActive}` : ""
                     }`}
                   >
                     <input
@@ -1162,7 +1009,7 @@ export function RecommendationsOverall({
                       disabled={gitlabCreating}
                       onChange={() => setGitlabProjectId(repo.id)}
                     />
-                    <span className={styles.scheduleOptionLabel}>
+                    <span className={shared.scheduleOptionLabel}>
                       {repo.pathWithNamespace}
                     </span>
                   </label>

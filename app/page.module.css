@@ -832,10 +832,6 @@
   border-color: var(--text-secondary);
 }
 
-.scheduleIcon {
-  flex: none;
-}
-
 .modalBackdrop {
   position: fixed;
   inset: 0;
@@ -893,49 +889,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-md);
   line-height: 1.45;
-}
-
-.scheduleOptions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.scheduleOption {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-3);
-  row-gap: 2px;
-  align-items: start;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  cursor: pointer;
-}
-
-.scheduleOption > input[type="radio"],
-.scheduleOption > input[type="checkbox"] {
-  grid-row: 1 / span 2;
-  margin-top: 3px;
-  accent-color: var(--color-text);
-}
-
-.scheduleOptionActive {
-  border-color: var(--color-text);
-  background: var(--color-surface);
-}
-
-.scheduleOptionLabel {
-  font-size: var(--text-md);
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.scheduleOptionHint {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
 }
 
 .modalActions {

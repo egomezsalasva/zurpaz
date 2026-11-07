@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type {
   OverallRecommendationBoard,
@@ -11,7 +11,6 @@ import type {
   OpportunitySourceStatuses,
 } from "@/lib/opportunity-source-statuses";
 import type {
-  DiscoveredSourcesStore,
   OpportunitySource,
   RecommendationSnapshot,
 } from "@/lib/recommendation-sources";
@@ -22,26 +21,18 @@ import {
   type GitlabStatusRepo,
 } from "@/lib/gitlab-connection";
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
-import { ENGINES, engineLabel } from "@/lib/run-fields";
-import { formatShare } from "@/lib/visibility";
-import { formatDate, formatTime } from "@/features/shared/dates/date-format";
-import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
-import { Modal } from "@/features/shared/modal/Modal";
-import {
-  type ScheduleCadence,
-  scheduleLabel,
-} from "@/features/shared/schedule/schedule";
-import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
+import { ActionPlan } from "@/features/recommendations/action-plan/ActionPlan";
 import {
   isBoard,
   isDiscoverEvent,
   isSourceStatusesPayload,
   readError,
 } from "@/features/recommendations/recommendations-api";
-import { SourceCard } from "@/features/recommendations/source/SourceCard";
-import { TaskCard } from "@/features/recommendations/task/TaskCard";
-import { TaskMarkdown } from "@/features/recommendations/task/TaskMarkdown";
-import { categoryLabel } from "@/features/recommendations/task/task-labels";
+import { RecommendationsSnapshot } from "@/features/recommendations/RecommendationsSnapshot";
+import { SourcesPanel } from "@/features/recommendations/source/SourcesPanel";
+import { Modal } from "@/features/shared/modal/Modal";
+import { type ScheduleCadence } from "@/features/shared/schedule/schedule";
+import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";
@@ -120,7 +111,7 @@ export function RecommendationsOverall({
           setBoard(payload.board);
         }
       } catch {
-        // Ignore sync errors; local board stays as-is.
+        // Ignore sync failures; the board stays as last known.
       }
     }
 
@@ -148,12 +139,7 @@ export function RecommendationsOverall({
     router.replace(href, { scroll: false });
   }
 
-  // Strategy UI temporarily disabled
-  // const [strategyPrompt, setStrategyPrompt] = useState("");
-  // const [revisingStrategy, setRevisingStrategy] = useState(false);
-
   const openTasks = board?.tasks.filter((task) => task.status === "open") ?? [];
-  // const strategyText = board?.plan || board?.summary || "";
   const archivedTasks =
     board?.tasks.filter(
       (task) => task.status === "done" || task.status === "closed",
@@ -278,9 +264,6 @@ export function RecommendationsOverall({
       setDiscovering(false);
     }
   }
-
-  // Strategy UI temporarily disabled
-  // async function reviseStrategyFromPrompt() { ... }
 
   async function setTaskStatus(id: string, status: TaskStatus) {
     if (updatingId) return;
@@ -445,274 +428,62 @@ export function RecommendationsOverall({
           Run visibility first to unlock overall recommendations.
         </p>
       ) : (
-        <section className={styles.recoSnapshot}>
-          <div className={styles.recoMetric}>
-            <MetricLabel tip="Brand mention rate across all engines">
-              Overall Visibility
-            </MetricLabel>
-            <strong>{formatShare(snapshot.overall)}</strong>
-          </div>
-          <div className={styles.recoMetricDivider} aria-hidden />
-          {ENGINES.map((engine) => (
-            <div key={engine} className={styles.recoMetric}>
-              <MetricLabel tip={`Brand mention rate on ${engineLabel(engine)}`}>
-                {engineLabel(engine)}
-              </MetricLabel>
-              <strong>{formatShare(snapshot.byEngine[engine])}</strong>
-            </div>
-          ))}
-          <div className={styles.recoMetricDivider} aria-hidden />
-          <div className={styles.recoMetric}>
-            <MetricLabel tip="When the action plan was last generated (UTC)">
-              Action Plan
-            </MetricLabel>
-            {board?.updatedAt ? (
-              <strong className={styles.recoMetricDateTime}>
-                <span>{formatDate(board.updatedAt)}</span>
-                <span>{`${formatTime(board.updatedAt)} UTC`}</span>
-              </strong>
-            ) : (
-              <strong className={styles.recoMetricDateTime}>
-                <span>—</span>
-              </strong>
-            )}
-          </div>
-          <div className={styles.recoMetric}>
-            <MetricLabel tip="Last opportunity-source discovery (UTC)">
-              Sources
-            </MetricLabel>
-            {lastDiscoveredAt ? (
-              <strong className={styles.recoMetricDateTime}>
-                <span>{formatDate(lastDiscoveredAt)}</span>
-                <span>{`${formatTime(lastDiscoveredAt)} UTC`}</span>
-              </strong>
-            ) : (
-              <strong className={styles.recoMetricDateTime}>
-                <span>—</span>
-              </strong>
-            )}
-          </div>
-        </section>
+        <RecommendationsSnapshot
+          snapshot={snapshot}
+          boardUpdatedAt={board?.updatedAt}
+          lastDiscoveredAt={lastDiscoveredAt}
+        />
       )}
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
       {page === "action-plan" ? (
-        <div className={styles.recoTabActions}>
-          <button
-            type="button"
-            className={styles.scheduleButton}
-            onClick={() => {
-              setDraftSchedule(schedule);
-              setScheduleOpen(true);
-            }}
-          >
-            <RecurringIcon />
-            Running {scheduleLabel(schedule)}
-          </button>
-          <button
-            type="button"
-            className={styles.runButton}
-            onClick={() => generate("expand")}
-            disabled={!snapshot || Boolean(busy) || discovering}
-            aria-busy={busy === "expand"}
-          >
-            {busy === "expand" ? "Expanding…" : "Expand Action Plan"}
-          </button>
-        </div>
+        <ActionPlan
+          listTab={listTab}
+          snapshotReady={Boolean(snapshot)}
+          board={board}
+          openTasks={openTasks}
+          archivedTasks={archivedTasks}
+          busyExpand={busy === "expand"}
+          discovering={discovering}
+          updatingId={updatingId}
+          gitlabReady={gitlabReady}
+          schedule={schedule}
+          onOpenSchedule={() => {
+            setDraftSchedule(schedule);
+            setScheduleOpen(true);
+          }}
+          onExpand={() => void generate("expand")}
+          onSetListTab={setListTab}
+          onDone={(id) => void setTaskStatus(id, "done")}
+          onClose={(id) => void setTaskStatus(id, "closed")}
+          onGitlab={startGitlabIssue}
+          onUnlinkGitlab={unlinkGitlabIssue}
+          onSave={saveTaskContent}
+          onReopen={(id) => void setTaskStatus(id, "open")}
+        />
       ) : (
-        <>
-          <div className={styles.recoTabActions}>
-            <button
-              type="button"
-              className={styles.scheduleButton}
-              onClick={() => {
-                setDraftSchedule(schedule);
-                setScheduleOpen(true);
-              }}
-            >
-              <RecurringIcon />
-              Running {scheduleLabel(schedule)}
-            </button>
-            <button
-              type="button"
-              className={styles.recoSecondaryButton}
-              onClick={discoverSources}
-              disabled={Boolean(busy) || discovering}
-              aria-busy={discovering}
-            >
-              {discovering ? "Discovering…" : "Discover More Sources"}
-            </button>
-          </div>
-          {discoverStatus ? (
-            <p className={styles.recoDiscoverStatus} aria-live="polite">
-              {discoverStatus}
-            </p>
-          ) : null}
-        </>
+        <SourcesPanel
+          listTab={listTab}
+          sources={sources}
+          openSources={openSources}
+          archivedSources={archivedSources}
+          sourceStatuses={sourceStatuses}
+          discovering={discovering}
+          discoverStatus={discoverStatus}
+          busy={Boolean(busy)}
+          updatingSourceHost={updatingSourceHost}
+          schedule={schedule}
+          onOpenSchedule={() => {
+            setDraftSchedule(schedule);
+            setScheduleOpen(true);
+          }}
+          onDiscover={() => void discoverSources()}
+          onSetListTab={setListTab}
+          onDone={(host) => void setSourceStatus(host, "done")}
+          onClose={(host) => void setSourceStatus(host, "closed")}
+        />
       )}
-
-      <section className={styles.recoPanel}>
-        <div
-          className={`${styles.tabList} ${styles.answerTabs}`}
-          role="tablist"
-          aria-label={page === "sources" ? "Source lists" : "Action plan lists"}
-        >
-          <button
-            type="button"
-            className={styles.tab}
-            role="tab"
-            aria-selected={listTab === "open"}
-            onClick={() => setListTab("open")}
-          >
-            {page === "sources" ? "Sources" : "Action Plan"}
-          </button>
-          <button
-            type="button"
-            className={styles.tab}
-            role="tab"
-            aria-selected={listTab === "closed"}
-            onClick={() => setListTab("closed")}
-          >
-            Closed
-          </button>
-        </div>
-
-        {page === "action-plan" ? (
-          <div className={styles.recoSection} role="tabpanel">
-            {!snapshot ? (
-              <p className={styles.summary}>
-                Run visibility first to unlock the plan.
-              </p>
-            ) : listTab === "open" ? (
-              <div className={styles.recoPlanTasks}>
-                {openTasks.length > 0 ? (
-                  <ol className={reco.recoTaskList}>
-                    {openTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        busy={updatingId === task.id}
-                        gitlabConnected={gitlabReady}
-                        onDone={() => setTaskStatus(task.id, "done")}
-                        onClose={() => setTaskStatus(task.id, "closed")}
-                        onGitlab={() => startGitlabIssue(task.id)}
-                        onUnlinkGitlab={() => unlinkGitlabIssue(task.id)}
-                        onSave={(content) => saveTaskContent(task.id, content)}
-                      />
-                    ))}
-                  </ol>
-                ) : board && board.tasks.length > 0 ? (
-                  <p className={styles.summary}>
-                    No open tasks. Expand the plan or review Closed.
-                  </p>
-                ) : (
-                  <p className={styles.summary}>
-                    No tasks yet. Expand the action plan to generate some.
-                  </p>
-                )}
-              </div>
-            ) : archivedTasks.length > 0 ? (
-              <ol className={reco.recoTaskList}>
-                {archivedTasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className={`${reco.recoTask} ${reco.recoTaskArchived}`}
-                  >
-                    <div className={reco.recoTaskHead}>
-                      <strong>{task.title}</strong>
-                      <span className={reco.recoTaskBadges}>
-                        <span className={reco.recoCategory}>
-                          {categoryLabel(task.category)}
-                        </span>
-                        <span
-                          className={
-                            task.status === "done"
-                              ? `${reco.recoStatusPill} ${reco.recoStatusDone}`
-                              : reco.recoStatusPill
-                          }
-                        >
-                          {task.status === "done" ? "Done" : "Closed"}
-                        </span>
-                        {task.closedFromGitlab ? (
-                          <span
-                            className={`${reco.recoStatusPill} ${reco.recoStatusGitlab}`}
-                          >
-                            Closed From Gitlab
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
-                    <TaskMarkdown
-                      text={task.why}
-                      className={reco.recoTaskWhy}
-                    />
-                    <TaskMarkdown
-                      text={task.action}
-                      className={reco.recoTaskAction}
-                    />
-                    <div className={reco.recoTaskActions}>
-                      <div className={reco.recoTaskActionsEnd}>
-                        <button
-                          type="button"
-                          className={reco.recoTaskButton}
-                          onClick={() => setTaskStatus(task.id, "open")}
-                          disabled={updatingId === task.id}
-                        >
-                          {updatingId === task.id ? "Reopening…" : "Reopen"}
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={styles.summary}>No closed tasks yet.</p>
-            )}
-          </div>
-        ) : (
-          <div className={styles.recoSection} role="tabpanel">
-            {listTab === "open" ? (
-              openSources.length > 0 ? (
-                <ul className={reco.recoSourceList}>
-                  {openSources.map((source) => (
-                    <SourceCard
-                      key={source.host}
-                      source={source}
-                      busy={updatingSourceHost === source.host}
-                      onDone={() => setSourceStatus(source.host, "done")}
-                      onClose={() => setSourceStatus(source.host, "closed")}
-                    />
-                  ))}
-                </ul>
-              ) : sources.length > 0 ? (
-                <p className={styles.summary}>
-                  No open sources. Review Closed.
-                </p>
-              ) : (
-                <p className={styles.summary}>
-                  No opportunity sources yet. Run visibility and/or Discover
-                  sources.
-                </p>
-              )
-            ) : archivedSources.length > 0 ? (
-              <ul className={reco.recoSourceList}>
-                {archivedSources.map((source) => (
-                  <SourceCard
-                    key={source.host}
-                    source={source}
-                    archivedStatus={
-                      sourceStatuses[source.host.toLowerCase()] ?? "done"
-                    }
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.summary}>No closed sources yet.</p>
-            )}
-          </div>
-        )}
-      </section>
 
       {scheduleOpen ? (
         <ScheduleModal
@@ -808,41 +579,5 @@ export function RecommendationsOverall({
         </Modal>
       ) : null}
     </div>
-  );
-}
-
-function MetricLabel({ tip, children }: { tip: string; children: ReactNode }) {
-  return (
-    <span className={styles.recoMetricLabel}>
-      {children}
-      <span className={styles.recoMetricInfo}>
-        <button
-          type="button"
-          className={styles.recoMetricInfoButton}
-          aria-label={tip}
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <circle
-              cx="6"
-              cy="6"
-              r="5.25"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            />
-            <path
-              d="M6 5.25v3.5M6 3.4h.01"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-        <span className={styles.recoMetricTip} role="tooltip">
-          {tip}
-        </span>
-      </span>
-    </span>
   );
 }

@@ -1,0 +1,67 @@
+import { MetricLabel } from "@/features/recommendations/MetricLabel";
+import { formatDate, formatTime } from "@/features/shared/dates/date-format";
+import { ENGINES, engineLabel } from "@/lib/run-fields";
+import { formatShare } from "@/lib/visibility";
+import type { RecommendationSnapshot } from "@/lib/recommendation-sources";
+import reco from "@/features/recommendations/recommendations.module.css";
+
+export function RecommendationsSnapshot({
+  snapshot,
+  boardUpdatedAt,
+  lastDiscoveredAt,
+}: {
+  snapshot: RecommendationSnapshot;
+  boardUpdatedAt: string | null | undefined;
+  lastDiscoveredAt: string | null;
+}) {
+  return (
+    <section className={reco.recoSnapshot}>
+      <div className={reco.recoMetric}>
+        <MetricLabel tip="Brand mention rate across all engines">
+          Overall Visibility
+        </MetricLabel>
+        <strong>{formatShare(snapshot.overall)}</strong>
+      </div>
+      <div className={reco.recoMetricDivider} aria-hidden />
+      {ENGINES.map((engine) => (
+        <div key={engine} className={reco.recoMetric}>
+          <MetricLabel tip={`Brand mention rate on ${engineLabel(engine)}`}>
+            {engineLabel(engine)}
+          </MetricLabel>
+          <strong>{formatShare(snapshot.byEngine[engine])}</strong>
+        </div>
+      ))}
+      <div className={reco.recoMetricDivider} aria-hidden />
+      <div className={reco.recoMetric}>
+        <MetricLabel tip="When the action plan was last generated (UTC)">
+          Action Plan
+        </MetricLabel>
+        {boardUpdatedAt ? (
+          <strong className={reco.recoMetricDateTime}>
+            <span>{formatDate(boardUpdatedAt)}</span>
+            <span>{`${formatTime(boardUpdatedAt)} UTC`}</span>
+          </strong>
+        ) : (
+          <strong className={reco.recoMetricDateTime}>
+            <span>—</span>
+          </strong>
+        )}
+      </div>
+      <div className={reco.recoMetric}>
+        <MetricLabel tip="Last opportunity-source discovery (UTC)">
+          Sources
+        </MetricLabel>
+        {lastDiscoveredAt ? (
+          <strong className={reco.recoMetricDateTime}>
+            <span>{formatDate(lastDiscoveredAt)}</span>
+            <span>{`${formatTime(lastDiscoveredAt)} UTC`}</span>
+          </strong>
+        ) : (
+          <strong className={reco.recoMetricDateTime}>
+            <span>—</span>
+          </strong>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -449,3 +449,320 @@
   text-transform: none;
   letter-spacing: 0.02em;
 }
+
+.recoSnapshot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  column-gap: var(--space-7);
+  padding: var(--space-7) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.recoMetric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recoMetricDivider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+.recoMetricLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.recoMetricInfo {
+  position: relative;
+  display: inline-flex;
+}
+
+.recoMetricInfoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: help;
+  opacity: 0.75;
+  transform: translateY(-0.5px);
+}
+
+.recoMetricInfo:hover .recoMetricInfoButton,
+.recoMetricInfo:focus-within .recoMetricInfoButton {
+  opacity: 1;
+}
+
+.recoMetricTip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  width: max-content;
+  max-width: 180px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--background);
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.recoMetricInfo:hover .recoMetricTip,
+.recoMetricInfo:focus-within .recoMetricTip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.recoMetric strong {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.recoMetricDateTime {
+  gap: 4px;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.recoMetricDateTime span:first-child {
+  font-size: var(--text-xl);
+}
+
+.recoMetricDateTime span:last-child {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.recoActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.recoActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recoSecondaryButton {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 160px;
+}
+
+.recoSecondaryButton {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.recoSecondaryButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.recoDiscoverStatus {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 42rem;
+}
+
+.recoPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.recoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recoPlanLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.recoPlanTasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recoPlanNarrative {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  position: sticky;
+  top: 12px;
+}
+
+.recoPlanParagraph {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.recoStrategyEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.recoStrategyEditLabel {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.recoStrategyComposer {
+  position: relative;
+}
+
+.recoStrategyInput {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  padding: 10px 44px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.recoStrategyInput:focus {
+  outline: 2px solid color-mix(in srgb, var(--text-primary) 25%, transparent);
+  outline-offset: 1px;
+}
+
+.recoStrategyInput:disabled {
+  opacity: 0.7;
+}
+
+.recoStrategySend {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--background);
+  cursor: pointer;
+}
+
+.recoStrategySend:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.recoTabActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+
+.recoTabActionControl {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.recoTabActionPrimary {
+  border: 1px solid var(--text-primary);
+  background: var(--text-primary);
+  color: var(--background);
+}
+
+.recoArchive {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.recoHeading {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .recoPlanLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .recoPlanNarrative {
+    position: static;
+  }
+}

@@ -2,42 +2,8 @@
 
 import { useState } from "react";
 import { useCredits } from "@/app/credits-provider";
-import { AnswerMarkdown } from "@/features/visibility/AnswerMarkdown";
-import type { BrandSettings } from "@/lib/brand-fields";
-import type { Credits } from "@/lib/credit-fields";
-import { formatCost } from "@/lib/cost";
-import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
-import { ENGINE_LOGOS } from "@/lib/models";
-import type { Prompt } from "@/lib/prompt-fields";
-import {
-  ENGINES,
-  type Engine,
-  engineLabel,
-  isRun,
-  type Run,
-} from "@/lib/run-fields";
-import {
-  formatShare,
-  type SamplePoint,
-  samplesOf,
-  shareOf,
-} from "@/lib/visibility";
-import {
-  clockLabel,
-  dateLabel,
-  timeLabel,
-} from "@/features/shared/dates/date-format";
-import {
-  type ScheduleCadence,
-  scheduleLabel,
-} from "@/features/shared/schedule/schedule";
-import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
-import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
+import { AnswersPanel } from "@/features/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/visibility/chart/RunChart";
-import {
-  sampleCost,
-  sampleCostEstimated,
-} from "@/features/visibility/chart/sample-cost";
 import { FilterModal } from "@/features/visibility/filter/FilterModal";
 import {
   DEFAULT_SAMPLE_FILTER,
@@ -58,6 +24,25 @@ import {
   remainingJobsForSample,
   sampleAttemptsComplete,
 } from "@/features/visibility/sample/run-sample";
+import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import {
+  type ScheduleCadence,
+  scheduleLabel,
+} from "@/features/shared/schedule/schedule";
+import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
+import type { BrandSettings } from "@/lib/brand-fields";
+import type { Credits } from "@/lib/credit-fields";
+import { answerMentionsAlias } from "@/lib/mentions";
+import { ENGINE_LOGOS } from "@/lib/models";
+import type { Prompt } from "@/lib/prompt-fields";
+import {
+  ENGINES,
+  type Engine,
+  engineLabel,
+  isRun,
+  type Run,
+} from "@/lib/run-fields";
+import { formatShare, samplesOf, shareOf } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
 import vis from "@/features/visibility/visibility.module.css";
 
@@ -393,204 +378,24 @@ export function Visibility({
       </section>
 
       {activeSample ? (
-        <section className={`${styles.card} ${styles.answersCard}`}>
-          <div className={styles.answers}>
-            <div className={styles.answersHead}>
-              <div className={styles.answersHeadMain}>
-                <h2>Answers</h2>
-                <p className={styles.activeRun}>
-                  <span>
-                    {dateLabel.format(new Date(activeSample.startedAt))}
-                  </span>
-                  <span>
-                    {clockLabel.format(new Date(activeSample.startedAt))} UTC
-                  </span>
-                  {sampleComplete ? (
-                    <span>
-                      {formatCost(sampleCost(activeSample), {
-                        estimated: sampleCostEstimated(activeSample),
-                      })}
-                    </span>
-                  ) : null}
-                </p>
-              </div>
-              {remainingJobs.length > 0 ? (
-                <button
-                  type="button"
-                  className={styles.runRemainingButton}
-                  onClick={runRemaining}
-                  disabled={running}
-                  aria-busy={running}
-                >
-                  {running && progress.startsWith("Remaining")
-                    ? progress
-                    : `Run remaining (${remainingJobs.length})`}
-                </button>
-              ) : null}
-            </div>
-            <div
-              className={`${styles.tabList} ${styles.answerTabs}`}
-              role="tablist"
-              aria-label="Answers by engine"
-            >
-              {ENGINES.map((engine) => {
-                const hasErrors = runs.some(
-                  (run) =>
-                    run.engine === engine &&
-                    run.status === "failed" &&
-                    runInSample(run, activeSample, samples),
-                );
-                return (
-                  <button
-                    key={engine}
-                    type="button"
-                    className={
-                      hasErrors
-                        ? `${styles.tab} ${styles.tabHasErrors}`
-                        : styles.tab
-                    }
-                    role="tab"
-                    aria-selected={answerEngine === engine}
-                    aria-label={
-                      hasErrors
-                        ? `${engineLabel(engine)}, has errors`
-                        : undefined
-                    }
-                    onClick={() => setAnswerEngine(engine)}
-                  >
-                    <img
-                      src={ENGINE_LOGOS[engine]}
-                      alt=""
-                      width={14}
-                      height={14}
-                      className={styles.engineLogo}
-                    />
-                    {engineLabel(engine)}
-                    {hasErrors ? (
-                      <span className={styles.tabErrorDot} aria-hidden />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-            <div className={styles.runList}>
-              {newestFirst.filter(
-                (run) =>
-                  run.engine === answerEngine &&
-                  runInSample(run, activeSample, samples),
-              ).length === 0 ? (
-                <p className={styles.summary}>No answers yet.</p>
-              ) : null}
-              {newestFirst
-                .filter(
-                  (run) =>
-                    run.engine === answerEngine &&
-                    runInSample(run, activeSample, samples),
-                )
-                .map((run) => (
-                  <article key={run.id} className={styles.run}>
-                    <p className={styles.runMeta}>
-                      <span>{engineLabel(run.engine)}</span>
-                      <span>
-                        {run.status === "failed"
-                          ? "Failed"
-                          : run.mentioned
-                            ? "Mentioned"
-                            : "Not mentioned"}
-                      </span>
-                      {run.status === "ok" && !run.searched ? (
-                        <span>No web search</span>
-                      ) : null}
-                      <time dateTime={run.createdAt}>
-                        {timeLabel.format(new Date(run.createdAt))} UTC
-                      </time>
-                    </p>
-                    <p className={styles.promptText}>{run.promptText}</p>
-                    {run.status === "failed" ? (
-                      <p className={styles.error}>{run.error}</p>
-                    ) : (
-                      <details className={styles.answerBlock}>
-                        <summary className={styles.answerToggle}>
-                          Answer
-                          {run.citations.length > 0
-                            ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
-                            : ""}
-                        </summary>
-                        <AnswerMarkdown text={run.answer} />
-                        {run.citations.length > 0 ? (
-                          <ul className={styles.citations}>
-                            {run.citations.map((citation) => (
-                              <li key={citation.url}>
-                                <a
-                                  href={citation.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  {citation.title}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </details>
-                    )}
-                    {run.status === "ok" ? (
-                      <div className={styles.mentionGroups}>
-                        <div className={styles.mentionBadges}>
-                          {brand.names.map((name) => (
-                            <MentionBadge
-                              key={name}
-                              name={name}
-                              present={answerMentionsAlias(run.answer, name)}
-                            />
-                          ))}
-                        </div>
-                        {brand.domains.length > 0 ? (
-                          <div className={styles.mentionBadges}>
-                            {brand.domains.map((domain) => (
-                              <MentionBadge
-                                key={domain}
-                                name={domain}
-                                present={sourceMatchesDomain(
-                                  run.answer,
-                                  run.citations.map((citation) => citation.url),
-                                  domain,
-                                )}
-                              />
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </article>
-                ))}
-            </div>
-          </div>
-        </section>
+        <AnswersPanel
+          brandNames={brand.names}
+          brandDomains={brand.domains}
+          runs={runs}
+          samples={samples}
+          activeSample={activeSample}
+          answerEngine={answerEngine}
+          onAnswerEngineChange={setAnswerEngine}
+          newestFirst={newestFirst}
+          remainingJobsCount={remainingJobs.length}
+          sampleComplete={sampleComplete}
+          running={running}
+          progress={progress}
+          onRunRemaining={runRemaining}
+        />
       ) : null}
     </div>
   );
-}
-
-function MentionBadge({ name, present }: { name: string; present: boolean }) {
-  return (
-    <span className={present ? vis.mentionOn : vis.mentionOff}>{name}</span>
-  );
-}
-
-function runInSample(
-  run: Run,
-  sample: SamplePoint,
-  samples: SamplePoint[],
-): boolean {
-  if (run.sampleId) return run.sampleId === sample.sampleId;
-  if (!sample.sampleId.startsWith("legacy-")) return false;
-  const index = samples.findIndex((item) => item.sampleId === sample.sampleId);
-  const next = samples[index + 1];
-  const at = Date.parse(run.createdAt);
-  const start = Date.parse(sample.startedAt);
-  const end = next ? Date.parse(next.startedAt) : Number.POSITIVE_INFINITY;
-  return at >= start && at < end;
 }
 
 function readCreditsPayload(payload: unknown): Credits | null {

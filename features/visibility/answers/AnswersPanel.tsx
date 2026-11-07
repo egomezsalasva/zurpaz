@@ -1,0 +1,238 @@
+"use client";
+
+import { AnswerMarkdown } from "@/features/visibility/AnswerMarkdown";
+import {
+  sampleCost,
+  sampleCostEstimated,
+} from "@/features/visibility/chart/sample-cost";
+import {
+  clockLabel,
+  dateLabel,
+  timeLabel,
+} from "@/features/shared/dates/date-format";
+import { formatCost } from "@/lib/cost";
+import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
+import { ENGINE_LOGOS } from "@/lib/models";
+import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
+import type { SamplePoint } from "@/lib/visibility";
+import styles from "@/app/page.module.css";
+import vis from "@/features/visibility/visibility.module.css";
+
+export function AnswersPanel({
+  brandNames,
+  brandDomains,
+  runs,
+  samples,
+  activeSample,
+  answerEngine,
+  onAnswerEngineChange,
+  newestFirst,
+  remainingJobsCount,
+  sampleComplete,
+  running,
+  progress,
+  onRunRemaining,
+}: {
+  brandNames: string[];
+  brandDomains: string[];
+  runs: Run[];
+  samples: SamplePoint[];
+  activeSample: SamplePoint;
+  answerEngine: Engine;
+  onAnswerEngineChange: (engine: Engine) => void;
+  newestFirst: Run[];
+  remainingJobsCount: number;
+  sampleComplete: boolean;
+  running: boolean;
+  progress: string;
+  onRunRemaining: () => void;
+}) {
+  const engineRuns = newestFirst.filter(
+    (run) =>
+      run.engine === answerEngine && runInSample(run, activeSample, samples),
+  );
+
+  return (
+    <section className={`${styles.card} ${vis.answersCard}`}>
+      <div className={vis.answers}>
+        <div className={vis.answersHead}>
+          <div className={vis.answersHeadMain}>
+            <h2>Answers</h2>
+            <p className={vis.activeRun}>
+              <span>{dateLabel.format(new Date(activeSample.startedAt))}</span>
+              <span>
+                {clockLabel.format(new Date(activeSample.startedAt))} UTC
+              </span>
+              {sampleComplete ? (
+                <span>
+                  {formatCost(sampleCost(activeSample), {
+                    estimated: sampleCostEstimated(activeSample),
+                  })}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          {remainingJobsCount > 0 ? (
+            <button
+              type="button"
+              className={vis.runRemainingButton}
+              onClick={onRunRemaining}
+              disabled={running}
+              aria-busy={running}
+            >
+              {running && progress.startsWith("Remaining")
+                ? progress
+                : `Run remaining (${remainingJobsCount})`}
+            </button>
+          ) : null}
+        </div>
+        <div
+          className={`${styles.tabList} ${styles.answerTabs}`}
+          role="tablist"
+          aria-label="Answers by engine"
+        >
+          {ENGINES.map((engine) => {
+            const hasErrors = runs.some(
+              (run) =>
+                run.engine === engine &&
+                run.status === "failed" &&
+                runInSample(run, activeSample, samples),
+            );
+            return (
+              <button
+                key={engine}
+                type="button"
+                className={
+                  hasErrors
+                    ? `${styles.tab} ${styles.tabHasErrors}`
+                    : styles.tab
+                }
+                role="tab"
+                aria-selected={answerEngine === engine}
+                aria-label={
+                  hasErrors ? `${engineLabel(engine)}, has errors` : undefined
+                }
+                onClick={() => onAnswerEngineChange(engine)}
+              >
+                <img
+                  src={ENGINE_LOGOS[engine]}
+                  alt=""
+                  width={14}
+                  height={14}
+                  className={styles.engineLogo}
+                />
+                {engineLabel(engine)}
+                {hasErrors ? (
+                  <span className={styles.tabErrorDot} aria-hidden />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+        <div className={vis.runList}>
+          {engineRuns.length === 0 ? (
+            <p className={styles.summary}>No answers yet.</p>
+          ) : null}
+          {engineRuns.map((run) => (
+            <article key={run.id} className={vis.run}>
+              <p className={vis.runMeta}>
+                <span>{engineLabel(run.engine)}</span>
+                <span>
+                  {run.status === "failed"
+                    ? "Failed"
+                    : run.mentioned
+                      ? "Mentioned"
+                      : "Not mentioned"}
+                </span>
+                {run.status === "ok" && !run.searched ? (
+                  <span>No web search</span>
+                ) : null}
+                <time dateTime={run.createdAt}>
+                  {timeLabel.format(new Date(run.createdAt))} UTC
+                </time>
+              </p>
+              <p className={styles.promptText}>{run.promptText}</p>
+              {run.status === "failed" ? (
+                <p className={styles.error}>{run.error}</p>
+              ) : (
+                <details className={vis.answerBlock}>
+                  <summary className={vis.answerToggle}>
+                    Answer
+                    {run.citations.length > 0
+                      ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
+                      : ""}
+                  </summary>
+                  <AnswerMarkdown text={run.answer} />
+                  {run.citations.length > 0 ? (
+                    <ul className={vis.citations}>
+                      {run.citations.map((citation) => (
+                        <li key={citation.url}>
+                          <a
+                            href={citation.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {citation.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </details>
+              )}
+              {run.status === "ok" ? (
+                <div className={vis.mentionGroups}>
+                  <div className={vis.mentionBadges}>
+                    {brandNames.map((name) => (
+                      <MentionBadge
+                        key={name}
+                        name={name}
+                        present={answerMentionsAlias(run.answer, name)}
+                      />
+                    ))}
+                  </div>
+                  {brandDomains.length > 0 ? (
+                    <div className={vis.mentionBadges}>
+                      {brandDomains.map((domain) => (
+                        <MentionBadge
+                          key={domain}
+                          name={domain}
+                          present={sourceMatchesDomain(
+                            run.answer,
+                            run.citations.map((citation) => citation.url),
+                            domain,
+                          )}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MentionBadge({ name, present }: { name: string; present: boolean }) {
+  return (
+    <span className={present ? vis.mentionOn : vis.mentionOff}>{name}</span>
+  );
+}
+
+function runInSample(
+  run: Run,
+  sample: SamplePoint,
+  samples: SamplePoint[],
+): boolean {
+  if (run.sampleId) return run.sampleId === sample.sampleId;
+  if (!sample.sampleId.startsWith("legacy-")) return false;
+  const index = samples.findIndex((item) => item.sampleId === sample.sampleId);
+  const next = samples[index + 1];
+  const at = Date.parse(run.createdAt);
+  const start = Date.parse(sample.startedAt);
+  const end = next ? Date.parse(next.startedAt) : Number.POSITIVE_INFINITY;
+  return at >= start && at < end;
+}

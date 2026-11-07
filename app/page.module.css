@@ -622,10 +622,6 @@
   transition: opacity 0.25s ease;
 }
 
-.answersCard {
-  grid-column: 1 / -1;
-}
-
 @media (max-width: 720px) {
   .dashboard {
     grid-template-columns: 1fr;
@@ -732,51 +728,6 @@
   background: #d4a017;
 }
 
-.activeRun {
-  display: flex;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.answersHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.answersHeadMain {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-}
-
-.answers h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.runRemainingButton {
-  flex-shrink: 0;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--color-surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.runRemainingButton:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
 .tabList {
   display: flex;
   gap: 20px;
@@ -831,52 +782,6 @@
 
 .answerTabs {
   margin-bottom: 12px;
-}
-
-.runList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.run {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-}
-
-.runMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.answerBlock {
-  margin-top: 8px;
-}
-
-.answerToggle {
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
-.mentionGroups {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.mentionBadges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .tagSection {
@@ -1032,118 +937,6 @@
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 13px;
-}
-
-.answer {
-  margin-top: 8px;
-  line-height: 1.5;
-}
-
-.answer h1,
-.answer h2,
-.answer h3 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-}
-
-.answer h1 {
-  font-size: 20px;
-}
-
-.answer h2 {
-  font-size: 17px;
-}
-
-.answer h3 {
-  font-size: 15px;
-}
-
-.answer p,
-.answer ul,
-.answer ol,
-.answer table,
-.answer pre,
-.answer blockquote,
-.answer h1,
-.answer h2,
-.answer h3 {
-  margin-top: 10px;
-}
-
-.answer ul,
-.answer ol {
-  padding-left: 1.2em;
-}
-
-.answer li + li {
-  margin-top: 4px;
-}
-
-.answer a {
-  text-decoration: underline;
-}
-
-.answer strong {
-  font-weight: 600;
-}
-
-.answer code {
-  font-family: var(--font-mono);
-  font-size: 0.92em;
-  background: var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-}
-
-.answer pre {
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px;
-}
-
-.answer pre code {
-  background: none;
-  padding: 0;
-}
-
-.answer table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.answer th,
-.answer td {
-  border: 1px solid var(--line);
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: top;
-}
-
-.answer th {
-  font-weight: 600;
-  background: var(--surface);
-}
-
-.answer blockquote {
-  border-left: 2px solid var(--line);
-  padding-left: 12px;
-  color: var(--text-secondary);
-}
-
-.citations {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-  font-size: 14px;
-}
-
-.citations a {
-  text-decoration: underline;
 }
 
 .recoSnapshot {

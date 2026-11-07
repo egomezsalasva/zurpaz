@@ -1,0 +1,60 @@
+.chartWrap {
+  position: relative;
+  margin-top: 12px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.axisLabel {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.axisLabelActive {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--text-primary);
+  color: var(--background);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tip p {
+  margin: 0;
+}
+
+.tipCenter {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.tipStart {
+  transform: translate(0, calc(-100% - 10px));
+}
+
+.tipEnd {
+  transform: translate(-100%, calc(-100% - 10px));
+}

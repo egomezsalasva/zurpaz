@@ -1,6 +1,16 @@
 "use client";
 
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
+import {
+  ChartFrame,
+  type ChartTipPlacement,
+} from "@/features/shared/chart/ChartFrame";
+import { DOT_RADIUS, scaleRange } from "@/features/shared/chart/chart-math";
+import {
+  clockLabel,
+  dateLabel,
+  timeLabel,
+} from "@/features/shared/dates/date-format";
 import {
   colorForName,
   competitorSamplesOf,
@@ -11,19 +21,6 @@ import {
   type CompetitorSample,
 } from "@/lib/competitors";
 import type { Run } from "@/lib/run-fields";
-import {
-  DOT_RADIUS,
-  formatTick,
-  lerp,
-  SAME_RATE_OVERLAP_PX,
-  scaleRange,
-  yTicks,
-} from "@/features/shared/chart/chart-math";
-import {
-  clockLabel,
-  dateLabel,
-  timeLabel,
-} from "@/features/shared/dates/date-format";
 import styles from "@/app/page.module.css";
 
 export function Competitors({
@@ -142,23 +139,9 @@ function CompetitorChart({
   names: string[];
   focusNames: string[];
 }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<CompetitorTip | null>(null);
-  const [chartWidth, setChartWidth] = useState(0);
   const scopedNames = focusNames.length > 0 ? focusNames : names;
   const targetRange = scaleRange(rateBounds(samples, scopedNames));
-  const rangeRef = useRef(targetRange);
-  const [range, setRange] = useState(targetRange);
-
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const update = () => setChartWidth(wrap.getBoundingClientRect().width);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (tip && focusNames.length > 0 && !focusNames.includes(tip.name)) {
@@ -166,186 +149,148 @@ function CompetitorChart({
     }
   }, [focusNames, tip]);
 
-  useEffect(() => {
-    let frame = 0;
-    const animate = () => {
-      const current = rangeRef.current;
-      const next = {
-        yMin: lerp(current.yMin, targetRange.yMin, 0.14),
-        yMax: lerp(current.yMax, targetRange.yMax, 0.14),
-      };
-      const close =
-        Math.abs(next.yMin - targetRange.yMin) < 0.05 &&
-        Math.abs(next.yMax - targetRange.yMax) < 0.05;
-      rangeRef.current = close ? targetRange : next;
-      setRange(rangeRef.current);
-      if (!close) frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [targetRange.yMin, targetRange.yMax]);
-
-  const width = 640;
-  const height = 280;
-  const scale = chartWidth > 0 ? chartWidth / width : 1;
-  const sameRateStep = DOT_RADIUS * 2 - SAME_RATE_OVERLAP_PX / scale;
-  const padLeft = 36;
-  const padRight = 16;
-  const padTop = 16;
-  const padBottom = 48;
-  const innerWidth = width - padLeft - padRight;
-  const innerHeight = height - padTop - padBottom;
-  const { yMin, yMax } = range;
-  const span = Math.max(yMax - yMin, 0.0001);
-  const ticks = yTicks(yMin, yMax);
-  const xCenter = (index: number) =>
-    samples.length === 1
-      ? padLeft + innerWidth / 2
-      : padLeft + (index / (samples.length - 1)) * innerWidth;
-  const xAt = (sample: CompetitorSample, index: number, name: string) =>
-    xCenter(index) + sameRateShift(sample, name, names, sameRateStep);
-  const yAt = (value: number) => padTop + ((yMax - value) / span) * innerHeight;
-
-  function showTip(
-    event: MouseEvent<SVGElement>,
-    sample: CompetitorSample,
-    name: string,
-  ) {
-    const wrap = wrapRef.current?.getBoundingClientRect();
-    const dot = event.currentTarget.getBoundingClientRect();
-    if (!wrap) return;
-    const left = dot.left + dot.width / 2 - wrap.left;
-    const align =
-      left < 110 ? "start" : left > wrap.width - 110 ? "end" : "center";
-    setTip({
-      sample,
-      name,
-      left,
-      top: dot.top - wrap.top,
-      align,
-    });
-  }
-
   return (
-    <div className={styles.chartWrap} ref={wrapRef}>
-      <svg
-        className={styles.chart}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Competitor visibility by run"
-      >
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line
-              className={styles.gridLine}
-              x1={padLeft}
-              x2={width - padRight}
-              y1={yAt(tick)}
-              y2={yAt(tick)}
-            />
-            <text className={styles.axisLabel} x={0} y={yAt(tick) + 4}>
-              {formatTick(tick)}
-            </text>
-          </g>
-        ))}
-        {names.map((name) => {
-          const dimmed = focusNames.length > 0 && !focusNames.includes(name);
-          const d = linePath(samples, name, xAt, yAt);
-          if (!d) return null;
-          return (
-            <path
-              key={`${name}-line`}
-              className={styles.competitorLine}
-              d={d}
-              stroke={colorForName(name, names)}
-              opacity={dimmed ? 0.18 : 1}
-            />
-          );
-        })}
-        {samples.flatMap((sample, index) =>
-          names.map((name) => {
-            const share = sample.rates[name];
-            if (!share || share.total === 0) return null;
-            const dimmed = focusNames.length > 0 && !focusNames.includes(name);
-            return (
-              <circle
-                key={`${sample.sampleId}-${name}`}
-                className={styles.competitorDot}
-                cx={xAt(sample, index, name)}
-                cy={yAt(ratePercent(share))}
-                r={DOT_RADIUS}
-                fill={colorForName(name, names)}
-                opacity={dimmed ? 0.18 : 1}
-              />
-            );
-          }),
-        )}
-        {samples.length <= 8
-          ? samples.map((sample, index) => (
-              <text
-                key={`${sample.sampleId}-label`}
-                className={styles.axisLabel}
-                x={xCenter(index)}
-                y={height - 18}
-                textAnchor="middle"
-              >
-                <tspan x={xCenter(index)}>
-                  {dateLabel.format(new Date(sample.startedAt))}
-                </tspan>
-                <tspan x={xCenter(index)} dy="12">
-                  {clockLabel.format(new Date(sample.startedAt))}
-                </tspan>
-              </text>
-            ))
-          : null}
-        {samples.flatMap((sample, index) =>
-          names.map((name) => {
-            const share = sample.rates[name];
-            if (!share || share.total === 0) return null;
-            const inactive =
-              focusNames.length > 0 && !focusNames.includes(name);
-            if (inactive) return null;
-            return (
-              <g key={`${sample.sampleId}-${name}-hit`}>
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
-                <circle
-                  className={styles.hit}
-                  aria-label={`${name} · ${formatNameShare({ ...share, name })} · ${timeLabel.format(new Date(sample.startedAt))} UTC`}
-                  cx={xAt(sample, index, name)}
-                  cy={yAt(ratePercent(share))}
-                  r={
-                    namesAtSameRate(sample, name, names).length < 2
-                      ? 12
-                      : DOT_RADIUS
-                  }
-                  onMouseEnter={(event) => showTip(event, sample, name)}
-                  onMouseLeave={() => setTip(null)}
+    <ChartFrame
+      ariaLabel="Competitor visibility by run"
+      height={280}
+      padBottom={48}
+      yMin={targetRange.yMin}
+      yMax={targetRange.yMax}
+      tip={
+        tip
+          ? {
+              left: tip.left,
+              top: tip.top,
+              align: tip.align,
+              content: (
+                <>
+                  <p>{tip.name}</p>
+                  <p>
+                    {formatNameShare({
+                      ...tip.sample.rates[tip.name],
+                      name: tip.name,
+                    })}
+                    {" · "}
+                    {tip.sample.rates[tip.name]?.mentioned ?? 0} of{" "}
+                    {tip.sample.rates[tip.name]?.total ?? 0}
+                  </p>
+                  <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
+                </>
+              ),
+            }
+          : null
+      }
+    >
+      {(layout) => {
+        const {
+          height,
+          padLeft,
+          innerWidth,
+          sameRateStep,
+          yAt,
+          tipFromEvent,
+          styles: chart,
+        } = layout;
+        const xCenter = (index: number) =>
+          samples.length === 1
+            ? padLeft + innerWidth / 2
+            : padLeft + (index / (samples.length - 1)) * innerWidth;
+        const xAt = (sample: CompetitorSample, index: number, name: string) =>
+          xCenter(index) + sameRateShift(sample, name, names, sameRateStep);
+
+        function showTip(
+          event: MouseEvent<SVGElement>,
+          sample: CompetitorSample,
+          name: string,
+        ) {
+          setTip({ sample, name, ...tipFromEvent(event) });
+        }
+
+        return (
+          <>
+            {names.map((name) => {
+              const dimmed =
+                focusNames.length > 0 && !focusNames.includes(name);
+              const d = linePath(samples, name, xAt, yAt);
+              if (!d) return null;
+              return (
+                <path
+                  key={`${name}-line`}
+                  className={styles.competitorLine}
+                  d={d}
+                  stroke={colorForName(name, names)}
+                  opacity={dimmed ? 0.18 : 1}
                 />
-              </g>
-            );
-          }),
-        )}
-      </svg>
-      {tip ? (
-        <div
-          className={`${styles.tip} ${tipAlignClass(tip.align)}`}
-          style={{ left: tip.left, top: tip.top }}
-          role="tooltip"
-        >
-          <p>{tip.name}</p>
-          <p>
-            {formatNameShare({
-              ...tip.sample.rates[tip.name],
-              name: tip.name,
+              );
             })}
-            {" · "}
-            {tip.sample.rates[tip.name]?.mentioned ?? 0} of{" "}
-            {tip.sample.rates[tip.name]?.total ?? 0}
-          </p>
-          <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
-        </div>
-      ) : null}
-    </div>
+            {samples.flatMap((sample, index) =>
+              names.map((name) => {
+                const share = sample.rates[name];
+                if (!share || share.total === 0) return null;
+                const dimmed =
+                  focusNames.length > 0 && !focusNames.includes(name);
+                return (
+                  <circle
+                    key={`${sample.sampleId}-${name}`}
+                    className={styles.competitorDot}
+                    cx={xAt(sample, index, name)}
+                    cy={yAt(ratePercent(share))}
+                    r={DOT_RADIUS}
+                    fill={colorForName(name, names)}
+                    opacity={dimmed ? 0.18 : 1}
+                  />
+                );
+              }),
+            )}
+            {samples.length <= 8
+              ? samples.map((sample, index) => (
+                  <text
+                    key={`${sample.sampleId}-label`}
+                    className={chart.axisLabel}
+                    x={xCenter(index)}
+                    y={height - 18}
+                    textAnchor="middle"
+                  >
+                    <tspan x={xCenter(index)}>
+                      {dateLabel.format(new Date(sample.startedAt))}
+                    </tspan>
+                    <tspan x={xCenter(index)} dy="12">
+                      {clockLabel.format(new Date(sample.startedAt))}
+                    </tspan>
+                  </text>
+                ))
+              : null}
+            {samples.flatMap((sample, index) =>
+              names.map((name) => {
+                const share = sample.rates[name];
+                if (!share || share.total === 0) return null;
+                const inactive =
+                  focusNames.length > 0 && !focusNames.includes(name);
+                if (inactive) return null;
+                return (
+                  <g key={`${sample.sampleId}-${name}-hit`}>
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
+                    <circle
+                      className={chart.hit}
+                      aria-label={`${name} · ${formatNameShare({ ...share, name })} · ${timeLabel.format(new Date(sample.startedAt))} UTC`}
+                      cx={xAt(sample, index, name)}
+                      cy={yAt(ratePercent(share))}
+                      r={
+                        namesAtSameRate(sample, name, names).length < 2
+                          ? 12
+                          : DOT_RADIUS
+                      }
+                      onMouseEnter={(event) => showTip(event, sample, name)}
+                      onMouseLeave={() => setTip(null)}
+                    />
+                  </g>
+                );
+              }),
+            )}
+          </>
+        );
+      }}
+    </ChartFrame>
   );
 }
 
@@ -417,16 +362,7 @@ function linePath(
   return path;
 }
 
-function tipAlignClass(align: CompetitorTip["align"]): string {
-  if (align === "start") return styles.tipStart;
-  if (align === "end") return styles.tipEnd;
-  return styles.tipCenter;
-}
-
-type CompetitorTip = {
+type CompetitorTip = ChartTipPlacement & {
   sample: CompetitorSample;
   name: string;
-  left: number;
-  top: number;
-  align: "start" | "center" | "end";
 };

@@ -1,0 +1,196 @@
+"use client";
+
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  DOT_RADIUS,
+  formatTick,
+  lerp,
+  SAME_RATE_OVERLAP_PX,
+  yTicks,
+} from "@/features/shared/chart/chart-math";
+import chart from "@/features/shared/chart/chart.module.css";
+
+export type ChartTipAlign = "start" | "center" | "end";
+
+export type ChartTipPlacement = {
+  left: number;
+  top: number;
+  align: ChartTipAlign;
+};
+
+export type ChartLayout = {
+  width: number;
+  height: number;
+  padLeft: number;
+  padRight: number;
+  padTop: number;
+  padBottom: number;
+  innerWidth: number;
+  innerHeight: number;
+  chartWidth: number;
+  sameRateStep: number;
+  yMin: number;
+  yMax: number;
+  yAt: (value: number) => number;
+  wrapRef: RefObject<HTMLDivElement | null>;
+  tipFromEvent: (event: MouseEvent<SVGElement>) => ChartTipPlacement;
+  styles: typeof chart;
+};
+
+const DEFAULT_WIDTH = 640;
+const DEFAULT_PAD_LEFT = 36;
+const DEFAULT_PAD_RIGHT = 16;
+const DEFAULT_PAD_TOP = 16;
+
+export function tipAlignClass(align: ChartTipAlign): string {
+  if (align === "start") return chart.tipStart;
+  if (align === "end") return chart.tipEnd;
+  return chart.tipCenter;
+}
+
+export function ChartFrame({
+  ariaLabel,
+  height,
+  padBottom = 48,
+  width = DEFAULT_WIDTH,
+  yMin: targetYMin,
+  yMax: targetYMax,
+  tip,
+  children,
+}: {
+  ariaLabel: string;
+  height: number;
+  padBottom?: number;
+  width?: number;
+  yMin: number;
+  yMax: number;
+  tip: (ChartTipPlacement & { content: ReactNode }) | null;
+  children: (layout: ChartLayout) => ReactNode;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(0);
+  const targetRange = { yMin: targetYMin, yMax: targetYMax };
+  const rangeRef = useRef(targetRange);
+  const [range, setRange] = useState(targetRange);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const update = () => setChartWidth(wrap.getBoundingClientRect().width);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const animate = () => {
+      const current = rangeRef.current;
+      const next = {
+        yMin: lerp(current.yMin, targetRange.yMin, 0.14),
+        yMax: lerp(current.yMax, targetRange.yMax, 0.14),
+      };
+      const close =
+        Math.abs(next.yMin - targetRange.yMin) < 0.05 &&
+        Math.abs(next.yMax - targetRange.yMax) < 0.05;
+      rangeRef.current = close ? targetRange : next;
+      setRange(rangeRef.current);
+      if (!close) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [targetRange.yMin, targetRange.yMax]);
+
+  const padLeft = DEFAULT_PAD_LEFT;
+  const padRight = DEFAULT_PAD_RIGHT;
+  const padTop = DEFAULT_PAD_TOP;
+  const innerWidth = width - padLeft - padRight;
+  const innerHeight = height - padTop - padBottom;
+  const { yMin, yMax } = range;
+  const span = Math.max(yMax - yMin, 0.0001);
+  const ticks = yTicks(yMin, yMax);
+  const scale = chartWidth > 0 ? chartWidth / width : 1;
+  const sameRateStep = DOT_RADIUS * 2 - SAME_RATE_OVERLAP_PX / scale;
+  const yAt = (value: number) => padTop + ((yMax - value) / span) * innerHeight;
+
+  function tipFromEvent(event: MouseEvent<SVGElement>): ChartTipPlacement {
+    const wrap = wrapRef.current?.getBoundingClientRect();
+    const dot = event.currentTarget.getBoundingClientRect();
+    const left = wrap ? dot.left + dot.width / 2 - wrap.left : 0;
+    const align: ChartTipAlign = !wrap
+      ? "center"
+      : left < 110
+        ? "start"
+        : left > wrap.width - 110
+          ? "end"
+          : "center";
+    return {
+      left,
+      top: wrap ? dot.top - wrap.top : 0,
+      align,
+    };
+  }
+
+  const layout: ChartLayout = {
+    width,
+    height,
+    padLeft,
+    padRight,
+    padTop,
+    padBottom,
+    innerWidth,
+    innerHeight,
+    chartWidth,
+    sameRateStep,
+    yMin,
+    yMax,
+    yAt,
+    wrapRef,
+    tipFromEvent,
+    styles: chart,
+  };
+
+  return (
+    <div className={chart.chartWrap} ref={wrapRef}>
+      <svg
+        className={chart.chart}
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line
+              className={chart.gridLine}
+              x1={padLeft}
+              x2={width - padRight}
+              y1={yAt(tick)}
+              y2={yAt(tick)}
+            />
+            <text className={chart.axisLabel} x={0} y={yAt(tick) + 4}>
+              {formatTick(tick)}
+            </text>
+          </g>
+        ))}
+        {children(layout)}
+      </svg>
+      {tip ? (
+        <div
+          className={`${chart.tip} ${tipAlignClass(tip.align)}`}
+          style={{ left: tip.left, top: tip.top }}
+          role="tooltip"
+        >
+          {tip.content}
+        </div>
+      ) : null}
+    </div>
+  );
+}

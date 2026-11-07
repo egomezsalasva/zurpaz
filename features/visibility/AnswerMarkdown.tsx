@@ -1,10 +1,10 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import styles from "@/app/page.module.css";
+import vis from "@/features/visibility/visibility.module.css";
 
 export function AnswerMarkdown({ text }: { text: string }) {
   return (
-    <div className={styles.answer}>
+    <div className={vis.answer}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
     </div>
   );

@@ -151,7 +151,7 @@ export function AnswersPanel({
                   {timeLabel.format(new Date(run.createdAt))} UTC
                 </time>
               </p>
-              <p className={styles.promptText}>{run.promptText}</p>
+              <p className={vis.promptText}>{run.promptText}</p>
               {run.status === "failed" ? (
                 <p className={styles.error}>{run.error}</p>
               ) : (

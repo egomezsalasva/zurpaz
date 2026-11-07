@@ -457,6 +457,11 @@
   color: var(--text-secondary);
 }
 
+.promptText {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
 .citations {
   list-style: none;
   display: flex;

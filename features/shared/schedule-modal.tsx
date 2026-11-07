@@ -11,7 +11,7 @@ import {
 export function RecurringIcon() {
   return (
     <svg
-      className={shared.scheduleIcon}
+      className={shared.iconInline}
       viewBox="0 0 16 16"
       width="14"
       height="14"
@@ -98,7 +98,7 @@ export function ScheduleModal({
         </div>
         <p className={styles.modalCopy}>{copy}</p>
         <div
-          className={shared.scheduleOptions}
+          className={shared.optionList}
           role="radiogroup"
           aria-label="Schedule cadence"
         >
@@ -107,8 +107,8 @@ export function ScheduleModal({
               key={option.value}
               className={
                 value === option.value
-                  ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
-                  : shared.scheduleOption
+                  ? `${shared.optionRow} ${shared.optionRowActive}`
+                  : shared.optionRow
               }
             >
               <input
@@ -118,8 +118,8 @@ export function ScheduleModal({
                 checked={value === option.value}
                 onChange={() => onChange(option.value)}
               />
-              <span className={shared.scheduleOptionLabel}>{option.label}</span>
-              <span className={shared.scheduleOptionHint}>{option.hint}</span>
+              <span className={shared.optionRowLabel}>{option.label}</span>
+              <span className={shared.optionRowHint}>{option.hint}</span>
             </label>
           ))}
         </div>

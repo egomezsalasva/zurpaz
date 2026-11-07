@@ -255,14 +255,14 @@ export function SettingsIntegrations() {
                 No projects found for this account.
               </p>
             ) : (
-              <div className={shared.scheduleOptions} role="group">
+              <div className={shared.optionList} role="group">
                 {projects.map((project) => {
                   const checked = draftRepoIds.includes(project.id);
                   return (
                     <label
                       key={project.id}
-                      className={`${shared.scheduleOption}${
-                        checked ? ` ${shared.scheduleOptionActive}` : ""
+                      className={`${shared.optionRow}${
+                        checked ? ` ${shared.optionRowActive}` : ""
                       }`}
                     >
                       <input
@@ -271,10 +271,10 @@ export function SettingsIntegrations() {
                         onChange={() => toggleDraftRepo(project.id)}
                         disabled={busy}
                       />
-                      <span className={shared.scheduleOptionLabel}>
+                      <span className={shared.optionRowLabel}>
                         {project.pathWithNamespace}
                       </span>
-                      <span className={shared.scheduleOptionHint}>
+                      <span className={shared.optionRowHint}>
                         {project.description || "No description"}
                       </span>
                     </label>

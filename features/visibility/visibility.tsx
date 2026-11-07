@@ -156,7 +156,7 @@ function sampleAttemptsComplete(
 function FilterIcon() {
   return (
     <svg
-      className={shared.scheduleIcon}
+      className={shared.iconInline}
       viewBox="0 0 16 16"
       width="14"
       height="14"
@@ -176,7 +176,7 @@ function FilterIcon() {
 function PdfIcon() {
   return (
     <svg
-      className={shared.scheduleIcon}
+      className={shared.iconInline}
       viewBox="0 0 16 16"
       width="14"
       height="14"
@@ -630,7 +630,7 @@ export function Visibility({
               {filterLabel(filter)}).
             </p>
             <div
-              className={shared.scheduleOptions}
+              className={shared.optionList}
               role="group"
               aria-label="PDF sections"
             >
@@ -641,8 +641,8 @@ export function Visibility({
                     key={option.key}
                     className={
                       checked
-                        ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
-                        : shared.scheduleOption
+                        ? `${shared.optionRow} ${shared.optionRowActive}`
+                        : shared.optionRow
                     }
                   >
                     <input
@@ -655,12 +655,10 @@ export function Visibility({
                         }))
                       }
                     />
-                    <span className={shared.scheduleOptionLabel}>
+                    <span className={shared.optionRowLabel}>
                       {option.label}
                     </span>
-                    <span className={shared.scheduleOptionHint}>
-                      {option.hint}
-                    </span>
+                    <span className={shared.optionRowHint}>{option.hint}</span>
                   </label>
                 );
               })}
@@ -732,15 +730,15 @@ export function Visibility({
               Limit the chart and answers to recent samples or a time window.
             </p>
             <div
-              className={shared.scheduleOptions}
+              className={shared.optionList}
               role="radiogroup"
               aria-label="Run filter"
             >
               <label
                 className={
                   draftFilter.kind === "lastSamples"
-                    ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
-                    : shared.scheduleOption
+                    ? `${shared.optionRow} ${shared.optionRowActive}`
+                    : shared.optionRow
                 }
               >
                 <input
@@ -754,7 +752,7 @@ export function Visibility({
                     })
                   }
                 />
-                <span className={shared.scheduleOptionLabel}>Last runs</span>
+                <span className={shared.optionRowLabel}>Last runs</span>
                 <span className={styles.filterCountRow}>
                   <input
                     type="number"
@@ -778,7 +776,7 @@ export function Visibility({
                     }}
                   />
                   {Number(draftSampleCount) > MAX_SAMPLE_FILTER ? (
-                    <span className={shared.scheduleOptionHint}>
+                    <span className={shared.optionRowHint}>
                       Max {MAX_SAMPLE_FILTER}
                     </span>
                   ) : null}
@@ -793,8 +791,8 @@ export function Visibility({
                     key={option.days}
                     className={
                       checked
-                        ? `${shared.scheduleOption} ${shared.scheduleOptionActive}`
-                        : shared.scheduleOption
+                        ? `${shared.optionRow} ${shared.optionRowActive}`
+                        : shared.optionRow
                     }
                   >
                     <input
@@ -808,12 +806,10 @@ export function Visibility({
                         })
                       }
                     />
-                    <span className={shared.scheduleOptionLabel}>
+                    <span className={shared.optionRowLabel}>
                       {option.label}
                     </span>
-                    <span className={shared.scheduleOptionHint}>
-                      {option.hint}
-                    </span>
+                    <span className={shared.optionRowHint}>{option.hint}</span>
                   </label>
                 );
               })}

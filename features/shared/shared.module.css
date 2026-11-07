@@ -1,14 +1,14 @@
-.scheduleIcon {
+.iconInline {
   flex: none;
 }
 
-.scheduleOptions {
+.optionList {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.scheduleOption {
+.optionRow {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
@@ -22,25 +22,25 @@
   cursor: pointer;
 }
 
-.scheduleOption > input[type="radio"],
-.scheduleOption > input[type="checkbox"] {
+.optionRow > input[type="radio"],
+.optionRow > input[type="checkbox"] {
   grid-row: 1 / span 2;
   margin-top: 3px;
   accent-color: var(--color-text);
 }
 
-.scheduleOptionActive {
+.optionRowActive {
   border-color: var(--color-text);
   background: var(--color-surface);
 }
 
-.scheduleOptionLabel {
+.optionRowLabel {
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--color-text);
 }
 
-.scheduleOptionHint {
+.optionRowHint {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }

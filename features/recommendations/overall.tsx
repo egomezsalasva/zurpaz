@@ -992,14 +992,14 @@ export function RecommendationsOverall({
             <p className={styles.modalCopy}>
               Choose which selected repository should get this issue.
             </p>
-            <div className={shared.scheduleOptions} role="radiogroup">
+            <div className={shared.optionList} role="radiogroup">
               {gitlabRepos.map((repo) => {
                 const checked = gitlabProjectId === repo.id;
                 return (
                   <label
                     key={repo.id}
-                    className={`${shared.scheduleOption}${
-                      checked ? ` ${shared.scheduleOptionActive}` : ""
+                    className={`${shared.optionRow}${
+                      checked ? ` ${shared.optionRowActive}` : ""
                     }`}
                   >
                     <input
@@ -1009,7 +1009,7 @@ export function RecommendationsOverall({
                       disabled={gitlabCreating}
                       onChange={() => setGitlabProjectId(repo.id)}
                     />
-                    <span className={shared.scheduleOptionLabel}>
+                    <span className={shared.optionRowLabel}>
                       {repo.pathWithNamespace}
                     </span>
                   </label>

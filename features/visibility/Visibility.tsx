@@ -31,10 +31,8 @@ import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
-import {
-  RecurringIcon,
-  ScheduleModal,
-} from "@/features/shared/schedule/ScheduleModal";
+import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import { RunChart } from "@/features/visibility/chart/RunChart";
 import {
   sampleCost,
@@ -48,6 +46,8 @@ import {
   type VisibilityFilter,
 } from "@/features/visibility/filter/visibility-filter";
 import { VisibilityGauge } from "@/features/visibility/gauge/VisibilityGauge";
+import { FilterIcon } from "@/features/visibility/icons/FilterIcon";
+import { PdfIcon } from "@/features/visibility/icons/PdfIcon";
 import { PdfModal } from "@/features/visibility/pdf/PdfModal";
 import {
   DEFAULT_PDF_OPTIONS,
@@ -59,67 +59,12 @@ import {
   sampleAttemptsComplete,
 } from "@/features/visibility/sample/run-sample";
 import styles from "@/app/page.module.css";
-import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/visibility/visibility.module.css";
 
 function engineSwatchClass(engine: Engine, classes: typeof styles): string {
   if (engine === "chatgpt") return classes.chatgptSwatch;
   if (engine === "perplexity") return classes.perplexitySwatch;
   return classes.geminiSwatch;
-}
-
-function FilterIcon() {
-  return (
-    <svg
-      className={shared.iconInline}
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        d="M2 3.5h12M4 8h8M6 12.5h4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function PdfIcon() {
-  return (
-    <svg
-      className={shared.iconInline}
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2A.5.5 0 0 1 4 1.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M9.5 1.5V4.5H12.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M5.5 8.5h5M5.5 11h3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 export function Visibility({

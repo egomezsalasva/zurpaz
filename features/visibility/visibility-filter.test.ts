@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import type { Run } from "@/lib/run-fields";
+import {
+  clampSampleCount,
+  DEFAULT_SAMPLE_FILTER,
+  filterLabel,
+  filterRuns,
+  MAX_SAMPLE_FILTER,
+} from "@/features/visibility/visibility-filter";
+
+function run(
+  partial: Partial<Run> & Pick<Run, "id" | "sampleId" | "createdAt">,
+): Run {
+  return {
+    promptId: "p1",
+    promptText: "prompt",
+    country: "US",
+    language: "en",
+    engine: "chatgpt",
+    status: "ok",
+    answer: "answer",
+    citations: [],
+    mentioned: true,
+    searched: true,
+    model: "gpt",
+    error: "",
+    costUsd: null,
+    costSource: null,
+    feeUsd: null,
+    ...partial,
+  };
+}
+
+describe("filterLabel", () => {
+  it("labels last-samples filters", () => {
+    expect(filterLabel({ kind: "lastSamples", count: 1 })).toBe("Last 1 run");
+    expect(filterLabel({ kind: "lastSamples", count: 5 })).toBe("Last 5 runs");
+  });
+
+  it("labels last-days filters", () => {
+    expect(filterLabel({ kind: "lastDays", days: 7 })).toBe("Last week");
+    expect(filterLabel({ kind: "lastDays", days: 30 })).toBe("Last month");
+  });
+});
+
+describe("clampSampleCount", () => {
+  it("defaults non-finite values", () => {
+    expect(clampSampleCount(Number.NaN)).toBe(DEFAULT_SAMPLE_FILTER);
+  });
+
+  it("clamps to 1..MAX", () => {
+    expect(clampSampleCount(0)).toBe(1);
+    expect(clampSampleCount(MAX_SAMPLE_FILTER + 10)).toBe(MAX_SAMPLE_FILTER);
+    expect(clampSampleCount(7.4)).toBe(7);
+  });
+});
+
+describe("filterRuns", () => {
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  const runs = [
+    run({
+      id: "1",
+      sampleId: "s1",
+      createdAt: new Date(now - 10 * day).toISOString(),
+    }),
+    run({
+      id: "2",
+      sampleId: "s2",
+      createdAt: new Date(now - 3 * day).toISOString(),
+    }),
+    run({
+      id: "3",
+      sampleId: "s3",
+      createdAt: new Date(now - 1 * day).toISOString(),
+    }),
+  ];
+
+  it("keeps the last N samples", () => {
+    const scoped = filterRuns(runs, { kind: "lastSamples", count: 2 });
+    expect(scoped.map((item) => item.sampleId)).toEqual(["s2", "s3"]);
+  });
+
+  it("keeps runs inside a day window", () => {
+    const scoped = filterRuns(runs, { kind: "lastDays", days: 5 });
+    expect(scoped.map((item) => item.sampleId)).toEqual(["s2", "s3"]);
+  });
+});

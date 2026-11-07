@@ -17,7 +17,6 @@ import {
   type Run,
 } from "@/lib/run-fields";
 import {
-  type EngineShare,
   formatShare,
   type SamplePoint,
   samplesOf,
@@ -32,125 +31,41 @@ import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
-import { Modal } from "@/features/shared/modal/modal";
 import {
   RecurringIcon,
   ScheduleModal,
 } from "@/features/shared/schedule/schedule-modal";
+import { FilterModal } from "@/features/visibility/filter-modal";
+import { PdfModal } from "@/features/visibility/pdf-modal";
 import { RunChart } from "@/features/visibility/run-chart";
+import {
+  remainingJobsForSample,
+  sampleAttemptsComplete,
+} from "@/features/visibility/run-sample";
 import {
   sampleCost,
   sampleCostEstimated,
 } from "@/features/visibility/sample-cost";
+import {
+  DEFAULT_SAMPLE_FILTER,
+  filterLabel,
+  filterRuns,
+  type VisibilityFilter,
+} from "@/features/visibility/visibility-filter";
 import { VisibilityGauge } from "@/features/visibility/visibility-gauge";
+import {
+  DEFAULT_PDF_OPTIONS,
+  downloadVisibilityPdf,
+  type PdfExportOptions,
+} from "@/features/visibility/visibility-pdf";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/visibility/visibility.module.css";
-
-type VisibilityFilter =
-  | { kind: "lastSamples"; count: number }
-  | { kind: "lastDays"; days: 5 | 7 | 30 };
-
-const MAX_SAMPLE_FILTER = 30;
-const DEFAULT_SAMPLE_FILTER = 5;
-
-const DATE_FILTER_OPTIONS: {
-  days: 5 | 7 | 30;
-  label: string;
-  hint: string;
-}[] = [
-  { days: 5, label: "Last 5 days", hint: "Runs from the past 5 days" },
-  { days: 7, label: "Last week", hint: "Runs from the past 7 days" },
-  { days: 30, label: "Last month", hint: "Runs from the past 30 days" },
-];
-
-type PdfExportOptions = {
-  overall: boolean;
-  engines: boolean;
-  trend: boolean;
-};
-
-const DEFAULT_PDF_OPTIONS: PdfExportOptions = {
-  overall: true,
-  engines: true,
-  trend: true,
-};
-
-const PDF_EXPORT_OPTIONS: {
-  key: keyof PdfExportOptions;
-  label: string;
-  hint: string;
-}[] = [
-  {
-    key: "overall",
-    label: "Overall visibility",
-    hint: "Share of voice for the current filter",
-  },
-  {
-    key: "engines",
-    label: "Engine breakdown",
-    hint: "ChatGPT, Perplexity, and Gemini scores",
-  },
-  {
-    key: "trend",
-    label: "Visibility trend",
-    hint: "Sample-by-sample history",
-  },
-];
-
-function filterLabel(filter: VisibilityFilter): string {
-  if (filter.kind === "lastSamples") {
-    return filter.count === 1 ? "Last 1 run" : `Last ${filter.count} runs`;
-  }
-  const option = DATE_FILTER_OPTIONS.find((item) => item.days === filter.days);
-  return option?.label ?? `Last ${filter.days} days`;
-}
 
 function engineSwatchClass(engine: Engine, classes: typeof styles): string {
   if (engine === "chatgpt") return classes.chatgptSwatch;
   if (engine === "perplexity") return classes.perplexitySwatch;
   return classes.geminiSwatch;
-}
-
-function remainingJobsForSample(
-  activePrompts: Prompt[],
-  runs: Run[],
-  sampleId: string,
-): { prompt: Prompt; engines: Engine[] }[] {
-  const ok = new Set(
-    runs
-      .filter(
-        (run) =>
-          run.sampleId === sampleId &&
-          run.status === "ok" &&
-          activePrompts.some((prompt) => prompt.id === run.promptId),
-      )
-      .map((run) => `${run.promptId}:${run.engine}`),
-  );
-  const jobs: { prompt: Prompt; engines: Engine[] }[] = [];
-  for (const prompt of activePrompts) {
-    const engines = ENGINES.filter(
-      (engine) => !ok.has(`${prompt.id}:${engine}`),
-    );
-    if (engines.length > 0) jobs.push({ prompt, engines: [...engines] });
-  }
-  return jobs;
-}
-
-function sampleAttemptsComplete(
-  activePrompts: Prompt[],
-  runs: Run[],
-  sampleId: string,
-): boolean {
-  if (activePrompts.length === 0) return false;
-  const attempted = new Set(
-    runs
-      .filter((run) => run.sampleId === sampleId)
-      .map((run) => `${run.promptId}:${run.engine}`),
-  );
-  return activePrompts.every((prompt) =>
-    ENGINES.every((engine) => attempted.has(`${prompt.id}:${engine}`)),
-  );
 }
 
 function FilterIcon() {
@@ -205,148 +120,6 @@ function PdfIcon() {
       />
     </svg>
   );
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function downloadVisibilityPdf({
-  brandName,
-  filter,
-  options,
-  overall,
-  scopedRuns,
-  samples,
-}: {
-  brandName: string;
-  filter: VisibilityFilter;
-  options: PdfExportOptions;
-  overall: EngineShare;
-  scopedRuns: Run[];
-  samples: SamplePoint[];
-}) {
-  const sections: string[] = [];
-
-  if (options.overall) {
-    sections.push(`
-      <section>
-        <h2>Overall visibility</h2>
-        <p class="score">${escapeHtml(formatShare(overall))}</p>
-        <p>${overall.mentioned} of ${overall.total} answers mentioned the brand.</p>
-      </section>
-    `);
-  }
-
-  if (options.engines) {
-    sections.push(`
-      <section>
-        <h2>Engine breakdown</h2>
-        <ul>
-          ${ENGINES.map((engine) => {
-            const share = shareOf(scopedRuns, engine);
-            return `<li><strong>${escapeHtml(engineLabel(engine))}</strong> — ${escapeHtml(formatShare(share))} (${share.mentioned}/${share.total})</li>`;
-          }).join("")}
-        </ul>
-      </section>
-    `);
-  }
-
-  if (options.trend) {
-    sections.push(`
-      <section>
-        <h2>Visibility trend</h2>
-        ${
-          samples.length === 0
-            ? "<p>No samples in this filter.</p>"
-            : `<table>
-                <thead>
-                  <tr>
-                    <th>Sample</th>
-                    <th>Overall</th>
-                    ${ENGINES.map((engine) => `<th>${escapeHtml(engineLabel(engine))}</th>`).join("")}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${samples
-                    .map((sample) => {
-                      const sampleRuns = scopedRuns.filter(
-                        (run) => run.sampleId === sample.sampleId,
-                      );
-                      return `<tr>
-                        <td>${escapeHtml(timeLabel.format(new Date(sample.startedAt)))} UTC</td>
-                        <td>${escapeHtml(formatShare(shareOf(sampleRuns)))}</td>
-                        ${ENGINES.map((engine) => {
-                          const point = sample[engine];
-                          return `<td>${escapeHtml(formatShare(point))}</td>`;
-                        }).join("")}
-                      </tr>`;
-                    })
-                    .join("")}
-                </tbody>
-              </table>`
-        }
-      </section>
-    `);
-  }
-
-  const html = `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>${escapeHtml(brandName)} visibility</title>
-    <style>
-      body { font-family: Georgia, "Times New Roman", serif; color: #111; margin: 32px; line-height: 1.45; }
-      h1 { font-size: 28px; margin: 0 0 8px; }
-      h2 { font-size: 18px; margin: 28px 0 10px; }
-      h3 { font-size: 14px; margin: 18px 0 6px; }
-      p, li { font-size: 13px; }
-      .meta, .sub { color: #555; font-size: 12px; margin: 0 0 18px; }
-      .score { font-size: 36px; font-weight: 700; margin: 0 0 8px; }
-      table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      th, td { border-bottom: 1px solid #ddd; text-align: left; padding: 8px 6px; }
-      pre { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #f6f6f6; padding: 10px; border-radius: 6px; }
-      article { break-inside: avoid; margin-bottom: 16px; }
-      @media print { body { margin: 0; } }
-    </style>
-  </head>
-  <body>
-    <h1>${escapeHtml(brandName)} visibility</h1>
-    <p class="sub">Filter: ${escapeHtml(filterLabel(filter))} · Generated ${escapeHtml(timeLabel.format(new Date()))} UTC</p>
-    ${sections.join("")}
-  </body>
-</html>`;
-
-  const win = window.open("", "_blank");
-  if (!win) return false;
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  win.print();
-  return true;
-}
-
-function clampSampleCount(value: number): number {
-  if (!Number.isFinite(value)) return DEFAULT_SAMPLE_FILTER;
-  return Math.min(MAX_SAMPLE_FILTER, Math.max(1, Math.round(value)));
-}
-
-function filterRuns(runs: Run[], filter: VisibilityFilter): Run[] {
-  if (filter.kind === "lastSamples") {
-    const sampleIds = samplesOf(runs)
-      .slice(-filter.count)
-      .map((sample) => sample.sampleId);
-    const allowed = new Set(sampleIds);
-    return runs.filter(
-      (run) => run.sampleId !== null && allowed.has(run.sampleId),
-    );
-  }
-  const cutoff = Date.now() - filter.days * 24 * 60 * 60 * 1000;
-  return runs.filter((run) => Date.parse(run.createdAt) >= cutoff);
 }
 
 export function Visibility({
@@ -551,7 +324,7 @@ export function Visibility({
             </button>
             <button
               type="button"
-              className={styles.filterButton}
+              className={vis.filterButton}
               onClick={() => {
                 setDraftFilter(filter);
                 setDraftSampleCount(
@@ -568,7 +341,7 @@ export function Visibility({
             </button>
             <button
               type="button"
-              className={styles.filterButton}
+              className={vis.filterButton}
               onClick={() => {
                 setDraftPdfOptions(DEFAULT_PDF_OPTIONS);
                 setPdfOpen(true);
@@ -584,208 +357,41 @@ export function Visibility({
       </div>
 
       {pdfOpen ? (
-        <Modal
-          title="Download PDF"
-          titleId="visibility-pdf-title"
-          copy={
-            <>
-              Choose what to include. The report uses your current filter (
-              {filterLabel(filter)}).
-            </>
-          }
+        <PdfModal
+          filterSummary={filterLabel(filter)}
+          draftOptions={draftPdfOptions}
+          onDraftOptionsChange={setDraftPdfOptions}
           onClose={() => setPdfOpen(false)}
-          actions={
-            <>
-              <button
-                type="button"
-                className={shared.modalSecondary}
-                onClick={() => setPdfOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={shared.modalPrimary}
-                disabled={
-                  !draftPdfOptions.overall &&
-                  !draftPdfOptions.engines &&
-                  !draftPdfOptions.trend
-                }
-                onClick={() => {
-                  const opened = downloadVisibilityPdf({
-                    brandName: brand.names[0] ?? "Brand",
-                    filter,
-                    options: draftPdfOptions,
-                    overall,
-                    scopedRuns,
-                    samples,
-                  });
-                  if (!opened) {
-                    setNote("Allow pop-ups to download the PDF.");
-                    return;
-                  }
-                  setPdfOpen(false);
-                }}
-              >
-                Download PDF
-              </button>
-            </>
-          }
-        >
-          <div
-            className={shared.optionList}
-            role="group"
-            aria-label="PDF sections"
-          >
-            {PDF_EXPORT_OPTIONS.map((option) => {
-              const checked = draftPdfOptions[option.key];
-              return (
-                <label
-                  key={option.key}
-                  className={
-                    checked
-                      ? `${shared.optionRow} ${shared.optionRowActive}`
-                      : shared.optionRow
-                  }
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() =>
-                      setDraftPdfOptions((current) => ({
-                        ...current,
-                        [option.key]: !current[option.key],
-                      }))
-                    }
-                  />
-                  <span className={shared.optionRowLabel}>{option.label}</span>
-                  <span className={shared.optionRowHint}>{option.hint}</span>
-                </label>
-              );
-            })}
-          </div>
-        </Modal>
+          onDownload={(options) => {
+            const opened = downloadVisibilityPdf({
+              brandName: brand.names[0] ?? "Brand",
+              filter,
+              options,
+              overall,
+              scopedRuns,
+              samples,
+            });
+            if (!opened) {
+              setNote("Allow pop-ups to download the PDF.");
+              return;
+            }
+            setPdfOpen(false);
+          }}
+        />
       ) : null}
 
       {filterOpen ? (
-        <Modal
-          title="Filter runs"
-          titleId="visibility-filter-title"
-          copy="Limit the chart and answers to recent samples or a time window."
+        <FilterModal
+          draftFilter={draftFilter}
+          draftSampleCount={draftSampleCount}
+          onDraftFilterChange={setDraftFilter}
+          onDraftSampleCountChange={setDraftSampleCount}
           onClose={() => setFilterOpen(false)}
-          actions={
-            <>
-              <button
-                type="button"
-                className={shared.modalSecondary}
-                onClick={() => setFilterOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={shared.modalPrimary}
-                onClick={() => {
-                  const next =
-                    draftFilter.kind === "lastSamples"
-                      ? {
-                          kind: "lastSamples" as const,
-                          count: clampSampleCount(Number(draftSampleCount)),
-                        }
-                      : draftFilter;
-                  setFilter(next);
-                  setFilterOpen(false);
-                }}
-              >
-                Apply
-              </button>
-            </>
-          }
-        >
-          <div
-            className={shared.optionList}
-            role="radiogroup"
-            aria-label="Run filter"
-          >
-            <label
-              className={
-                draftFilter.kind === "lastSamples"
-                  ? `${shared.optionRow} ${shared.optionRowActive}`
-                  : shared.optionRow
-              }
-            >
-              <input
-                type="radio"
-                name="visibility-run-filter"
-                checked={draftFilter.kind === "lastSamples"}
-                onChange={() =>
-                  setDraftFilter({
-                    kind: "lastSamples",
-                    count: clampSampleCount(Number(draftSampleCount)),
-                  })
-                }
-              />
-              <span className={shared.optionRowLabel}>Last runs</span>
-              <span className={styles.filterCountRow}>
-                <input
-                  type="number"
-                  min={1}
-                  max={MAX_SAMPLE_FILTER}
-                  className={styles.filterCountInput}
-                  value={draftSampleCount}
-                  onClick={(event) => event.stopPropagation()}
-                  onFocus={() =>
-                    setDraftFilter({
-                      kind: "lastSamples",
-                      count: clampSampleCount(Number(draftSampleCount)),
-                    })
-                  }
-                  onChange={(event) => {
-                    setDraftSampleCount(event.target.value);
-                    setDraftFilter({
-                      kind: "lastSamples",
-                      count: clampSampleCount(Number(event.target.value)),
-                    });
-                  }}
-                />
-                {Number(draftSampleCount) > MAX_SAMPLE_FILTER ? (
-                  <span className={shared.optionRowHint}>
-                    Max {MAX_SAMPLE_FILTER}
-                  </span>
-                ) : null}
-              </span>
-            </label>
-            {DATE_FILTER_OPTIONS.map((option) => {
-              const checked =
-                draftFilter.kind === "lastDays" &&
-                draftFilter.days === option.days;
-              return (
-                <label
-                  key={option.days}
-                  className={
-                    checked
-                      ? `${shared.optionRow} ${shared.optionRowActive}`
-                      : shared.optionRow
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="visibility-run-filter"
-                    checked={checked}
-                    onChange={() =>
-                      setDraftFilter({
-                        kind: "lastDays",
-                        days: option.days,
-                      })
-                    }
-                  />
-                  <span className={shared.optionRowLabel}>{option.label}</span>
-                  <span className={shared.optionRowHint}>{option.hint}</span>
-                </label>
-              );
-            })}
-          </div>
-        </Modal>
+          onApply={(next) => {
+            setFilter(next);
+            setFilterOpen(false);
+          }}
+        />
       ) : null}
 
       {scheduleOpen ? (

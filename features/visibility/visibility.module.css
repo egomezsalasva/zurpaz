@@ -156,6 +156,136 @@
   color: var(--text-secondary);
 }
 
+.chartHead {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.chartWrap {
+  position: relative;
+  margin-top: 12px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.axisLabel {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.chatgptLine {
+  fill: none;
+  stroke: #2f6fed;
+  stroke-width: 2;
+}
+
+.perplexityLine {
+  fill: none;
+  stroke: #0f8f78;
+  stroke-width: 2;
+}
+
+.geminiLine {
+  fill: none;
+  stroke: #d4a017;
+  stroke-width: 2;
+}
+
+.chatgptDot {
+  fill: #2f6fed;
+}
+
+.perplexityDot {
+  fill: #0f8f78;
+}
+
+.geminiDot {
+  fill: #d4a017;
+}
+
+.chatgptRing,
+.perplexityRing,
+.geminiRing {
+  stroke-width: 1.5;
+}
+
+.chatgptRing {
+  fill: var(--surface);
+  stroke: #2f6fed;
+}
+
+.perplexityRing {
+  fill: var(--surface);
+  stroke: #0f8f78;
+}
+
+.geminiRing {
+  fill: var(--surface);
+  stroke: #d4a017;
+}
+
+.runMark {
+  fill: var(--text-primary);
+  opacity: 0.28;
+}
+
+.runMarkActive {
+  opacity: 1;
+  stroke: var(--text-primary);
+  stroke-width: 3;
+}
+
+.axisLabelActive {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--text-primary);
+  color: var(--background);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tip p {
+  margin: 0;
+}
+
+.tipCenter {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.tipStart {
+  transform: translate(0, calc(-100% - 10px));
+}
+
+.tipEnd {
+  transform: translate(-100%, calc(-100% - 10px));
+}
+
 @media (max-width: 640px) {
   .metrics {
     flex-direction: column;

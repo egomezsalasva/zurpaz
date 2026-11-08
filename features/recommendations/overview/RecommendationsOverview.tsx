@@ -1,11 +1,11 @@
-import { MetricLabel } from "@/features/recommendations/MetricLabel";
+import { MetricLabel } from "@/features/recommendations/overview/MetricLabel";
 import { formatDate, formatTime } from "@/features/shared/dates/date-format";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
 import { formatShare } from "@/lib/visibility";
 import type { RecommendationSnapshot } from "@/lib/recommendation-sources";
 import reco from "@/features/recommendations/recommendations.module.css";
 
-export function RecommendationsSnapshot({
+export function RecommendationsOverview({
   snapshot,
   boardUpdatedAt,
   lastDiscoveredAt,
@@ -15,7 +15,7 @@ export function RecommendationsSnapshot({
   lastDiscoveredAt: string | null;
 }) {
   return (
-    <section className={reco.recoSnapshot}>
+    <section className={reco.recoOverview}>
       <div className={reco.recoMetric}>
         <MetricLabel tip="Brand mention rate across all engines">
           Overall Visibility

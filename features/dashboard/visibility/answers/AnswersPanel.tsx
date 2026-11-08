@@ -1,6 +1,6 @@
 "use client";
 
-import { AnswerMarkdown } from "@/features/dashboard/visibility/AnswerMarkdown";
+import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,
   sampleCostEstimated,

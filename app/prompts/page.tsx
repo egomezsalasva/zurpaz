@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PromptList } from "@/features/prompts/PromptList";
+import { Prompts } from "@/features/prompts/Prompts";
 import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readTodaysSuggestion } from "@/lib/suggested-prompt";
@@ -17,7 +17,7 @@ async function PromptsContent() {
   try {
     const [prompts, brand] = await Promise.all([readPrompts(), readBrand()]);
     const suggestion = await readTodaysSuggestion({ brand, prompts });
-    return <PromptList prompts={prompts} suggestion={suggestion} />;
+    return <Prompts prompts={prompts} suggestion={suggestion} />;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not load the page.";

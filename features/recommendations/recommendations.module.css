@@ -450,7 +450,7 @@
   letter-spacing: 0.02em;
 }
 
-.recoSnapshot {
+.recoOverview {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

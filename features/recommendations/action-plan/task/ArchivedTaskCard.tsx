@@ -1,5 +1,5 @@
-import { TaskMarkdown } from "@/features/recommendations/task/TaskMarkdown";
-import { categoryLabel } from "@/features/recommendations/task/task-labels";
+import { TaskMarkdown } from "@/features/recommendations/action-plan/task/TaskMarkdown";
+import { categoryLabel } from "@/features/recommendations/action-plan/task/task-labels";
 import type { RecommendationTask } from "@/lib/overall-recommendation-fields";
 import reco from "@/features/recommendations/recommendations.module.css";
 

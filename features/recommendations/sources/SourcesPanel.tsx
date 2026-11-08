@@ -5,7 +5,7 @@ import {
   scheduleLabel,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
-import { SourceCard } from "@/features/recommendations/source/SourceCard";
+import { SourceCard } from "@/features/recommendations/sources/SourceCard";
 import type { OpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
 import type { OpportunitySource } from "@/lib/recommendation-sources";
 import styles from "@/app/page.module.css";

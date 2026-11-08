@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { PromptRow } from "@/features/prompts/list/PromptRow";
+import { PromptRow } from "@/features/prompts/prompt-list/PromptRow";
 import type { Prompt } from "@/lib/prompt-fields";
 
 const basePrompt: Prompt = {

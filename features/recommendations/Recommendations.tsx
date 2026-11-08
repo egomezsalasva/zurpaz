@@ -27,9 +27,9 @@ import {
   isDiscoverEvent,
   isSourceStatusesPayload,
   readError,
-} from "@/features/recommendations/recommendations-api";
-import { RecommendationsSnapshot } from "@/features/recommendations/RecommendationsSnapshot";
-import { SourcesPanel } from "@/features/recommendations/source/SourcesPanel";
+} from "@/features/recommendations/api/recommendations-api";
+import { RecommendationsOverview } from "@/features/recommendations/overview/RecommendationsOverview";
+import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
 import { Modal } from "@/features/shared/modal/Modal";
 import { type ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
@@ -37,7 +37,7 @@ import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";
 
-export function RecommendationsOverall({
+export function Recommendations({
   page,
   snapshot,
   initialBoard,
@@ -428,7 +428,7 @@ export function RecommendationsOverall({
           Run visibility first to unlock overall recommendations.
         </p>
       ) : (
-        <RecommendationsSnapshot
+        <RecommendationsOverview
           snapshot={snapshot}
           boardUpdatedAt={board?.updatedAt}
           lastDiscoveredAt={lastDiscoveredAt}

@@ -5,8 +5,8 @@ import {
   scheduleLabel,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
-import { ArchivedTaskCard } from "@/features/recommendations/task/ArchivedTaskCard";
-import { TaskCard } from "@/features/recommendations/task/TaskCard";
+import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
+import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,

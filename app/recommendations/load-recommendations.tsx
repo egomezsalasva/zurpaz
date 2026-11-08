@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RecommendationsOverall } from "@/features/recommendations/Overall";
+import { Recommendations } from "@/features/recommendations/Recommendations";
 import { readBrand } from "@/lib/brand";
 import {
   discoveredSourcesForBrand,
@@ -49,7 +49,7 @@ async function RecommendationsContent({
     const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
       <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
-        <RecommendationsOverall
+        <Recommendations
           page={page}
           snapshot={snapshot}
           initialBoard={initialBoard}

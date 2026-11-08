@@ -1,7 +1,7 @@
 "use client";
 
 import { setPromptActiveAction } from "@/app/actions";
-import { ActiveToggle } from "@/features/prompts/list/ActiveToggle";
+import { ActiveToggle } from "@/features/prompts/prompt-list/ActiveToggle";
 import { countryLabel, type Prompt } from "@/lib/prompt-fields";
 import styles from "@/features/prompts/prompts.module.css";
 

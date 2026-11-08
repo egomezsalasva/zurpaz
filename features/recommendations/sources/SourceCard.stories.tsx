@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { SourceCard } from "@/features/recommendations/source/SourceCard";
+import { SourceCard } from "@/features/recommendations/sources/SourceCard";
 import type { OpportunitySource } from "@/lib/recommendation-sources";
 
 function source(

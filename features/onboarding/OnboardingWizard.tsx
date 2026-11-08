@@ -71,6 +71,7 @@ export function OnboardingWizard() {
   const [competitorText, setCompetitorText] = useState("");
   const [competitorDrafts, setCompetitorDrafts] = useState<string[]>([]);
   const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const frameRef = useRef<HTMLElement>(null);
 
@@ -714,14 +715,27 @@ export function OnboardingWizard() {
             <div className={styles.stack}>
               <label className={styles.field}>
                 New password
-                <input
-                  className={styles.input}
-                  type="password"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  autoComplete="new-password"
-                  autoFocus
-                />
+                <span className={styles.passwordField}>
+                  <input
+                    className={styles.input}
+                    type={showPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    autoComplete="new-password"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className={styles.passwordToggle}
+                    onClick={() => setShowPassword((current) => !current)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  </button>
+                </span>
               </label>
             </div>
           ) : null}
@@ -797,9 +811,49 @@ function renderStepCopy(step: Step) {
       "Used for website improvement recommendations and more accurate visibility and citations.",
     prompts:
       "You need at least one active prompt to run Brand Visibility. You can add more later.",
-    competitors: "Competitors unlock share-of-voice and source discovery.",
+    competitors: "So we can compare your brand against others in AI answers.",
     password:
-      "Set a new password for this account, or skip to keep the invite one. If you forget the new password, you’ll need to contact the person who shared your credentials.",
+      "Set a new password for this account, or skip to keep the invite one. If you forget the new password, contact whoever invited you to this account.",
   };
   return <p className={styles.copy}>{copy[step]}</p>;
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+      <path d="M9.9 5.1A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.3" />
+      <path d="M6.7 6.7C4 8.6 2 12 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.3-.9" />
+    </svg>
+  );
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import {
@@ -158,5 +159,16 @@ function sameText(left: string, right: string): boolean {
 }
 
 function messageFrom(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+  if (isClerkAPIResponseError(error)) {
+    const detail = error.errors[0];
+    const clerkMessage = detail?.longMessage?.trim() || detail?.message?.trim();
+    if (clerkMessage) return clerkMessage;
+  }
+  if (error instanceof Error && error.message.trim()) {
+    if (error.message === "Unprocessable Entity") {
+      return "That password can’t be used. Try a stronger one.";
+    }
+    return error.message;
+  }
+  return "Something went wrong.";
 }

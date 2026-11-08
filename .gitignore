@@ -52,6 +52,13 @@ next-env.d.ts
 /data/brand.json
 /data/.brand-*.tmp
 
+# onboarding completion
+/data/onboarding.json
+/data/.onboarding-*.tmp
+
+# local backup of previous data/ (blank-slate work)
+/data-backup/
+
 # prepaid credit balance
 /data/credits.json
 /data/.credits-*.tmp

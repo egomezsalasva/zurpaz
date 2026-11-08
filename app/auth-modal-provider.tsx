@@ -16,6 +16,7 @@ import {
 } from "react";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
+import { POST_AUTH_PATH } from "@/lib/post-auth-path";
 import styles from "./auth-modal.module.css";
 
 type AuthModalContextValue = {
@@ -102,13 +103,12 @@ function SignInModal({ onClose }: { onClose: () => void }) {
 
     if (signIn.status === "complete") {
       await signIn.finalize({
-        navigate: ({ session, decorateUrl }) => {
-          if (session?.currentTask) return;
-          const url = decorateUrl("/dashboard/visibility");
+        navigate: ({ decorateUrl }) => {
+          const url = decorateUrl(POST_AUTH_PATH);
           if (url.startsWith("http")) {
-            window.location.href = url;
+            window.location.assign(url);
           } else {
-            router.push(url);
+            router.replace(url);
           }
         },
       });

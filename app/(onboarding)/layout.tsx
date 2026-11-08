@@ -1,10 +1,29 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { ActivateOrg } from "@/app/activate-org";
+import { ensureWorkspace } from "@/lib/workspace";
 import styles from "./onboarding.module.css";
+
+/** Auth/workspace gate — request-time, no useful static shell above children. */
+export const instant = false;
 
 export default function OnboardingLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  return <div className={styles.root}>{children}</div>;
+  return (
+    <Suspense fallback={<div className={styles.root} />}>
+      <WorkspaceShell>{children}</WorkspaceShell>
+    </Suspense>
+  );
+}
+
+async function WorkspaceShell({ children }: { children: ReactNode }) {
+  const { orgIdToActivate } = await ensureWorkspace();
+  return (
+    <div className={styles.root}>
+      {orgIdToActivate ? <ActivateOrg orgId={orgIdToActivate} /> : null}
+      {children}
+    </div>
+  );
 }

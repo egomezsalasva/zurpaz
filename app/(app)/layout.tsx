@@ -1,11 +1,13 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { ActivateOrg } from "@/app/activate-org";
 import { CreditsProvider } from "@/app/credits-provider";
 import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
 import { DEFAULT_CREDITS, type Credits } from "@/lib/credit-fields";
 import { readCredits } from "@/lib/credits";
 import { isOnboardingComplete } from "@/lib/onboarding";
+import { ensureWorkspace } from "@/lib/workspace";
 import styles from "@/app/page.module.css";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -17,10 +19,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 }
 
 async function OnboardingAppGate({ children }: { children: ReactNode }) {
+  const { orgIdToActivate } = await ensureWorkspace();
   if (!(await isOnboardingComplete())) {
     redirect("/onboarding");
   }
-  return <AppShell>{children}</AppShell>;
+  return (
+    <>
+      {orgIdToActivate ? <ActivateOrg orgId={orgIdToActivate} /> : null}
+      <AppShell>{children}</AppShell>
+    </>
+  );
 }
 
 function AppShell({ children }: { children: ReactNode }) {

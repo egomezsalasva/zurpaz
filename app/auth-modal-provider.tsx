@@ -1,6 +1,6 @@
 "use client";
 
-import { useSignIn } from "@clerk/nextjs";
+import { useClerk, useSignIn } from "@clerk/nextjs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
@@ -18,6 +18,16 @@ import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
 import { POST_AUTH_PATH } from "@/lib/post-auth-path";
 import styles from "./auth-modal.module.css";
+
+const CHOOSE_ORG_TASK_PATH = "/session-tasks/choose-organization" as const;
+
+function goTo(router: ReturnType<typeof useRouter>, url: string) {
+  if (url.startsWith("http")) {
+    window.location.assign(url);
+  } else {
+    router.replace(url);
+  }
+}
 
 type AuthModalContextValue = {
   openSignIn: () => void;
@@ -79,6 +89,7 @@ function AuthQueryOpener() {
 
 function SignInModal({ onClose }: { onClose: () => void }) {
   const { signIn, errors, fetchStatus } = useSignIn();
+  const { setActive } = useClerk();
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -103,13 +114,24 @@ function SignInModal({ onClose }: { onClose: () => void }) {
 
     if (signIn.status === "complete") {
       await signIn.finalize({
-        navigate: ({ decorateUrl }) => {
-          const url = decorateUrl(POST_AUTH_PATH);
-          if (url.startsWith("http")) {
-            window.location.assign(url);
-          } else {
-            router.replace(url);
+        navigate: async ({ session, decorateUrl }) => {
+          const taskKey = session?.currentTask?.key;
+          if (taskKey === "choose-organization") {
+            const existingOrgId =
+              session?.user?.organizationMemberships?.[0]?.organization?.id;
+            // Already has an org — activate it and skip the setup page.
+            if (existingOrgId) {
+              await setActive({ organization: existingOrgId });
+              goTo(router, decorateUrl(POST_AUTH_PATH));
+              return;
+            }
+            goTo(router, decorateUrl(CHOOSE_ORG_TASK_PATH));
+            return;
           }
+
+          if (session?.currentTask) return;
+
+          goTo(router, decorateUrl(POST_AUTH_PATH));
         },
       });
       onClose();

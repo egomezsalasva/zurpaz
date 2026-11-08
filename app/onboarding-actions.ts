@@ -17,6 +17,7 @@ import {
   isCountry,
   isLanguage,
 } from "@/lib/prompt-fields";
+import { renameWorkspaceToCompany } from "@/lib/workspace";
 
 export type OnboardingActionState = { error: string } | { ok: true } | null;
 
@@ -30,6 +31,7 @@ export async function saveOnboardingCompanyAction(
     if (!brand.names.some((item) => sameText(item, name))) {
       await addBrandName(name);
     }
+    await renameWorkspaceToCompany(name);
     return { ok: true };
   } catch (error) {
     return { error: messageFrom(error) };

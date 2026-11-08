@@ -1,0 +1,25 @@
+.frame {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  text-align: center;
+  gap: var(--space-3);
+}
+
+.brand {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.copy {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--color-text-muted);
+}

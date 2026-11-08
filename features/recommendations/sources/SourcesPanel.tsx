@@ -5,6 +5,7 @@ import {
   scheduleLabel,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
+import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
   DisabledActionTip,
   type ActionRequirement,
@@ -26,8 +27,8 @@ export function SourcesPanel({
   busy,
   updatingSourceHost,
   schedule,
-  hasCompetitors,
-  competitorRequirements,
+  sourcesReady,
+  sourcesRequirements,
   onOpenSchedule,
   onDiscover,
   onSetListTab,
@@ -44,43 +45,47 @@ export function SourcesPanel({
   busy: boolean;
   updatingSourceHost: string | null;
   schedule: ScheduleCadence;
-  hasCompetitors: boolean;
-  competitorRequirements: ActionRequirement[];
+  sourcesReady: boolean;
+  sourcesRequirements: ActionRequirement[];
   onOpenSchedule: () => void;
   onDiscover: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (host: string) => void;
   onClose: (host: string) => void;
 }) {
-  const competitorsBlocked = !hasCompetitors;
+  const sourcesBlocked = !sourcesReady;
   const isFirstDiscover = sources.length === 0;
 
   return (
     <>
       <div className={reco.recoTabActions}>
         <DisabledActionTip
-          requirements={competitorRequirements}
-          active={competitorsBlocked}
+          action="schedule updates"
+          requirements={sourcesRequirements}
+          active={sourcesBlocked}
         >
           <button
             type="button"
             className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
             onClick={onOpenSchedule}
-            disabled={competitorsBlocked}
+            disabled={sourcesBlocked}
           >
             <RecurringIcon />
             Running {scheduleLabel(schedule)}
           </button>
         </DisabledActionTip>
         <DisabledActionTip
-          requirements={competitorRequirements}
-          active={competitorsBlocked}
+          action={
+            isFirstDiscover ? "discover sources" : "discover more sources"
+          }
+          requirements={sourcesRequirements}
+          active={sourcesBlocked}
         >
           <button
             type="button"
             className={`${reco.recoSecondaryButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
             onClick={onDiscover}
-            disabled={competitorsBlocked || busy || discovering}
+            disabled={sourcesBlocked || busy || discovering}
             aria-busy={discovering}
           >
             {discovering
@@ -124,7 +129,15 @@ export function SourcesPanel({
         </div>
 
         <div className={reco.recoSection} role="tabpanel">
-          {listTab === "open" ? (
+          {!sourcesReady ? (
+            <div className={reco.emptyStepsCard}>
+              <ActionRequirementsGuide
+                action="discover sources"
+                requirements={sourcesRequirements}
+                tone="onLight"
+              />
+            </div>
+          ) : listTab === "open" ? (
             openSources.length > 0 ? (
               <ul className={reco.recoSourceList}>
                 {openSources.map((source) => (
@@ -141,8 +154,7 @@ export function SourcesPanel({
               <p className={styles.summary}>No open sources. Review Closed.</p>
             ) : (
               <p className={styles.summary}>
-                No opportunity sources yet. Run visibility and/or Discover
-                sources.
+                No opportunity sources yet. Discover sources to find some.
               </p>
             )
           ) : archivedSources.length > 0 ? (

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CompetitorChart } from "@/features/dashboard/competitors/chart/CompetitorChart";
 import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareOfVoiceTable";
+import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
   colorForName,
   competitorSamplesOf,
@@ -17,16 +18,41 @@ export function Competitors({
   runs,
   brandNames,
   competitorNames,
+  hasActivePrompts,
 }: {
   runs: Run[];
   brandNames: string[];
   competitorNames: string[];
+  hasActivePrompts: boolean;
 }) {
   const entities = landscapeEntities(brandNames, competitorNames);
   const names = entities.map((entity) => entity.label);
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);
+  const setupRequirements = [
+    {
+      label: "Set your brand name",
+      done: brandNames.length > 0,
+      href: "/settings/brand",
+    },
+    {
+      label: "Add active prompts",
+      done: hasActivePrompts,
+      href: "/prompts",
+    },
+    {
+      label: "Run Brand Visibility",
+      done: runs.length > 0,
+      href: "/dashboard/visibility",
+    },
+    {
+      label: "Add competitors",
+      done: competitorNames.length > 0,
+      href: "/settings/competitors",
+    },
+  ];
+  const chartRequirements = setupRequirements;
 
   function toggleFocus(name: string) {
     setFocusNames((current) =>
@@ -37,7 +63,17 @@ export function Competitors({
   }
 
   if (names.length === 0) {
-    return <p className={styles.summary}>No brand names or competitors yet.</p>;
+    return (
+      <section className={styles.card}>
+        <div className={competitors.emptyStepsCard}>
+          <ActionRequirementsGuide
+            action="see competitors"
+            requirements={setupRequirements}
+            tone="onLight"
+          />
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -78,7 +114,13 @@ export function Competitors({
           ))}
         </div>
         {samples.length === 0 ? (
-          <p className={styles.summary}>Run prompts to see the chart.</p>
+          <div className={competitors.emptyStepsCard}>
+            <ActionRequirementsGuide
+              action="see the chart"
+              requirements={chartRequirements}
+              tone="onLight"
+            />
+          </div>
         ) : (
           <CompetitorChart
             samples={samples}

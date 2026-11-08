@@ -24,6 +24,7 @@ import {
   remainingJobsForSample,
   sampleAttemptsComplete,
 } from "@/features/dashboard/visibility/sample/run-sample";
+import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import {
@@ -92,6 +93,7 @@ export function Visibility({
   const active = prompts.filter((prompt) => prompt.active);
   const hasBrand = brand.names.length > 0;
   const hasActivePrompts = active.length > 0;
+  const hasRuns = runs.length > 0;
   const runRequirements = [
     {
       label: "Set your brand name",
@@ -104,16 +106,23 @@ export function Visibility({
       href: "/prompts",
     },
   ];
+  const chartRequirements = [
+    ...runRequirements,
+    {
+      label: "Click Run",
+      done: hasRuns,
+    },
+  ];
   const runBlocked = !hasBrand || !hasActivePrompts;
   const selectedNames = brand.names.filter((name) => !offNames.includes(name));
-  const hasRuns = runs.length > 0;
   const pdfRequirements = [
+    ...runRequirements,
     {
       label: "Complete at least one run",
       done: hasRuns,
     },
   ];
-  const pdfBlocked = !hasRuns;
+  const pdfBlocked = pdfRequirements.some((requirement) => !requirement.done);
   const scopedRuns = filterRuns(
     runs.map((run) => ({
       ...run,
@@ -257,8 +266,10 @@ export function Visibility({
         <div className={styles.runControl}>
           <div className={styles.runRow}>
             <DisabledActionTip
+              action="schedule runs"
               requirements={runRequirements}
               active={runBlocked}
+              align="start"
             >
               <button
                 type="button"
@@ -274,6 +285,7 @@ export function Visibility({
               </button>
             </DisabledActionTip>
             <DisabledActionTip
+              action="run visibility"
               requirements={runRequirements}
               active={runBlocked}
             >
@@ -305,6 +317,7 @@ export function Visibility({
               <FilterIcon />
             </button>
             <DisabledActionTip
+              action="download a PDF"
               requirements={pdfRequirements}
               active={pdfBlocked}
             >
@@ -414,7 +427,13 @@ export function Visibility({
             onSelectSample={setChosenSampleId}
           />
         ) : (
-          <p className={styles.summary}>Run prompts to see the chart.</p>
+          <div className={vis.chartEmptyCard}>
+            <ActionRequirementsGuide
+              action="see the chart"
+              requirements={chartRequirements}
+              tone="onLight"
+            />
+          </div>
         )}
       </section>
 

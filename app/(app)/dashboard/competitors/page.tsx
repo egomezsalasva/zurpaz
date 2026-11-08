@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Competitors } from "@/features/dashboard/competitors/Competitors";
 import { readBrand } from "@/lib/brand";
+import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
 import styles from "@/app/page.module.css";
 
@@ -14,12 +15,17 @@ export default function DashboardCompetitorsPage() {
 
 async function CompetitorsContent() {
   try {
-    const [runs, brand] = await Promise.all([readRuns(), readBrand()]);
+    const [runs, brand, prompts] = await Promise.all([
+      readRuns(),
+      readBrand(),
+      readPrompts(),
+    ]);
     return (
       <Competitors
         runs={runs}
         brandNames={brand.names}
         competitorNames={brand.competitors}
+        hasActivePrompts={prompts.some((prompt) => prompt.active)}
       />
     );
   } catch (error) {

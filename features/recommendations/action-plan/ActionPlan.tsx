@@ -7,10 +7,12 @@ import {
 } from "@/features/shared/schedule/schedule";
 import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
+import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
   DisabledActionTip,
   type ActionRequirement,
 } from "@/features/shared/DisabledActionTip";
+import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
@@ -20,7 +22,6 @@ import reco from "@/features/recommendations/recommendations.module.css";
 
 export function ActionPlan({
   listTab,
-  snapshotReady,
   board,
   openTasks,
   archivedTasks,
@@ -29,9 +30,9 @@ export function ActionPlan({
   updatingId,
   gitlabReady,
   schedule,
-  hasCompetitors,
-  competitorRequirements,
+  actionPlanReady,
   actionPlanRequirements,
+  hasBrandDomain,
   onOpenSchedule,
   onExpand,
   onSetListTab,
@@ -43,7 +44,6 @@ export function ActionPlan({
   onReopen,
 }: {
   listTab: "open" | "closed";
-  snapshotReady: boolean;
   board: OverallRecommendationBoard | null;
   openTasks: RecommendationTask[];
   archivedTasks: RecommendationTask[];
@@ -52,9 +52,9 @@ export function ActionPlan({
   updatingId: string | null;
   gitlabReady: boolean;
   schedule: ScheduleCadence;
-  hasCompetitors: boolean;
-  competitorRequirements: ActionRequirement[];
+  actionPlanReady: boolean;
   actionPlanRequirements: ActionRequirement[];
+  hasBrandDomain: boolean;
   onOpenSchedule: () => void;
   onExpand: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
@@ -69,15 +69,17 @@ export function ActionPlan({
   onReopen: (id: string) => void;
 }) {
   const isFirstBuild = !board || board.tasks.length === 0;
-  const scheduleDisabled = !hasCompetitors;
-  const expandBlocked = !hasCompetitors || !snapshotReady;
+  const scheduleDisabled = !actionPlanReady;
+  const expandBlocked = !actionPlanReady;
   const expandDisabled = expandBlocked || busyExpand || discovering;
+  const domainTipActive = actionPlanReady && !hasBrandDomain;
 
   return (
     <>
       <div className={reco.recoTabActions}>
         <DisabledActionTip
-          requirements={competitorRequirements}
+          action="schedule updates"
+          requirements={actionPlanRequirements}
           active={scheduleDisabled}
         >
           <button
@@ -90,26 +92,36 @@ export function ActionPlan({
             Running {scheduleLabel(schedule)}
           </button>
         </DisabledActionTip>
-        <DisabledActionTip
-          requirements={actionPlanRequirements}
-          active={expandBlocked}
+        <SoftActionTip
+          active={domainTipActive}
+          message="Add your brand domain to get website improvement recommendations."
+          href="/settings/brand"
+          linkLabel="Add domain"
         >
-          <button
-            type="button"
-            className={`${styles.runButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
-            onClick={onExpand}
-            disabled={expandDisabled}
-            aria-busy={busyExpand}
+          <DisabledActionTip
+            action={
+              isFirstBuild ? "build an action plan" : "expand the action plan"
+            }
+            requirements={actionPlanRequirements}
+            active={expandBlocked}
           >
-            {busyExpand
-              ? isFirstBuild
-                ? "Building…"
-                : "Expanding…"
-              : isFirstBuild
-                ? "Build Action Plan"
-                : "Expand Action Plan"}
-          </button>
-        </DisabledActionTip>
+            <button
+              type="button"
+              className={`${styles.runButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
+              onClick={onExpand}
+              disabled={expandDisabled}
+              aria-busy={busyExpand}
+            >
+              {busyExpand
+                ? isFirstBuild
+                  ? "Building…"
+                  : "Expanding…"
+                : isFirstBuild
+                  ? "Build Action Plan"
+                  : "Expand Action Plan"}
+            </button>
+          </DisabledActionTip>
+        </SoftActionTip>
       </div>
 
       <section className={reco.recoPanel}>
@@ -139,10 +151,14 @@ export function ActionPlan({
         </div>
 
         <div className={reco.recoSection} role="tabpanel">
-          {!snapshotReady ? (
-            <p className={styles.summary}>
-              Run visibility first to unlock the plan.
-            </p>
+          {!actionPlanReady ? (
+            <div className={reco.emptyStepsCard}>
+              <ActionRequirementsGuide
+                action="build an action plan"
+                requirements={actionPlanRequirements}
+                tone="onLight"
+              />
+            </div>
           ) : listTab === "open" ? (
             <div className={reco.recoPlanTasks}>
               {openTasks.length > 0 ? (

@@ -37,14 +37,24 @@ import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";
 
-const COMPETITORS_REQUIREMENT = {
-  label: "Add competitors",
-  href: "/settings/competitors",
+const BRAND_NAME_REQUIREMENT = {
+  label: "Set your brand name",
+  href: "/settings/brand",
+} as const;
+
+const PROMPTS_REQUIREMENT = {
+  label: "Add active prompts",
+  href: "/prompts",
 } as const;
 
 const VISIBILITY_REQUIREMENT = {
   label: "Run Brand Visibility",
   href: "/dashboard/visibility",
+} as const;
+
+const COMPETITORS_REQUIREMENT = {
+  label: "Add competitors",
+  href: "/settings/competitors",
 } as const;
 
 export function Recommendations({
@@ -54,6 +64,9 @@ export function Recommendations({
   initialDiscovered,
   discoveredAt,
   initialSourceStatuses,
+  hasBrandName,
+  hasBrandDomain,
+  hasActivePrompts,
   competitorCount,
 }: {
   page: "action-plan" | "sources";
@@ -62,17 +75,24 @@ export function Recommendations({
   initialDiscovered: OpportunitySource[];
   discoveredAt: string | null;
   initialSourceStatuses: OpportunitySourceStatuses;
+  hasBrandName: boolean;
+  hasBrandDomain: boolean;
+  hasActivePrompts: boolean;
   competitorCount: number;
 }) {
   const hasCompetitors = competitorCount > 0;
   const snapshotReady = Boolean(snapshot);
-  const competitorRequirements = [
-    { ...COMPETITORS_REQUIREMENT, done: hasCompetitors },
-  ];
-  const actionPlanRequirements = [
-    { ...COMPETITORS_REQUIREMENT, done: hasCompetitors },
+  const sourcesRequirements = [
+    { ...BRAND_NAME_REQUIREMENT, done: hasBrandName },
+    { ...PROMPTS_REQUIREMENT, done: hasActivePrompts },
     { ...VISIBILITY_REQUIREMENT, done: snapshotReady },
+    { ...COMPETITORS_REQUIREMENT, done: hasCompetitors },
   ];
+  const actionPlanRequirements = sourcesRequirements;
+  const actionPlanReady = actionPlanRequirements.every(
+    (requirement) => requirement.done,
+  );
+  const sourcesReady = actionPlanReady;
   const [board, setBoard] = useState(initialBoard);
   const [discovered, setDiscovered] = useState(initialDiscovered);
   const [lastDiscoveredAt, setLastDiscoveredAt] = useState(discoveredAt);
@@ -461,7 +481,6 @@ export function Recommendations({
       {page === "action-plan" ? (
         <ActionPlan
           listTab={listTab}
-          snapshotReady={snapshotReady}
           board={board}
           openTasks={openTasks}
           archivedTasks={archivedTasks}
@@ -470,9 +489,9 @@ export function Recommendations({
           updatingId={updatingId}
           gitlabReady={gitlabReady}
           schedule={schedule}
-          hasCompetitors={hasCompetitors}
-          competitorRequirements={competitorRequirements}
+          actionPlanReady={actionPlanReady}
           actionPlanRequirements={actionPlanRequirements}
+          hasBrandDomain={hasBrandDomain}
           onOpenSchedule={() => {
             setDraftSchedule(schedule);
             setScheduleOpen(true);
@@ -498,8 +517,8 @@ export function Recommendations({
           busy={Boolean(busy)}
           updatingSourceHost={updatingSourceHost}
           schedule={schedule}
-          hasCompetitors={hasCompetitors}
-          competitorRequirements={competitorRequirements}
+          sourcesReady={sourcesReady}
+          sourcesRequirements={sourcesRequirements}
           onOpenSchedule={() => {
             setDraftSchedule(schedule);
             setScheduleOpen(true);

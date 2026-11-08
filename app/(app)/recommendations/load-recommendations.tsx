@@ -56,6 +56,9 @@ async function RecommendationsContent({
           initialDiscovered={discoveredSources}
           discoveredAt={discoveredStore?.discoveredAt ?? null}
           initialSourceStatuses={initialSourceStatuses}
+          hasBrandName={brand.names.length > 0}
+          hasBrandDomain={brand.domains.length > 0}
+          hasActivePrompts={prompts.some((prompt) => prompt.active)}
           competitorCount={brand.competitors.length}
         />
       </Suspense>

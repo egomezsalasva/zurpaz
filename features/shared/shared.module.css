@@ -147,6 +147,45 @@
   cursor: not-allowed;
 }
 
+.softActionTip {
+  position: relative;
+  display: inline-flex;
+}
+
+.softActionTipBubble {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: max-content;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--background);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) translateY(-4px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease,
+    visibility 0.12s ease;
+}
+
+.softActionTip:hover .softActionTipBubble,
+.softActionTip:focus-within .softActionTipBubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
 .disabledActionTip {
   position: relative;
   display: inline-flex;
@@ -161,26 +200,32 @@
 .disabledActionTipBubble {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
-  z-index: 5;
+  top: calc(100% + 8px);
+  z-index: 20;
   width: max-content;
-  max-width: 240px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: var(--text-primary);
   color: var(--background);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.45;
   text-align: left;
   white-space: normal;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-50%) translateY(4px);
+  transform: translateX(-50%) translateY(-4px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
   transition:
     opacity 0.12s ease,
     transform 0.12s ease,
     visibility 0.12s ease;
+}
+
+.disabledActionTipBubbleStart {
+  left: 0;
+  transform: translateY(-4px);
 }
 
 .disabledActionTipBubble::after {
@@ -188,7 +233,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 100%;
+  bottom: 100%;
   height: 10px;
 }
 
@@ -200,19 +245,135 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.disabledActionTip:hover .disabledActionTipBubbleStart,
+.disabledActionTip:focus-within .disabledActionTipBubbleStart {
+  transform: translateY(0);
+}
+
+.actionRequirementsGuide {
+  color: inherit;
+}
+
+.actionRequirementsGuideLight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.actionRequirementsIntroLight {
+  margin: 0;
+  max-width: 380px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.actionRequirementsListLight {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 320px);
+  text-align: left;
+}
+
+.actionRequirementsItemLight,
+.actionRequirementsItemDoneLight {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 20px;
+}
+
+.actionRequirementsMarkLight {
+  display: inline-flex;
+  color: var(--text-secondary);
+  opacity: 0.45;
+}
+
+.actionRequirementsItemDoneLight .actionRequirementsMarkLight {
+  color: var(--text-primary);
+  opacity: 0.9;
+}
+
+.actionRequirementsLinkLight {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--text-primary) 35%,
+    transparent
+  );
+}
+
+.actionRequirementsLinkLight:hover {
+  text-decoration-color: currentColor;
+}
+
+.actionRequirementsPendingLight {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.actionRequirementsDoneLight {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.disabledActionTipIntro {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
 .disabledActionTipList {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 6px;
+  gap: 7px;
 }
 
-.disabledActionTipDone {
+.disabledActionTipItem,
+.disabledActionTipItemDone {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.disabledActionTipItemDone .disabledActionTipMark {
+  color: currentColor;
+  opacity: 1;
+}
+
+.disabledActionTipItem .disabledActionTipMark {
+  color: currentColor;
+  opacity: 0.4;
+}
+
+.disabledActionTipMark {
   display: inline-flex;
-  align-items: flex-start;
-  gap: 6px;
-  opacity: 0.72;
+  margin-top: 1px;
+}
+
+.disabledActionTipDoneLabel {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  opacity: 0.7;
 }
 
 .disabledActionTipLink {
@@ -226,5 +387,5 @@
 }
 
 .disabledActionTipPending {
-  display: inline-flex;
+  display: inline;
 }

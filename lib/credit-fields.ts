@@ -4,6 +4,6 @@ export type Credits = {
 };
 
 export const DEFAULT_CREDITS: Credits = {
-  balanceUsd: 50,
-  startingBalanceUsd: 50,
+  balanceUsd: 5,
+  startingBalanceUsd: 5,
 };

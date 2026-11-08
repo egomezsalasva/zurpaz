@@ -163,6 +163,17 @@
   margin-bottom: var(--space-3);
 }
 
+.chartEmptyCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 236px;
+  padding: 24px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-bg));
+}
+
 .chatgptLine {
   fill: none;
   stroke: #2f6fed;

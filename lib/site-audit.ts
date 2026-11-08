@@ -15,7 +15,7 @@ const MAX_PAGES_PER_SITE = 30;
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_HTML_CHARS = 400_000;
 const SUMMARY_CHARS = 900;
-const USER_AGENT = "zurpaz-aeo-tool/1.0 (+site-audit)";
+const USER_AGENT = "zurpaz/1.0 (+site-audit)";
 
 /** Audit first-party sites from configured brand domains (https://{domain}). */
 export async function auditBrandSites(domains: string[]): Promise<SiteAudit[]> {

@@ -159,7 +159,7 @@ async function fetchHtml(url: string): Promise<string> {
     redirect: "follow",
     headers: {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "User-Agent": "zurpaz-aeo-tool/1.0 (+source-contacts)",
+      "User-Agent": "zurpaz/1.0 (+source-contacts)",
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });

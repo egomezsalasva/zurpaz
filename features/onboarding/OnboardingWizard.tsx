@@ -1,6 +1,5 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -10,6 +9,7 @@ import {
   saveOnboardingDomainAction,
   saveOnboardingProductAction,
   saveOnboardingPromptsAction,
+  updateOnboardingPasswordAction,
 } from "@/app/onboarding-actions";
 import { AutoGrowTextarea } from "@/features/onboarding/AutoGrowTextarea";
 import styles from "@/features/onboarding/onboarding.module.css";
@@ -55,7 +55,6 @@ function createPromptDraft(text = ""): PromptDraft {
 
 export function OnboardingWizard() {
   const router = useRouter();
-  const { user, isLoaded } = useUser();
   const [stepIndex, setStepIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,7 +70,6 @@ export function OnboardingWizard() {
   const [promptDrafts, setPromptDrafts] = useState<PromptDraft[]>([]);
   const [competitorText, setCompetitorText] = useState("");
   const [competitorDrafts, setCompetitorDrafts] = useState<string[]>([]);
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [overflowing, setOverflowing] = useState(false);
   const frameRef = useRef<HTMLElement>(null);
@@ -181,26 +179,10 @@ export function OnboardingWizard() {
           return;
         }
       } else if (step === "password") {
-        if (currentPassword || newPassword) {
-          if (!isLoaded || !user) {
-            setError("Account is still loading. Try again in a moment.");
-            return;
-          }
-          if (!currentPassword || !newPassword) {
-            setError("Enter both your current and new password, or skip.");
-            return;
-          }
-          try {
-            await user.updatePassword({
-              currentPassword,
-              newPassword,
-            });
-          } catch (updateError) {
-            setError(
-              updateError instanceof Error
-                ? updateError.message
-                : "Could not update password.",
-            );
+        if (newPassword.trim()) {
+          const result = await updateOnboardingPasswordAction(newPassword);
+          if (result && "error" in result) {
+            setError(result.error);
             return;
           }
         }
@@ -381,34 +363,34 @@ export function OnboardingWizard() {
       }
     >
       <p className={styles.brand}>Zurpaz</p>
-      <ol className={styles.stepper} aria-label="Onboarding steps">
-        {STEPS.filter((item) => item.id !== "password").map((item, index) => {
-          const onPasswordStep = step === "password";
-          const state = onPasswordStep
-            ? "done"
-            : index < stepIndex
-              ? "done"
-              : index === stepIndex
-                ? "current"
-                : "upcoming";
-          return (
-            <li
-              key={item.id}
-              className={
-                state === "done"
-                  ? styles.stepDone
-                  : state === "current"
-                    ? styles.stepCurrent
-                    : styles.stepUpcoming
-              }
-              aria-current={state === "current" ? "step" : undefined}
-            >
-              <span className={styles.stepDot} aria-hidden="true" />
-              <span className={styles.stepLabel}>{item.label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      {step !== "password" ? (
+        <ol className={styles.stepper} aria-label="Onboarding steps">
+          {STEPS.filter((item) => item.id !== "password").map((item, index) => {
+            const state =
+              index < stepIndex
+                ? "done"
+                : index === stepIndex
+                  ? "current"
+                  : "upcoming";
+            return (
+              <li
+                key={item.id}
+                className={
+                  state === "done"
+                    ? styles.stepDone
+                    : state === "current"
+                      ? styles.stepCurrent
+                      : styles.stepUpcoming
+                }
+                aria-current={state === "current" ? "step" : undefined}
+              >
+                <span className={styles.stepDot} aria-hidden="true" />
+                <span className={styles.stepLabel}>{item.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
       <form className={styles.panel} onSubmit={(event) => void goNext(event)}>
         <div className={styles.intro}>
           {renderStepTitle(step)}
@@ -731,16 +713,6 @@ export function OnboardingWizard() {
           {step === "password" ? (
             <div className={styles.stack}>
               <label className={styles.field}>
-                Current password
-                <input
-                  className={styles.input}
-                  type="password"
-                  value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                  autoComplete="current-password"
-                />
-              </label>
-              <label className={styles.field}>
                 New password
                 <input
                   className={styles.input}
@@ -748,6 +720,7 @@ export function OnboardingWizard() {
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   autoComplete="new-password"
+                  autoFocus
                 />
               </label>
             </div>
@@ -825,7 +798,8 @@ function renderStepCopy(step: Step) {
     prompts:
       "You need at least one active prompt to run Brand Visibility. You can add more later.",
     competitors: "Competitors unlock share-of-voice and source discovery.",
-    password: "Update the invite password now, or keep the current one.",
+    password:
+      "Set a new password for this account, or skip to keep the invite one. If you forget the new password, you’ll need to contact the person who shared your credentials.",
   };
   return <p className={styles.copy}>{copy[step]}</p>;
 }

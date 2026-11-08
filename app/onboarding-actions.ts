@@ -1,5 +1,6 @@
 "use server";
 
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import {
   addBrandDomain,
@@ -125,6 +126,27 @@ export async function completeOnboardingAction(): Promise<OnboardingActionState>
   try {
     await markOnboardingComplete();
     revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function updateOnboardingPasswordAction(
+  newPassword: string,
+): Promise<OnboardingActionState> {
+  try {
+    const password = newPassword.trim();
+    if (!password) return { error: "Enter a new password, or skip." };
+    if (password.length < 8) {
+      return { error: "Password must be at least 8 characters." };
+    }
+
+    const { userId } = await auth();
+    if (!userId) return { error: "You need to be signed in." };
+
+    const client = await clerkClient();
+    await client.users.updateUser(userId, { password });
     return { ok: true };
   } catch (error) {
     return { error: messageFrom(error) };

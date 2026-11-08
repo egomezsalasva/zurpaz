@@ -74,3 +74,9 @@ next-env.d.ts
 
 *storybook.log
 storybook-static
+
+# local pnpm content-addressable store
+.pnpm-store
+
+# allow committing the example env template
+!.env.example

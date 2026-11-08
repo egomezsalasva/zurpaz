@@ -1,0 +1,48 @@
+import { Suspense, type ReactNode } from "react";
+import { CreditsProvider } from "@/app/credits-provider";
+import { Sidenav } from "@/app/sidenav";
+import { Topbar } from "@/app/topbar";
+import { DEFAULT_CREDITS, type Credits } from "@/lib/credit-fields";
+import { readCredits } from "@/lib/credits";
+import styles from "@/app/page.module.css";
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        <Suspense fallback={null}>
+          <Sidenav />
+        </Suspense>
+        <Suspense
+          fallback={<MainShell credits={DEFAULT_CREDITS}>{children}</MainShell>}
+        >
+          <CreditsMain>{children}</CreditsMain>
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+async function CreditsMain({ children }: { children: ReactNode }) {
+  const credits = await readCredits();
+  return <MainShell credits={credits}>{children}</MainShell>;
+}
+
+function MainShell({
+  credits,
+  children,
+}: {
+  credits: Credits;
+  children: ReactNode;
+}) {
+  return (
+    <CreditsProvider initial={credits}>
+      <div className={styles.main}>
+        <Topbar />
+        <div className={styles.content}>
+          <div className={styles.panel}>{children}</div>
+        </div>
+      </div>
+    </CreditsProvider>
+  );
+}

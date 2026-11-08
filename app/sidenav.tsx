@@ -1,5 +1,6 @@
 "use client";
 
+import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -67,7 +68,7 @@ export function Sidenav() {
   return (
     <aside className={styles.sidenav}>
       <div className={styles.brand}>
-        <p className={styles.brandName}>21 Analytics</p>
+        <p className={styles.brandName}>Zurpaz</p>
       </div>
 
       <nav className={styles.nav} aria-label="Main">
@@ -183,6 +184,14 @@ export function Sidenav() {
           ) : null}
         </div>
       </nav>
+
+      <div className={styles.navBottom}>
+        <SignOutButton>
+          <button type="button" className={styles.navLeaf}>
+            Sign out
+          </button>
+        </SignOutButton>
+      </div>
     </aside>
   );
 }

@@ -2,16 +2,18 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Auth (Clerk)
+
+1. Create an app in the [Clerk dashboard](https://dashboard.clerk.com).
+2. Copy `.env.example` to `.env` and paste `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` from **API Keys**.
+3. Keep the `NEXT_PUBLIC_CLERK_SIGN_*` URLs as in `.env.example`.
+
+`/` is a public marketing top fold. Product routes are protected by `proxy.ts`; unauthenticated users go to `/sign-in` (embedded Clerk UI on your domain). After login you land on `/dashboard/visibility`. Sign out via the sidenav.
+
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

@@ -37,6 +37,16 @@ import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import shared from "@/features/shared/shared.module.css";
 
+const COMPETITORS_REQUIREMENT = {
+  label: "Add competitors",
+  href: "/settings/competitors",
+} as const;
+
+const VISIBILITY_REQUIREMENT = {
+  label: "Run Brand Visibility",
+  href: "/dashboard/visibility",
+} as const;
+
 export function Recommendations({
   page,
   snapshot,
@@ -44,6 +54,7 @@ export function Recommendations({
   initialDiscovered,
   discoveredAt,
   initialSourceStatuses,
+  competitorCount,
 }: {
   page: "action-plan" | "sources";
   snapshot: RecommendationSnapshot | null;
@@ -51,7 +62,17 @@ export function Recommendations({
   initialDiscovered: OpportunitySource[];
   discoveredAt: string | null;
   initialSourceStatuses: OpportunitySourceStatuses;
+  competitorCount: number;
 }) {
+  const hasCompetitors = competitorCount > 0;
+  const snapshotReady = Boolean(snapshot);
+  const competitorRequirements = [
+    { ...COMPETITORS_REQUIREMENT, done: hasCompetitors },
+  ];
+  const actionPlanRequirements = [
+    { ...COMPETITORS_REQUIREMENT, done: hasCompetitors },
+    { ...VISIBILITY_REQUIREMENT, done: snapshotReady },
+  ];
   const [board, setBoard] = useState(initialBoard);
   const [discovered, setDiscovered] = useState(initialDiscovered);
   const [lastDiscoveredAt, setLastDiscoveredAt] = useState(discoveredAt);
@@ -440,7 +461,7 @@ export function Recommendations({
       {page === "action-plan" ? (
         <ActionPlan
           listTab={listTab}
-          snapshotReady={Boolean(snapshot)}
+          snapshotReady={snapshotReady}
           board={board}
           openTasks={openTasks}
           archivedTasks={archivedTasks}
@@ -449,6 +470,9 @@ export function Recommendations({
           updatingId={updatingId}
           gitlabReady={gitlabReady}
           schedule={schedule}
+          hasCompetitors={hasCompetitors}
+          competitorRequirements={competitorRequirements}
+          actionPlanRequirements={actionPlanRequirements}
           onOpenSchedule={() => {
             setDraftSchedule(schedule);
             setScheduleOpen(true);
@@ -474,6 +498,8 @@ export function Recommendations({
           busy={Boolean(busy)}
           updatingSourceHost={updatingSourceHost}
           schedule={schedule}
+          hasCompetitors={hasCompetitors}
+          competitorRequirements={competitorRequirements}
           onOpenSchedule={() => {
             setDraftSchedule(schedule);
             setScheduleOpen(true);

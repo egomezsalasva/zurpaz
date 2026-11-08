@@ -24,6 +24,7 @@ import {
   remainingJobsForSample,
   sampleAttemptsComplete,
 } from "@/features/dashboard/visibility/sample/run-sample";
+import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import {
   type ScheduleCadence,
@@ -89,7 +90,30 @@ export function Visibility({
     useState<PdfExportOptions>(DEFAULT_PDF_OPTIONS);
   const { setCredits } = useCredits();
   const active = prompts.filter((prompt) => prompt.active);
+  const hasBrand = brand.names.length > 0;
+  const hasActivePrompts = active.length > 0;
+  const runRequirements = [
+    {
+      label: "Set your brand name",
+      done: hasBrand,
+      href: "/settings/brand",
+    },
+    {
+      label: "Add active prompts",
+      done: hasActivePrompts,
+      href: "/prompts",
+    },
+  ];
+  const runBlocked = !hasBrand || !hasActivePrompts;
   const selectedNames = brand.names.filter((name) => !offNames.includes(name));
+  const hasRuns = runs.length > 0;
+  const pdfRequirements = [
+    {
+      label: "Complete at least one run",
+      done: hasRuns,
+    },
+  ];
+  const pdfBlocked = !hasRuns;
   const scopedRuns = filterRuns(
     runs.map((run) => ({
       ...run,
@@ -122,7 +146,7 @@ export function Visibility({
   }
 
   async function runSample() {
-    if (running || active.length === 0) return;
+    if (running || runBlocked) return;
     const sampleId = crypto.randomUUID();
     setChosenSampleId(sampleId);
     setRunning(true);
@@ -232,26 +256,37 @@ export function Visibility({
         </section>
         <div className={styles.runControl}>
           <div className={styles.runRow}>
-            <button
-              type="button"
-              className={styles.scheduleButton}
-              onClick={() => {
-                setDraftSchedule(schedule);
-                setScheduleOpen(true);
-              }}
+            <DisabledActionTip
+              requirements={runRequirements}
+              active={runBlocked}
             >
-              <RecurringIcon />
-              Running {scheduleLabel(schedule)}
-            </button>
-            <button
-              type="button"
-              className={styles.runButton}
-              onClick={runSample}
-              disabled={running || active.length === 0}
-              aria-busy={running}
+              <button
+                type="button"
+                className={styles.scheduleButton}
+                onClick={() => {
+                  setDraftSchedule(schedule);
+                  setScheduleOpen(true);
+                }}
+                disabled={runBlocked}
+              >
+                <RecurringIcon />
+                Running {scheduleLabel(schedule)}
+              </button>
+            </DisabledActionTip>
+            <DisabledActionTip
+              requirements={runRequirements}
+              active={runBlocked}
             >
-              {running ? progress : "Run"}
-            </button>
+              <button
+                type="button"
+                className={styles.runButton}
+                onClick={runSample}
+                disabled={running || runBlocked}
+                aria-busy={running}
+              >
+                {running ? progress : "Run"}
+              </button>
+            </DisabledActionTip>
             <button
               type="button"
               className={vis.filterButton}
@@ -269,18 +304,24 @@ export function Visibility({
             >
               <FilterIcon />
             </button>
-            <button
-              type="button"
-              className={vis.filterButton}
-              onClick={() => {
-                setDraftPdfOptions(DEFAULT_PDF_OPTIONS);
-                setPdfOpen(true);
-              }}
-              aria-label="Download PDF"
-              title="Download PDF"
+            <DisabledActionTip
+              requirements={pdfRequirements}
+              active={pdfBlocked}
             >
-              <PdfIcon />
-            </button>
+              <button
+                type="button"
+                className={vis.filterButton}
+                onClick={() => {
+                  setDraftPdfOptions(DEFAULT_PDF_OPTIONS);
+                  setPdfOpen(true);
+                }}
+                disabled={pdfBlocked}
+                aria-label="Download PDF"
+                title={pdfBlocked ? undefined : "Download PDF"}
+              >
+                <PdfIcon />
+              </button>
+            </DisabledActionTip>
           </div>
           {note ? <p className={styles.error}>{note}</p> : null}
         </div>

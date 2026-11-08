@@ -244,6 +244,11 @@
   opacity: 0.9;
 }
 
+.filterButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .filterCountRow {
   display: flex;
   align-items: center;

@@ -7,6 +7,10 @@ import {
 } from "@/features/shared/schedule/schedule";
 import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
+import {
+  DisabledActionTip,
+  type ActionRequirement,
+} from "@/features/shared/DisabledActionTip";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
@@ -25,6 +29,9 @@ export function ActionPlan({
   updatingId,
   gitlabReady,
   schedule,
+  hasCompetitors,
+  competitorRequirements,
+  actionPlanRequirements,
   onOpenSchedule,
   onExpand,
   onSetListTab,
@@ -45,6 +52,9 @@ export function ActionPlan({
   updatingId: string | null;
   gitlabReady: boolean;
   schedule: ScheduleCadence;
+  hasCompetitors: boolean;
+  competitorRequirements: ActionRequirement[];
+  actionPlanRequirements: ActionRequirement[];
   onOpenSchedule: () => void;
   onExpand: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
@@ -58,26 +68,48 @@ export function ActionPlan({
   ) => Promise<boolean>;
   onReopen: (id: string) => void;
 }) {
+  const isFirstBuild = !board || board.tasks.length === 0;
+  const scheduleDisabled = !hasCompetitors;
+  const expandBlocked = !hasCompetitors || !snapshotReady;
+  const expandDisabled = expandBlocked || busyExpand || discovering;
+
   return (
     <>
       <div className={reco.recoTabActions}>
-        <button
-          type="button"
-          className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
-          onClick={onOpenSchedule}
+        <DisabledActionTip
+          requirements={competitorRequirements}
+          active={scheduleDisabled}
         >
-          <RecurringIcon />
-          Running {scheduleLabel(schedule)}
-        </button>
-        <button
-          type="button"
-          className={`${styles.runButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
-          onClick={onExpand}
-          disabled={!snapshotReady || busyExpand || discovering}
-          aria-busy={busyExpand}
+          <button
+            type="button"
+            className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
+            onClick={onOpenSchedule}
+            disabled={scheduleDisabled}
+          >
+            <RecurringIcon />
+            Running {scheduleLabel(schedule)}
+          </button>
+        </DisabledActionTip>
+        <DisabledActionTip
+          requirements={actionPlanRequirements}
+          active={expandBlocked}
         >
-          {busyExpand ? "Expanding…" : "Expand Action Plan"}
-        </button>
+          <button
+            type="button"
+            className={`${styles.runButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
+            onClick={onExpand}
+            disabled={expandDisabled}
+            aria-busy={busyExpand}
+          >
+            {busyExpand
+              ? isFirstBuild
+                ? "Building…"
+                : "Expanding…"
+              : isFirstBuild
+                ? "Build Action Plan"
+                : "Expand Action Plan"}
+          </button>
+        </DisabledActionTip>
       </div>
 
       <section className={reco.recoPanel}>
@@ -135,7 +167,7 @@ export function ActionPlan({
                 </p>
               ) : (
                 <p className={styles.summary}>
-                  No tasks yet. Expand the action plan to generate some.
+                  No tasks yet. Build the action plan to generate some.
                 </p>
               )}
             </div>

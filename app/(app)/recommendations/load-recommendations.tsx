@@ -56,6 +56,7 @@ async function RecommendationsContent({
           initialDiscovered={discoveredSources}
           discoveredAt={discoveredStore?.discoveredAt ?? null}
           initialSourceStatuses={initialSourceStatuses}
+          competitorCount={brand.competitors.length}
         />
       </Suspense>
     );

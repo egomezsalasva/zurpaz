@@ -5,6 +5,10 @@ import {
   scheduleLabel,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
+import {
+  DisabledActionTip,
+  type ActionRequirement,
+} from "@/features/shared/DisabledActionTip";
 import { SourceCard } from "@/features/recommendations/sources/SourceCard";
 import type { OpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
 import type { OpportunitySource } from "@/lib/recommendation-sources";
@@ -22,6 +26,8 @@ export function SourcesPanel({
   busy,
   updatingSourceHost,
   schedule,
+  hasCompetitors,
+  competitorRequirements,
   onOpenSchedule,
   onDiscover,
   onSetListTab,
@@ -38,32 +44,52 @@ export function SourcesPanel({
   busy: boolean;
   updatingSourceHost: string | null;
   schedule: ScheduleCadence;
+  hasCompetitors: boolean;
+  competitorRequirements: ActionRequirement[];
   onOpenSchedule: () => void;
   onDiscover: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (host: string) => void;
   onClose: (host: string) => void;
 }) {
+  const competitorsBlocked = !hasCompetitors;
+  const isFirstDiscover = sources.length === 0;
+
   return (
     <>
       <div className={reco.recoTabActions}>
-        <button
-          type="button"
-          className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
-          onClick={onOpenSchedule}
+        <DisabledActionTip
+          requirements={competitorRequirements}
+          active={competitorsBlocked}
         >
-          <RecurringIcon />
-          Running {scheduleLabel(schedule)}
-        </button>
-        <button
-          type="button"
-          className={`${reco.recoSecondaryButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
-          onClick={onDiscover}
-          disabled={busy || discovering}
-          aria-busy={discovering}
+          <button
+            type="button"
+            className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
+            onClick={onOpenSchedule}
+            disabled={competitorsBlocked}
+          >
+            <RecurringIcon />
+            Running {scheduleLabel(schedule)}
+          </button>
+        </DisabledActionTip>
+        <DisabledActionTip
+          requirements={competitorRequirements}
+          active={competitorsBlocked}
         >
-          {discovering ? "Discovering…" : "Discover More Sources"}
-        </button>
+          <button
+            type="button"
+            className={`${reco.recoSecondaryButton} ${reco.recoTabActionControl} ${reco.recoTabActionPrimary}`}
+            onClick={onDiscover}
+            disabled={competitorsBlocked || busy || discovering}
+            aria-busy={discovering}
+          >
+            {discovering
+              ? "Discovering…"
+              : isFirstDiscover
+                ? "Discover Sources"
+                : "Discover More Sources"}
+          </button>
+        </DisabledActionTip>
       </div>
       {discoverStatus ? (
         <p className={reco.recoDiscoverStatus} aria-live="polite">

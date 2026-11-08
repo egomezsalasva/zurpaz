@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { OnboardingWizard } from "@/features/onboarding/OnboardingWizard";
 import { isOnboardingComplete } from "@/lib/onboarding";
-import styles from "../onboarding.module.css";
+import styles from "@/features/onboarding/onboarding.module.css";
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<OnboardingPlaceholder />}>
+    <Suspense fallback={<OnboardingLoading />}>
       <OnboardingGate />
     </Suspense>
   );
@@ -16,18 +17,15 @@ async function OnboardingGate() {
     redirect("/dashboard/visibility");
   }
 
-  return <OnboardingPlaceholder />;
+  return <OnboardingWizard />;
 }
 
-function OnboardingPlaceholder() {
+function OnboardingLoading() {
   return (
     <main className={styles.frame}>
       <p className={styles.brand}>Zurpaz</p>
       <h1 className={styles.title}>Set up your workspace</h1>
-      <p className={styles.copy}>
-        Initial setup is next. For now you&apos;ve signed in successfully — the
-        guided onboarding steps land in the following chunk.
-      </p>
+      <p className={styles.copy}>Loading…</p>
     </main>
   );
 }

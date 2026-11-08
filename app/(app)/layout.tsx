@@ -1,12 +1,29 @@
 import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { CreditsProvider } from "@/app/credits-provider";
 import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
 import { DEFAULT_CREDITS, type Credits } from "@/lib/credit-fields";
 import { readCredits } from "@/lib/credits";
+import { isOnboardingComplete } from "@/lib/onboarding";
 import styles from "@/app/page.module.css";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<AppShell>{children}</AppShell>}>
+      <OnboardingAppGate>{children}</OnboardingAppGate>
+    </Suspense>
+  );
+}
+
+async function OnboardingAppGate({ children }: { children: ReactNode }) {
+  if (!(await isOnboardingComplete())) {
+    redirect("/onboarding");
+  }
+  return <AppShell>{children}</AppShell>;
+}
+
+function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={styles.page}>
       <div className={styles.shell}>

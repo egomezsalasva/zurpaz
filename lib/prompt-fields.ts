@@ -51,3 +51,46 @@ export type Prompt = {
 export function isLanguage(value: string): value is Language {
   return value === "en" || value === "de";
 }
+
+/** Best-effort country from prompt wording; falls back to default. */
+export function inferPromptCountry(text: string): Country {
+  const value = text.toLowerCase();
+  if (
+    /\b(liechtenstein|liechtensteinische)\b/.test(value) ||
+    value.includes("liechtensteinische")
+  ) {
+    return "LI";
+  }
+  if (
+    /\b(switzerland|swiss|schweizer|schweiz)\b/.test(value) ||
+    value.includes("schweizer")
+  ) {
+    return "CH";
+  }
+  if (/\b(united kingdom|u\.?k\.?|british|england)\b/.test(value)) {
+    return "GB";
+  }
+  if (/\b(france|french|französisch)\b/.test(value)) {
+    return "FR";
+  }
+  if (/\b(germany|german|deutschland|deutsche)\b/.test(value)) {
+    return "DE";
+  }
+  if (/\b(sweden|swedish|schwedisch)\b/.test(value)) {
+    return "SE";
+  }
+  if (/\b(italy|italian|italienisch)\b/.test(value)) {
+    return "IT";
+  }
+  if (/\b(united states|u\.?s\.?a?\.?|american)\b/.test(value)) {
+    return "US";
+  }
+  return DEFAULT_COUNTRY;
+}
+
+export function inferPromptLanguage(text: string): Language {
+  const value = text.toLowerCase();
+  if (/[äöüß]/.test(value) || /\bfür\b/.test(value)) return "de";
+  if (/\b(schweizer|liechtensteinische|deutsche)\b/.test(value)) return "de";
+  return "en";
+}

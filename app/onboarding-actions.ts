@@ -1,0 +1,140 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import {
+  addBrandDomain,
+  addBrandName,
+  addCompetitor,
+  readBrand,
+} from "@/lib/brand";
+import { markOnboardingComplete } from "@/lib/onboarding";
+import { addPrompt } from "@/lib/prompts";
+import {
+  DEFAULT_COUNTRY,
+  inferPromptLanguage,
+  isCountry,
+  isLanguage,
+} from "@/lib/prompt-fields";
+
+export type OnboardingActionState = { error: string } | { ok: true } | null;
+
+export async function saveOnboardingCompanyAction(
+  companyName: string,
+): Promise<OnboardingActionState> {
+  try {
+    const name = companyName.trim();
+    if (!name) return { error: "Company name is required." };
+    const brand = await readBrand();
+    if (!brand.names.some((item) => sameText(item, name))) {
+      await addBrandName(name);
+    }
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function saveOnboardingProductAction(
+  productNames: string[],
+): Promise<OnboardingActionState> {
+  try {
+    const brand = await readBrand();
+    for (const raw of productNames) {
+      const name = raw.trim();
+      if (!name) continue;
+      if (brand.names.some((item) => sameText(item, name))) continue;
+      await addBrandName(name);
+      brand.names.push(name);
+    }
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function saveOnboardingDomainAction(
+  domains: string[],
+): Promise<OnboardingActionState> {
+  try {
+    for (const raw of domains) {
+      const value = raw.trim();
+      if (!value) continue;
+      try {
+        await addBrandDomain(value);
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "That domain is already in the list."
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function saveOnboardingPromptsAction(
+  prompts: { text: string; country: string; language?: string }[],
+): Promise<OnboardingActionState> {
+  try {
+    for (const prompt of prompts) {
+      const text = prompt.text.trim();
+      if (!text) continue;
+      const country = isCountry(prompt.country)
+        ? prompt.country
+        : DEFAULT_COUNTRY;
+      const rawLanguage = prompt.language ?? "";
+      const language = isLanguage(rawLanguage)
+        ? rawLanguage
+        : inferPromptLanguage(text);
+      await addPrompt({
+        text,
+        country,
+        language,
+      });
+    }
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function saveOnboardingCompetitorsAction(
+  names: string[],
+): Promise<OnboardingActionState> {
+  try {
+    const brand = await readBrand();
+    for (const raw of names) {
+      const name = raw.trim();
+      if (!name) continue;
+      if (brand.competitors.some((item) => sameText(item, name))) continue;
+      await addCompetitor(name);
+      brand.competitors.push(name);
+    }
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+export async function completeOnboardingAction(): Promise<OnboardingActionState> {
+  try {
+    await markOnboardingComplete();
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+}
+
+function sameText(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+function messageFrom(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong.";
+}

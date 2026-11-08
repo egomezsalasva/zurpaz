@@ -1,4 +1,13 @@
-import { numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -16,6 +25,14 @@ export const workspaces = pgTable("workspaces", {
   })
     .notNull()
     .default("5"),
+  brand: jsonb("brand")
+    .$type<BrandSettings>()
+    .notNull()
+    .default({
+      names: [...DEFAULT_BRAND.names],
+      domains: [...DEFAULT_BRAND.domains],
+      competitors: [...DEFAULT_BRAND.competitors],
+    }),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),
@@ -24,5 +41,21 @@ export const workspaces = pgTable("workspaces", {
     .defaultNow(),
 });
 
+export const prompts = pgTable("prompts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  country: text("country").notNull(),
+  language: text("language").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type Workspace = typeof workspaces.$inferSelect;
 export type NewWorkspace = typeof workspaces.$inferInsert;
+export type PromptRow = typeof prompts.$inferSelect;
+export type NewPromptRow = typeof prompts.$inferInsert;

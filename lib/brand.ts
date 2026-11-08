@@ -1,28 +1,12 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import { eq } from "drizzle-orm";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
-
-const dataDir = path.join(process.cwd(), "data");
-const brandPath = path.join(dataDir, "brand.json");
-
-let writeTail: Promise<void> = Promise.resolve();
+import { getDb } from "@/lib/db";
+import { workspaces } from "@/lib/db/schema";
+import { ensureWorkspace } from "@/lib/workspace";
 
 export async function readBrand(): Promise<BrandSettings> {
-  await connection();
-  try {
-    return parseBrand(await readFile(brandPath, "utf8"));
-  } catch (error) {
-    if (!isMissingFile(error)) throw error;
-  }
-  const empty: BrandSettings = {
-    names: [...DEFAULT_BRAND.names],
-    domains: [...DEFAULT_BRAND.domains],
-    competitors: [...DEFAULT_BRAND.competitors],
-  };
-  await writeBrand(empty);
-  return empty;
+  const { workspace } = await ensureWorkspace();
+  return normalizeBrand(workspace.brand);
 }
 
 export async function addBrandName(value: string): Promise<void> {
@@ -76,66 +60,32 @@ export async function removeCompetitor(value: string): Promise<void> {
 async function updateBrand(
   change: (brand: BrandSettings) => void,
 ): Promise<void> {
-  const write = writeTail.then(
-    async () => {
-      const brand = await readStoredBrand();
-      change(brand);
-      await writeBrand(brand);
-    },
-    async () => {
-      const brand = await readStoredBrand();
-      change(brand);
-      await writeBrand(brand);
-    },
-  );
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
+  const { workspace } = await ensureWorkspace();
+  const brand = normalizeBrand(workspace.brand);
+  change(brand);
+
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ brand })
+    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
 }
 
-async function readStoredBrand(): Promise<BrandSettings> {
-  try {
-    return parseBrand(await readFile(brandPath, "utf8"));
-  } catch (error) {
-    if (!isMissingFile(error)) throw error;
+function normalizeBrand(value: unknown): BrandSettings {
+  if (!isRecord(value) || !Array.isArray(value.names)) {
     return {
       names: [...DEFAULT_BRAND.names],
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
     };
   }
-}
-
-async function writeBrand(brand: BrandSettings): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.brand-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(brand, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, brandPath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
-}
-
-function parseBrand(raw: string): BrandSettings {
-  const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed) || !Array.isArray(parsed.names)) {
-    throw new Error("data/brand.json must list names.");
-  }
-  if (!Array.isArray(parsed.domains)) {
-    throw new Error("data/brand.json must list domains.");
-  }
   return {
-    names: parsed.names.map((item) => requireName(item)),
-    domains: parsed.domains.map((item) => requireDomain(item)),
-    competitors: Array.isArray(parsed.competitors)
-      ? parsed.competitors.map((item) => requireName(item))
+    names: value.names.map((item) => requireName(item)),
+    domains: Array.isArray(value.domains)
+      ? value.domains.map((item) => requireDomain(item))
+      : [],
+    competitors: Array.isArray(value.competitors)
+      ? value.competitors.map((item) => requireName(item))
       : [],
   };
 }
@@ -171,8 +121,4 @@ function sameText(left: string, right: string): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

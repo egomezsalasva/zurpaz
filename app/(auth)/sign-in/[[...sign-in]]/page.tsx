@@ -1,10 +1,5 @@
-import { SignIn } from "@clerk/nextjs";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
 export default function SignInPage() {
-  return (
-    <Suspense>
-      <SignIn />
-    </Suspense>
-  );
+  redirect("/?auth=sign-in");
 }

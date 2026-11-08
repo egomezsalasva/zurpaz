@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SignInButton } from "@/app/sign-in-button";
 import { HomeActions } from "./home-actions";
 import styles from "./marketing.module.css";
 
@@ -22,12 +23,7 @@ export default function MarketingHome() {
 function HomeActionsFallback() {
   return (
     <div className={styles.actions}>
-      <a className={styles.primary} href="/sign-up">
-        Get started
-      </a>
-      <a className={styles.secondary} href="/sign-in">
-        Sign in
-      </a>
+      <SignInButton className={styles.primary}>Sign in</SignInButton>
     </div>
   );
 }

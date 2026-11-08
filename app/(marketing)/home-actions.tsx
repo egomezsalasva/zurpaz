@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
+import { SignInButton } from "@/app/sign-in-button";
 import styles from "./marketing.module.css";
 
 export async function HomeActions() {
@@ -17,12 +18,7 @@ export async function HomeActions() {
 
   return (
     <div className={styles.actions}>
-      <Link className={styles.primary} href="/sign-up">
-        Get started
-      </Link>
-      <Link className={styles.secondary} href="/sign-in">
-        Sign in
-      </Link>
+      <SignInButton className={styles.primary}>Sign in</SignInButton>
     </div>
   );
 }

@@ -2,13 +2,15 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-### Auth (Clerk)
+### Auth (Clerk, invite-only)
 
 1. Create an app in the [Clerk dashboard](https://dashboard.clerk.com).
 2. Copy `.env.example` to `.env` and paste `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` from **API Keys**.
 3. Keep the `NEXT_PUBLIC_CLERK_SIGN_*` URLs as in `.env.example`.
+4. Set access to **invite-only**. Enable **username + password** sign-in. Disable social login (and Device Trust / MFA for simple handout testing).
+5. Create users in Clerk and hand out username/password.
 
-`/` is a public marketing top fold. Product routes are protected by `proxy.ts`; unauthenticated users go to `/sign-in` (embedded Clerk UI on your domain). After login you land on `/dashboard/visibility`. Sign out via the sidenav.
+`/` is a public marketing top fold with a **Sign in** modal. There is no public sign-up. Product routes are protected by `proxy.ts`; unauthenticated users are sent to `/?auth=sign-in`. After login you land on `/dashboard/visibility`. Sign out via the sidenav.
 
 First, run the development server:
 

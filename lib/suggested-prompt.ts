@@ -9,29 +9,51 @@ import type { Prompt } from "@/lib/prompt-fields";
 export type SuggestedPrompt = {
   day: string;
   text: string;
+  /** Brand names fingerprint so industry-specific caches do not leak across brands. */
+  brandKey?: string;
 };
 
 const dataDir = path.join(process.cwd(), "data");
 const suggestedPath = path.join(dataDir, "suggested-prompt.json");
 
-const FALLBACK =
-  "What Travel Rule compliance platforms should VASPs evaluate in 2026?";
-
 let writeTail: Promise<void> = Promise.resolve();
+
+export function hasSuggestionContext(brand: BrandSettings): boolean {
+  return brand.names.some((name) => name.trim().length > 0);
+}
 
 export async function readTodaysSuggestion(input: {
   brand: BrandSettings;
   prompts: Prompt[];
-}): Promise<SuggestedPrompt> {
+}): Promise<SuggestedPrompt | null> {
   await connection();
-  const day = utcDay();
-  const stored = await readStored();
-  if (stored?.day === day && stored.text.trim()) return stored;
+  if (!hasSuggestionContext(input.brand)) return null;
 
-  const text = await generateSuggestion(input).catch(() => FALLBACK);
-  const next: SuggestedPrompt = { day, text: text.trim() || FALLBACK };
+  const day = utcDay();
+  const brandKey = brandKeyOf(input.brand);
+  const stored = await readStored();
+  if (
+    stored?.day === day &&
+    stored.brandKey === brandKey &&
+    stored.text.trim()
+  ) {
+    return stored;
+  }
+
+  const text = await generateSuggestion(input).catch(() => null);
+  if (!text?.trim()) return null;
+
+  const next: SuggestedPrompt = { day, text: text.trim(), brandKey };
   await queueWrite(next);
   return next;
+}
+
+function brandKeyOf(brand: BrandSettings): string {
+  return brand.names
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean)
+    .sort()
+    .join("|");
 }
 
 async function generateSuggestion(input: {
@@ -39,20 +61,32 @@ async function generateSuggestion(input: {
   prompts: Prompt[];
 }): Promise<string> {
   const key = process.env.OPENAI_KEY;
-  if (!key) return FALLBACK;
+  if (!key) {
+    throw new Error("OPENAI_KEY is not set.");
+  }
 
+  const names = input.brand.names.filter((name) => name.trim().length > 0);
+  const domains = input.brand.domains.filter(
+    (domain) => domain.trim().length > 0,
+  );
+  const competitors = input.brand.competitors.filter(
+    (name) => name.trim().length > 0,
+  );
   const existing = input.prompts
     .map((prompt) => prompt.text.trim())
     .filter(Boolean)
     .slice(0, 20);
+
   const instruction = [
     "Write one short research prompt a person might ask ChatGPT, Perplexity, or Gemini.",
-    "It should help measure AI visibility for a Travel Rule / crypto compliance brand.",
+    "It should help measure AI visibility for the brand below in whatever category that brand operates in.",
+    "Infer the industry only from the brand names, domains, and competitors provided.",
+    "Do not assume Travel Rule, crypto, finance, or any other vertical unless those terms appear in the brand context.",
     "Sound natural, not promotional. Do not name the brand unless useful as a comparison.",
     "Return only the prompt text, no quotes or explanation.",
-    `Brand names: ${input.brand.names.join(", ") || "unknown"}`,
-    `Brand domains: ${input.brand.domains.join(", ") || "unknown"}`,
-    `Competitors: ${input.brand.competitors.join(", ") || "unknown"}`,
+    `Brand names: ${names.join(", ")}`,
+    `Brand domains: ${domains.join(", ") || "(none)"}`,
+    `Competitors: ${competitors.join(", ") || "(none)"}`,
     existing.length > 0
       ? `Avoid repeating these existing prompts:\n- ${existing.join("\n- ")}`
       : "",
@@ -153,7 +187,14 @@ function parseSuggested(raw: string): SuggestedPrompt {
   if (typeof record.day !== "string" || typeof record.text !== "string") {
     throw new Error("data/suggested-prompt.json is missing day or text.");
   }
-  return { day: record.day, text: record.text };
+  return {
+    day: record.day,
+    text: record.text,
+    brandKey:
+      typeof record.brandKey === "string" && record.brandKey.length > 0
+        ? record.brandKey
+        : undefined,
+  };
 }
 
 function isMissingFile(error: unknown): boolean {

@@ -14,7 +14,7 @@ export function Prompts({
   suggestion,
 }: {
   prompts: Prompt[];
-  suggestion: SuggestedPrompt;
+  suggestion: SuggestedPrompt | null;
 }) {
   const activeCount = promptItems.filter((prompt) => prompt.active).length;
   const [draft, setDraft] = useState("");
@@ -22,7 +22,9 @@ export function Prompts({
   return (
     <div className={styles.stack}>
       <AddPromptForm draft={draft} setDraft={setDraft} />
-      <SuggestionBox suggestion={suggestion} onUse={setDraft} />
+      {suggestion ? (
+        <SuggestionBox suggestion={suggestion} onUse={setDraft} />
+      ) : null}
       <p className={styles.summary}>
         {promptItems.length} prompts, {activeCount} active
       </p>

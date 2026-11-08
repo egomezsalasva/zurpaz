@@ -16,8 +16,13 @@ export async function readBrand(): Promise<BrandSettings> {
   } catch (error) {
     if (!isMissingFile(error)) throw error;
   }
-  await writeBrand(DEFAULT_BRAND);
-  return DEFAULT_BRAND;
+  const empty: BrandSettings = {
+    names: [...DEFAULT_BRAND.names],
+    domains: [...DEFAULT_BRAND.domains],
+    competitors: [...DEFAULT_BRAND.competitors],
+  };
+  await writeBrand(empty);
+  return empty;
 }
 
 export async function addBrandName(value: string): Promise<void> {
@@ -131,7 +136,7 @@ function parseBrand(raw: string): BrandSettings {
     domains: parsed.domains.map((item) => requireDomain(item)),
     competitors: Array.isArray(parsed.competitors)
       ? parsed.competitors.map((item) => requireName(item))
-      : [...DEFAULT_BRAND.competitors],
+      : [],
   };
 }
 
@@ -155,7 +160,7 @@ function requireDomain(value: unknown): string {
   domain = domain.replace(/:\d+$/, "");
   domain = domain.replace(/\.$/, "");
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) {
-    throw new Error("Enter a domain like 21analytics.ch.");
+    throw new Error("Enter a domain like yourdomain.com.");
   }
   return domain;
 }

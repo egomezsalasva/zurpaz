@@ -95,7 +95,9 @@ export async function generateOverallPlan(input: {
     limit: 24,
   }).slice(0, 16);
   const avoid = existing.tasks.map((task) => task.title);
-  const siteAudits = await auditBrandSites().catch(() => [] as SiteAudit[]);
+  const siteAudits = await auditBrandSites(input.brand.domains).catch(
+    () => [] as SiteAudit[],
+  );
   const openTasks = existing.tasks.filter((task) => task.status === "open");
 
   const activePrompts = input.prompts.filter((prompt) => prompt.active);
@@ -470,7 +472,7 @@ async function askTasksFromStrategy(input: {
     "Return JSON only with this shape:",
     '{"tasks":[{"title":"...","why":"...","action":"...","priority":"high|medium|low","category":"web|docs|content|listings|prompts"}]}',
     "Return 6 to 10 new tasks. priority must be high, medium, or low.",
-    "category must be one of: web (third-party sites/citations), docs (docs.21analytics.ch), content (21analytics.co pages), listings (directories/reviews), prompts (prompt-specific visibility).",
+    "category must be one of: web (third-party sites/citations), docs (documentation sites), content (first-party marketing/product pages), listings (directories/reviews), prompts (prompt-specific visibility).",
     `Strategy summary:\n${input.summary || "(none)"}`,
     `Strategy plan:\n${input.strategy}`,
     `Avoid suggesting these existing tasks:\n- ${input.avoidTitles.slice(0, 40).join("\n- ") || "(none)"}`,
@@ -641,9 +643,13 @@ function readCategory(value: unknown): TaskCategory | null {
 
 function inferCategory(title: string, action: string): TaskCategory {
   const text = `${title} ${action}`.toLocaleLowerCase();
-  if (text.includes("docs.21analytics") || text.includes("/docs"))
+  if (
+    text.includes("/docs") ||
+    text.includes("docs.") ||
+    text.includes("documentation")
+  ) {
     return "docs";
-  if (text.includes("21analytics.co")) return "content";
+  }
   if (
     text.includes("directory") ||
     text.includes("listing") ||
@@ -653,6 +659,14 @@ function inferCategory(title: string, action: string): TaskCategory {
   }
   if (text.includes("prompt") || text.includes("coverage for"))
     return "prompts";
+  if (
+    text.includes("first-party") ||
+    text.includes("marketing") ||
+    text.includes("product page") ||
+    text.includes("comparison")
+  ) {
+    return "content";
+  }
   return "web";
 }
 
@@ -694,37 +708,36 @@ function fallbackPlan(
       drafts.push({
         title: `Expand quotable content on ${page.url}`,
         why: `This first-party page is thin (~${page.wordCount} words), so answer engines have little to cite.`,
-        action: `Add clear Travel Rule definitions, FAQs, and structured product facts on ${page.url} that map to weak visibility prompts.`,
+        action: `Add clear definitions, FAQs, and structured product facts on ${page.url} that map to weak visibility prompts.`,
         priority: "high",
         category: page.url.includes("docs.") ? "docs" : "content",
       });
     }
-    if (audit.root.includes("docs.21analytics.ch") && audit.pages[0]) {
+    const looksLikeDocs =
+      audit.root.includes("docs.") || audit.root.includes("/docs");
+    if (looksLikeDocs && audit.pages[0]) {
       const docsHome = audit.pages[0];
       drafts.push({
-        title: `Add AI-readable Travel Rule FAQ on ${docsHome.url}`,
-        why: "Docs are a primary citation source for compliance questions.",
-        action: `Create or expand an FAQ on ${docsHome.url} answering jurisdiction, VASP, and Travel Rule solution prompts in concise extractable blocks.`,
+        title: `Add AI-readable FAQ on ${docsHome.url}`,
+        why: "Docs are a primary citation source for product and category questions.",
+        action: `Create or expand an FAQ on ${docsHome.url} answering common prompts in concise extractable blocks.`,
         priority: "high",
         category: "docs",
       });
-    }
-    if (audit.root.includes("21analytics.co")) {
+    } else if (audit.pages[0]) {
       const marketing = audit.pages[0];
-      if (marketing) {
-        drafts.push({
-          title: `Publish competitor comparison content on ${marketing.url}`,
-          why: "Marketing pages rarely give answer engines comparison tables they can quote.",
-          action: `Add an alternatives/comparison section on ${audit.root} covering ${
-            snapshot.entityShares
-              .slice(1, 4)
-              .map((row) => row.name)
-              .join(", ") || "key competitors"
-          } with factual diffs.`,
-          priority: "medium",
-          category: "content",
-        });
-      }
+      drafts.push({
+        title: `Publish competitor comparison content on ${marketing.url}`,
+        why: "Marketing pages rarely give answer engines comparison tables they can quote.",
+        action: `Add an alternatives/comparison section on ${audit.root} covering ${
+          snapshot.entityShares
+            .slice(1, 4)
+            .map((row) => row.name)
+            .join(", ") || "key competitors"
+        } with factual diffs.`,
+        priority: "medium",
+        category: "content",
+      });
     }
   }
   drafts.push({
@@ -739,11 +752,14 @@ function fallbackPlan(
     priority: "medium",
     category: "content",
   });
+  const firstPartyRoots = siteAudits.map((audit) => audit.root);
   drafts.push({
-    title: "Strengthen first-party pages for Travel Rule queries",
+    title: "Strengthen first-party pages for active prompts",
     why: `Overall visibility is ${visibility}; first-party pages that match prompt language are easier for engines to quote.`,
     action:
-      "Update https://21analytics.co and https://docs.21analytics.ch with concise definitions, eligibility, and jurisdiction facts that map to your active prompts.",
+      firstPartyRoots.length > 0
+        ? `Update ${firstPartyRoots.join(" and ")} with concise, extractable facts that map to your active prompts.`
+        : "Add brand domains in Settings, then publish concise, extractable facts on first-party pages that map to your active prompts.",
     priority: "medium",
     category: "content",
   });
@@ -774,8 +790,8 @@ function fallbackPlan(
         ? `Prioritize presence on ${topHosts.join(", ")} because competitors appear there and the brand does not.`
         : "Prioritize answer-ready first-party pages until discovery fills the citation map.",
       siteAudits.length > 0
-        ? "Expand thin docs/marketing URLs so models have verifiable Travel Rule facts to quote."
-        : "Put clear Travel Rule facts on 21analytics.co and docs.21analytics.ch.",
+        ? "Expand thin docs/marketing URLs so models have verifiable product facts to quote."
+        : "Add brand domains and publish clear product facts on first-party pages that map to your active prompts.",
       competitorLeaders
         ? `Then ship comparison and listings coverage against ${competitorLeaders}, which already show up in answers.`
         : "Then ship comparison and listings coverage on sources already cited in answers.",

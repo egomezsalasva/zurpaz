@@ -12,7 +12,7 @@ export async function HomeActions() {
     return (
       <div className={styles.actions}>
         <Link className={styles.primary} href={href}>
-          {href === "/onboarding" ? "Continue setup" : "Open dashboard"}
+          Open Dashboard
         </Link>
       </div>
     );

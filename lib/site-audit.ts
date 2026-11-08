@@ -11,22 +11,37 @@ export type SiteAudit = {
   errors: string[];
 };
 
-const SITE_ROOTS = [
-  "https://21analytics.co",
-  "https://docs.21analytics.ch",
-] as const;
-
 const MAX_PAGES_PER_SITE = 30;
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_HTML_CHARS = 400_000;
 const SUMMARY_CHARS = 900;
+const USER_AGENT = "zurpaz-aeo-tool/1.0 (+site-audit)";
 
-export async function auditBrandSites(): Promise<SiteAudit[]> {
+/** Audit first-party sites from configured brand domains (https://{domain}). */
+export async function auditBrandSites(domains: string[]): Promise<SiteAudit[]> {
+  const roots = uniqueRoots(domains);
   const audits: SiteAudit[] = [];
-  for (const root of SITE_ROOTS) {
+  for (const root of roots) {
     audits.push(await auditSite(root));
   }
   return audits;
+}
+
+function uniqueRoots(domains: string[]): string[] {
+  const roots: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of domains) {
+    const domain = raw.trim().toLowerCase();
+    if (!domain) continue;
+    const root =
+      domain.startsWith("http://") || domain.startsWith("https://")
+        ? domain.replace(/\/$/, "")
+        : `https://${domain.replace(/\/$/, "")}`;
+    if (seen.has(root)) continue;
+    seen.add(root);
+    roots.push(root);
+  }
+  return roots;
 }
 
 export function formatSiteAuditsForPrompt(audits: SiteAudit[]): string {
@@ -131,7 +146,7 @@ async function fetchText(url: string): Promise<string> {
     redirect: "follow",
     headers: {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "User-Agent": "21analytics-aeo-tool/1.0 (+site-audit)",
+      "User-Agent": USER_AGENT,
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });

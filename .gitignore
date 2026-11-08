@@ -58,6 +58,7 @@ next-env.d.ts
 
 # local backup of previous data/ (blank-slate work)
 /data-backup/
+!/data-backup/README.md
 
 # prepaid credit balance
 /data/credits.json

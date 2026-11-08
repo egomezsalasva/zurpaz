@@ -22,14 +22,14 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
       </p>
       <TagEditor
         title="Names"
-        placeholder="21 Analytics"
+        placeholder="Your Brand Name"
         items={brand.names}
         addAction={addBrandNameAction}
         removeAction={removeBrandNameAction}
       />
       <TagEditor
         title="Domains"
-        placeholder="21analytics.ch"
+        placeholder="yourdomain.com"
         items={brand.domains}
         addAction={addBrandDomainAction}
         removeAction={removeBrandDomainAction}
@@ -71,7 +71,7 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
     <div className={styles.stack}>
       <p className={styles.summary}>Competitors are searched in each answer.</p>
       <TagEditor
-        placeholder="Notabene"
+        placeholder="Your Competitor Name"
         items={brand.competitors}
         addAction={addCompetitorAction}
         removeAction={removeCompetitorAction}

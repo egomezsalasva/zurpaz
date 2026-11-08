@@ -85,4 +85,14 @@ describe("filterRuns", () => {
     const scoped = filterRuns(runs, { kind: "lastDays", days: 5 });
     expect(scoped.map((item) => item.sampleId)).toEqual(["s2", "s3"]);
   });
+
+  it("returns all samples when count exceeds available", () => {
+    const scoped = filterRuns(runs, { kind: "lastSamples", count: 99 });
+    expect(scoped.map((item) => item.sampleId)).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("returns an empty list for empty input", () => {
+    expect(filterRuns([], { kind: "lastSamples", count: 5 })).toEqual([]);
+    expect(filterRuns([], { kind: "lastDays", days: 7 })).toEqual([]);
+  });
 });

@@ -44,13 +44,25 @@
   gap: 20px;
 }
 
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  animation: riseIn 0.7s ease-out both;
+}
+
+.brandRow > svg {
+  width: clamp(1.575rem, 4.5vw, 2.625rem);
+  height: clamp(1.575rem, 4.5vw, 2.625rem);
+  flex-shrink: 0;
+}
+
 .brand {
   margin: 0;
   font-size: clamp(2.75rem, 8vw, 4.85rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.95;
-  animation: riseIn 0.7s ease-out both;
 }
 
 .line {
@@ -133,7 +145,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .atmosphere,
-  .brand,
+  .brandRow,
   .line,
   .actions {
     animation: none;

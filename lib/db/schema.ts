@@ -33,6 +33,12 @@ export const workspaces = pgTable("workspaces", {
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
     }),
+  /** Daily AI prompt suggestion cache for this workspace. */
+  suggestedPrompt: jsonb("suggested_prompt").$type<{
+    day: string;
+    text: string;
+    brandKey?: string;
+  } | null>(),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),

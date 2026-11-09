@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import { eq } from "drizzle-orm";
 import type { BrandSettings } from "@/lib/brand-fields";
+import { getDb } from "@/lib/db";
+import { workspaces } from "@/lib/db/schema";
 import { CHATGPT_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
+import { ensureWorkspace } from "@/lib/workspace";
 
 export type SuggestedPrompt = {
   day: string;
@@ -12,11 +12,6 @@ export type SuggestedPrompt = {
   /** Brand names fingerprint so industry-specific caches do not leak across brands. */
   brandKey?: string;
 };
-
-const dataDir = path.join(process.cwd(), "data");
-const suggestedPath = path.join(dataDir, "suggested-prompt.json");
-
-let writeTail: Promise<void> = Promise.resolve();
 
 export function hasSuggestionContext(brand: BrandSettings): boolean {
   return brand.names.some((name) => name.trim().length > 0);
@@ -26,12 +21,12 @@ export async function readTodaysSuggestion(input: {
   brand: BrandSettings;
   prompts: Prompt[];
 }): Promise<SuggestedPrompt | null> {
-  await connection();
   if (!hasSuggestionContext(input.brand)) return null;
 
   const day = utcDay();
   const brandKey = brandKeyOf(input.brand);
-  const stored = await readStored();
+  const { workspace } = await ensureWorkspace();
+  const stored = parseSuggested(workspace.suggestedPrompt);
   if (
     stored?.day === day &&
     stored.brandKey === brandKey &&
@@ -44,7 +39,11 @@ export async function readTodaysSuggestion(input: {
   if (!text?.trim()) return null;
 
   const next: SuggestedPrompt = { day, text: text.trim(), brandKey };
-  await queueWrite(next);
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ suggestedPrompt: next })
+    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
   return next;
 }
 
@@ -142,50 +141,11 @@ function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-async function readStored(): Promise<SuggestedPrompt | null> {
-  try {
-    return parseSuggested(await readFile(suggestedPath, "utf8"));
-  } catch (error) {
-    if (isMissingFile(error)) return null;
-    throw error;
-  }
-}
-
-async function queueWrite(value: SuggestedPrompt): Promise<void> {
-  const write = writeTail.then(
-    () => writeSuggested(value),
-    () => writeSuggested(value),
-  );
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
-}
-
-async function writeSuggested(value: SuggestedPrompt): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.suggested-prompt-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(value, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, suggestedPath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
-}
-
-function parseSuggested(raw: string): SuggestedPrompt {
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("data/suggested-prompt.json must be an object.");
-  }
-  const record = parsed as Record<string, unknown>;
+function parseSuggested(value: unknown): SuggestedPrompt | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
   if (typeof record.day !== "string" || typeof record.text !== "string") {
-    throw new Error("data/suggested-prompt.json is missing day or text.");
+    return null;
   }
   return {
     day: record.day,
@@ -195,8 +155,4 @@ function parseSuggested(raw: string): SuggestedPrompt {
         ? record.brandKey
         : undefined,
   };
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

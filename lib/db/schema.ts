@@ -61,7 +61,37 @@ export const prompts = pgTable("prompts", {
     .defaultNow(),
 });
 
+export const runs = pgTable("runs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  /** Kept even if the prompt row is later deleted (answer history). */
+  promptId: uuid("prompt_id").notNull(),
+  promptText: text("prompt_text").notNull(),
+  country: text("country").notNull(),
+  language: text("language").notNull(),
+  engine: text("engine").notNull(),
+  status: text("status").notNull(),
+  answer: text("answer").notNull(),
+  citations: jsonb("citations")
+    .$type<{ url: string; title: string }[]>()
+    .notNull()
+    .default([]),
+  mentioned: boolean("mentioned").notNull(),
+  searched: boolean("searched").notNull(),
+  model: text("model").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  error: text("error").notNull().default(""),
+  costUsd: numeric("cost_usd", { precision: 12, scale: 6 }),
+  costSource: text("cost_source"),
+  feeUsd: numeric("fee_usd", { precision: 12, scale: 6 }),
+  sampleId: text("sample_id"),
+});
+
 export type Workspace = typeof workspaces.$inferSelect;
 export type NewWorkspace = typeof workspaces.$inferInsert;
 export type PromptRow = typeof prompts.$inferSelect;
 export type NewPromptRow = typeof prompts.$inferInsert;
+export type RunRow = typeof runs.$inferSelect;
+export type NewRunRow = typeof runs.$inferInsert;

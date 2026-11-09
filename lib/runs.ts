@@ -1,73 +1,78 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
-import { isLanguage } from "@/lib/prompt-fields";
+import { asc, eq } from "drizzle-orm";
 import { platformFeeUsd } from "@/lib/cost";
+import { getDb } from "@/lib/db";
+import { runs, type RunRow } from "@/lib/db/schema";
+import { isLanguage } from "@/lib/prompt-fields";
 import {
   type Citation,
   type CostSource,
   isEngine,
   type Run,
 } from "@/lib/run-fields";
-
-const dataDir = path.join(process.cwd(), "data");
-const runsPath = path.join(dataDir, "runs.json");
-
-let writeTail: Promise<void> = Promise.resolve();
+import { ensureWorkspace } from "@/lib/workspace";
 
 export async function readRuns(): Promise<Run[]> {
-  await connection();
-  return readStoredRuns();
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(runs)
+    .where(eq(runs.workspaceId, workspace.id))
+    .orderBy(asc(runs.createdAt));
+  return rows.map(toRun);
 }
 
 export async function appendRun(run: Run): Promise<void> {
-  const write = writeTail.then(
-    () => writeRun(run),
-    () => writeRun(run),
-  );
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
+  const parsed = normalizeRun(run);
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db.insert(runs).values({
+    id: parsed.id,
+    workspaceId: workspace.id,
+    promptId: parsed.promptId,
+    promptText: parsed.promptText,
+    country: parsed.country,
+    language: parsed.language,
+    engine: parsed.engine,
+    status: parsed.status,
+    answer: parsed.answer,
+    citations: parsed.citations,
+    mentioned: parsed.mentioned,
+    searched: parsed.searched,
+    model: parsed.model,
+    createdAt: new Date(parsed.createdAt),
+    error: parsed.error,
+    costUsd: parsed.costUsd === null ? null : parsed.costUsd.toFixed(6),
+    costSource: parsed.costSource,
+    feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
+    sampleId: parsed.sampleId,
+  });
 }
 
-async function writeRun(run: Run): Promise<void> {
-  const runs = await readStoredRuns();
-  runs.push(run);
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.runs-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(runs, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, runsPath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
+function toRun(row: RunRow): Run {
+  return normalizeRun({
+    id: row.id,
+    promptId: row.promptId,
+    promptText: row.promptText,
+    country: row.country,
+    language: row.language,
+    engine: row.engine,
+    status: row.status,
+    answer: row.answer,
+    citations: row.citations,
+    mentioned: row.mentioned,
+    searched: row.searched,
+    model: row.model,
+    createdAt: row.createdAt.toISOString(),
+    error: row.error,
+    costUsd: row.costUsd === null ? null : Number(row.costUsd),
+    costSource: row.costSource,
+    feeUsd: row.feeUsd === null ? null : Number(row.feeUsd),
+    sampleId: row.sampleId,
+  });
 }
 
-async function readStoredRuns(): Promise<Run[]> {
-  try {
-    return parseRuns(await readFile(runsPath, "utf8"));
-  } catch (error) {
-    if (isMissingFile(error)) return [];
-    throw error;
-  }
-}
-
-function parseRuns(raw: string): Run[] {
-  const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed)) {
-    throw new Error("data/runs.json must be an array.");
-  }
-  return parsed.map(parseRun);
-}
-
-function parseRun(value: unknown): Run {
+function normalizeRun(value: unknown): Run {
   if (!isRecord(value)) throw new Error("A stored run is not an object.");
   const engine = value.engine;
   const language = value.language;
@@ -138,7 +143,6 @@ function parseCost(value: unknown): number | null {
 function parseCostSource(value: unknown, costUsd: unknown): CostSource | null {
   if (value === "billed" || value === "estimated") return value;
   if (value === undefined || value === null) {
-    // Legacy rows: if a cost exists, treat it as estimated.
     if (
       typeof costUsd === "number" &&
       Number.isFinite(costUsd) &&
@@ -185,8 +189,4 @@ function requireBoolean(value: unknown, field: string): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

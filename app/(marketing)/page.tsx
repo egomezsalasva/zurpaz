@@ -23,7 +23,7 @@ export default function MarketingHome() {
 function HomeActionsFallback() {
   return (
     <div className={styles.actions}>
-      <SignInButton className={styles.primary}>Sign in</SignInButton>
+      <SignInButton className={styles.primary}>Sign In</SignInButton>
     </div>
   );
 }

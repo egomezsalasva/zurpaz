@@ -155,9 +155,15 @@ function SignInModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Sign in"
+      title="Sign In"
       titleId="zurpaz-sign-in-title"
-      copy="Use the username and password you were given."
+      copy={
+        <>
+          Zurpaz is currently invite-only.
+          <br />
+          Use the username and password you were given.
+        </>
+      }
       onClose={onClose}
       closeDisabled={busy}
       actions={
@@ -167,7 +173,7 @@ function SignInModal({ onClose }: { onClose: () => void }) {
           className={shared.modalPrimary}
           disabled={busy}
         >
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Signing in…" : "Sign In"}
         </button>
       }
     >

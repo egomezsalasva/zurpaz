@@ -11,6 +11,9 @@ import { isOnboardingComplete } from "@/lib/onboarding";
 import { ensureWorkspace } from "@/lib/workspace";
 import styles from "@/app/page.module.css";
 
+/** Auth/workspace/credits are request-time — no useful static shell above pages. */
+export const instant = false;
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<AppShell>{children}</AppShell>}>

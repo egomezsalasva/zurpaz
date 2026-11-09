@@ -12,6 +12,7 @@ import type {
   OverallRecommendationBoardMeta,
   TaskGitlabLink,
 } from "@/lib/overall-recommendation-fields";
+import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -47,6 +48,10 @@ export const workspaces = pgTable("workspaces", {
   recommendationBoard: jsonb(
     "recommendation_board",
   ).$type<OverallRecommendationBoardMeta | null>(),
+  /** Discovered opportunity sources + per-host done/closed statuses. */
+  opportunitySources: jsonb(
+    "opportunity_sources",
+  ).$type<DiscoveredSourcesStore | null>(),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),

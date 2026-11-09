@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import { eq } from "drizzle-orm";
 import { webSearchCitations } from "@/lib/ask";
 import type { BrandSettings } from "@/lib/brand-fields";
+import { getDb } from "@/lib/db";
+import { workspaces } from "@/lib/db/schema";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompt-fields";
 import {
@@ -12,9 +11,11 @@ import {
   type DiscoveredSourcesStore,
   type OpportunityContact,
   type OpportunitySource,
+  type OpportunitySourceStatuses,
 } from "@/lib/recommendation-sources";
 import type { Run } from "@/lib/run-fields";
 import { enrichSourceContacts } from "@/lib/source-contact-enrichment";
+import { ensureWorkspace } from "@/lib/workspace";
 
 export type { DiscoveredSourcesStore };
 
@@ -25,12 +26,8 @@ export type DiscoveryProgress = {
   hostsFound: number;
 };
 
-const dataDir = path.join(process.cwd(), "data");
-const storePath = path.join(dataDir, "opportunity-sources.json");
 const MIN_SHARE_OF_VOICE = 10;
 const MAX_NEW_HOSTS_PER_RUN = 8;
-
-let writeTail: Promise<void> = Promise.resolve();
 
 export function competitorKeyOf(competitors: string[]): string {
   return [...competitors]
@@ -42,13 +39,8 @@ export function competitorKeyOf(competitors: string[]): string {
 }
 
 export async function readDiscoveredSources(): Promise<DiscoveredSourcesStore | null> {
-  await connection();
-  try {
-    return parseStore(await readFile(storePath, "utf8"));
-  } catch (error) {
-    if (isMissingFile(error)) return null;
-    throw error;
-  }
+  const { workspace } = await ensureWorkspace();
+  return normalizeStore(workspace.opportunitySources);
 }
 
 export async function discoverCompetitorSources(input: {
@@ -57,7 +49,6 @@ export async function discoverCompetitorSources(input: {
   prompts: Prompt[];
   onProgress?: (progress: DiscoveryProgress) => void;
 }): Promise<DiscoveredSourcesStore> {
-  await connection();
   const allCompetitors = uniqueNames(input.brand.competitors);
   if (allCompetitors.length === 0) {
     throw new Error("Add competitors in Settings before discovering sources.");
@@ -84,13 +75,16 @@ export async function discoverCompetitorSources(input: {
       ),
   );
 
+  const existingStatuses = existingStore?.statuses ?? {};
+
   if (qualifying.length === 0) {
     const store: DiscoveredSourcesStore = {
       discoveredAt: new Date().toISOString(),
       competitorKey,
       sources: existingSources,
+      statuses: existingStatuses,
     };
-    await enqueueWrite(store);
+    await saveStore(store);
     input.onProgress?.({
       message: `No competitors at ≥${MIN_SHARE_OF_VOICE}% share of voice; kept ${existingSources.length} existing sources`,
       step: 1,
@@ -283,8 +277,9 @@ export async function discoverCompetitorSources(input: {
     discoveredAt: new Date().toISOString(),
     competitorKey,
     sources,
+    statuses: existingStatuses,
   };
-  await enqueueWrite(store);
+  await saveStore(store);
   input.onProgress?.({
     message: `Done · added ${enriched.length} new sources (${sources.length} total)`,
     step: total,
@@ -369,45 +364,25 @@ function uniqueNames(names: string[]): string[] {
   return result;
 }
 
-async function enqueueWrite(store: DiscoveredSourcesStore): Promise<void> {
-  const write = writeTail.then(
-    () => writeStore(store),
-    () => writeStore(store),
-  );
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
+async function saveStore(store: DiscoveredSourcesStore): Promise<void> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ opportunitySources: store })
+    .where(eq(workspaces.id, workspace.id));
 }
 
-async function writeStore(store: DiscoveredSourcesStore): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.opportunity-sources-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(store, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, storePath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
-}
-
-function parseStore(raw: string): DiscoveredSourcesStore {
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("data/opportunity-sources.json must be an object.");
-  }
-  const record = parsed as Record<string, unknown>;
+function normalizeStore(value: unknown): DiscoveredSourcesStore | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
   if (
     typeof record.discoveredAt !== "string" ||
+    !record.discoveredAt.trim() ||
     typeof record.competitorKey !== "string" ||
     !Array.isArray(record.sources)
   ) {
-    throw new Error("data/opportunity-sources.json is incomplete.");
+    return null;
   }
   return {
     discoveredAt: record.discoveredAt,
@@ -415,7 +390,21 @@ function parseStore(raw: string): DiscoveredSourcesStore {
     sources: record.sources
       .map(readSource)
       .filter((row): row is OpportunitySource => row !== null),
+    statuses: readStatuses(record.statuses),
   };
+}
+
+function readStatuses(value: unknown): OpportunitySourceStatuses {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {};
+  }
+  const result: OpportunitySourceStatuses = {};
+  for (const [host, status] of Object.entries(value)) {
+    if (status === "done" || status === "closed") {
+      result[host.toLowerCase()] = status;
+    }
+  }
+  return result;
 }
 
 function readSource(value: unknown): OpportunitySource | null {
@@ -485,8 +474,4 @@ function readContacts(value: unknown): OpportunityContact[] {
     ];
   }
   return [];
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

@@ -49,10 +49,16 @@ export function emptyOpportunityContacts(): Pick<
   };
 }
 
+export type OpportunitySourceStatus = "done" | "closed";
+
+export type OpportunitySourceStatuses = Record<string, OpportunitySourceStatus>;
+
 export type DiscoveredSourcesStore = {
   discoveredAt: string;
   competitorKey: string;
   sources: OpportunitySource[];
+  /** Host → done/closed; survives rediscovery rewrites. */
+  statuses: OpportunitySourceStatuses;
 };
 
 export type WeakPrompt = {

@@ -14,7 +14,7 @@ export type Db = ReturnType<typeof createDb>;
 
 let cached: Db | undefined;
 
-/** Server-only Drizzle client (Neon pooled HTTP). Lazy so imports don't require env at build time. */
+/** Server-only Drizzle client (pooled HTTP). Lazy so imports don't require env at build time. */
 export function getDb(): Db {
   if (!cached) cached = createDb();
   return cached;

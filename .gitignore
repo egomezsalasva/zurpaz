@@ -40,46 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# working prompt list, seeded on first load
-/data/prompts.json
-/data/.prompts-*.tmp
-
-# stored answers
-/data/runs.json
-/data/.runs-*.tmp
-
-# brand names and domains
-/data/brand.json
-/data/.brand-*.tmp
-
-# onboarding completion
-/data/onboarding.json
-/data/.onboarding-*.tmp
-
-# local backup of previous data/ (blank-slate work)
-/data-backup/
-!/data-backup/README.md
-
-# prepaid credit balance
-/data/credits.json
-/data/.credits-*.tmp
-
-# daily AI prompt suggestion
-/data/suggested-prompt.json
-/data/.suggested-prompt-*.tmp
-
-# overall recommendations cache
-/data/overall-recommendations.json
-/data/.overall-recommendations-*.tmp
-
-# discovered competitor opportunity sources
-/data/opportunity-sources.json
-/data/.opportunity-sources-*.tmp
-
-# GitLab OAuth tokens and selected projects
-/data/gitlab.json
-/data/.gitlab-*.tmp
-
 *storybook.log
 storybook-static
 

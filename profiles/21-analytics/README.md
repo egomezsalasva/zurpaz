@@ -13,11 +13,10 @@ Industry-specific defaults that used to be hard-coded in live `lib/` for the 21 
 
 ## Re-enable later (manual)
 
-1. Restore workspace data from [`data-backup/`](../../data-backup/) (see its README).
-2. Optionally import these modules from:
+1. Optionally import these modules from:
    - `lib/site-audit.ts` — use `SITE_ROOTS` when brand domains are empty or for a dedicated 21 Analytics mode
    - `lib/competitor-source-discovery.ts` — use `discoveryQuery` from this pack
    - `lib/overall-recommendations.ts` — use snippets from `recommendation-fallbacks.ts` in `fallbackPlan`
-3. Prefer a feature flag or org profile over hardcoding again.
+2. Prefer a feature flag or org profile over hardcoding again. Workspace product data is stored per organization in the database.
 
 Do **not** import this profile from default app paths until multi-tenant / customer profiles exist.

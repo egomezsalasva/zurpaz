@@ -83,7 +83,7 @@ async function upsertWorkspace(
   return again[0]!;
 }
 
-/** Resolve Clerk org for the signed-in user and upsert the Neon workspaces row. */
+/** Resolve the signed-in user's org and upsert the workspaces row. */
 export async function ensureWorkspace(): Promise<EnsureWorkspaceResult> {
   const { userId, orgId } = await auth();
   if (!userId) {
@@ -99,7 +99,7 @@ export async function ensureWorkspace(): Promise<EnsureWorkspaceResult> {
   };
 }
 
-/** Rename the active Clerk org + Neon workspace to the onboarding company name. */
+/** Rename the active org + workspace to the onboarding company name. */
 export async function renameWorkspaceToCompany(
   companyName: string,
 ): Promise<void> {

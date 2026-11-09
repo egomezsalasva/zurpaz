@@ -4,7 +4,7 @@ import { useAuth, useOrganizationList } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-/** Activates a Clerk org in the browser session when the server has no active orgId yet. */
+/** Activates an org in the browser session when the server has no active orgId yet. */
 export function ActivateOrg({ orgId }: { orgId: string }) {
   const { isLoaded: authLoaded, orgId: activeOrgId } = useAuth();
   const { isLoaded, setActive } = useOrganizationList();

@@ -163,8 +163,8 @@ function sameText(left: string, right: string): boolean {
 function messageFrom(error: unknown): string {
   if (isClerkAPIResponseError(error)) {
     const detail = error.errors[0];
-    const clerkMessage = detail?.longMessage?.trim() || detail?.message?.trim();
-    if (clerkMessage) return clerkMessage;
+    const message = detail?.longMessage?.trim() || detail?.message?.trim();
+    if (message) return message;
   }
   if (error instanceof Error && error.message.trim()) {
     if (error.message === "Unprocessable Entity") {

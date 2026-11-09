@@ -143,7 +143,7 @@ function SignInModal({ onClose }: { onClose: () => void }) {
       signIn.status === "needs_client_trust"
     ) {
       setFormError(
-        "Extra verification is required for this account. Disable Device Trust / MFA in Clerk for handout logins, or complete verification in the Clerk dashboard.",
+        "Extra verification is required for this account. Contact support if you need help signing in.",
       );
       return;
     }

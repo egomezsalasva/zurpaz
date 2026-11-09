@@ -1,24 +1,28 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import { and, asc, eq } from "drizzle-orm";
 import type { BrandSettings } from "@/lib/brand-fields";
-import { formatShare } from "@/lib/visibility";
-import { CHATGPT_MODEL } from "@/lib/models";
-import type { Prompt } from "@/lib/prompt-fields";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
 } from "@/lib/competitor-source-discovery";
+import { getDb } from "@/lib/db";
+import {
+  recommendationTasks,
+  type RecommendationTaskRow,
+  workspaces,
+} from "@/lib/db/schema";
 import { closeGitlabIssue } from "@/lib/gitlab";
+import { CHATGPT_MODEL } from "@/lib/models";
 import type {
   OverallRecommendationBoard,
+  OverallRecommendationBoardMeta,
   RecommendationTask,
   TaskCategory,
   TaskPriority,
   TaskStatus,
 } from "@/lib/overall-recommendation-fields";
 import { TASK_CATEGORIES } from "@/lib/overall-recommendation-fields";
+import type { Prompt } from "@/lib/prompt-fields";
 import {
   buildRecommendationSnapshot,
   combinedOpportunitySources,
@@ -32,6 +36,8 @@ import {
   formatSiteAuditsForPrompt,
   type SiteAudit,
 } from "@/lib/site-audit";
+import { formatShare } from "@/lib/visibility";
+import { ensureWorkspace } from "@/lib/workspace";
 
 export type {
   OverallRecommendationBoard,
@@ -51,13 +57,7 @@ type DraftTask = {
   category: TaskCategory;
 };
 
-const dataDir = path.join(process.cwd(), "data");
-const storePath = path.join(dataDir, "overall-recommendations.json");
-
-let writeTail: Promise<void> = Promise.resolve();
-
 export async function readOverallBoard(): Promise<OverallRecommendationBoard | null> {
-  await connection();
   const board = await readStore();
   if (board.tasks.length === 0 && !board.summary.trim()) return null;
   return board;
@@ -77,7 +77,6 @@ export async function generateOverallPlan(input: {
   sampleId?: string;
   mode?: "expand" | "strategy";
 }): Promise<OverallRecommendationBoard> {
-  await connection();
   const mode = input.mode === "strategy" ? "strategy" : "expand";
   const snapshot = buildRecommendationSnapshot(input);
   if (!snapshot) {
@@ -128,20 +127,15 @@ export async function generateOverallPlan(input: {
       plan = fallback.plan;
     }
 
-    let board: OverallRecommendationBoard = emptyBoard();
-    await enqueueWrite((store) => {
-      const now = new Date().toISOString();
-      board = {
-        ...store,
-        summary,
-        plan,
-        updatedAt: now,
-        lastSampleId: snapshot.sampleId,
-        sourcesPreview,
-      };
-      return board;
+    const now = new Date().toISOString();
+    await saveBoardMeta({
+      summary,
+      plan,
+      updatedAt: now,
+      lastSampleId: snapshot.sampleId,
+      sourcesPreview,
     });
-    return board;
+    return readStore();
   }
 
   // Expand: strategy first (why/plan), then concrete tasks that implement it.
@@ -171,41 +165,40 @@ export async function generateOverallPlan(input: {
     drafts = fallback.tasks;
   }
 
-  let board: OverallRecommendationBoard = emptyBoard();
-  await enqueueWrite((store) => {
-    const now = new Date().toISOString();
-    const known = new Set(
-      store.tasks.map((task) => normalizeTitle(task.title)),
-    );
-    const additions: RecommendationTask[] = [];
-    for (const draft of drafts.slice(0, 10)) {
-      const key = normalizeTitle(draft.title);
-      if (known.has(key)) continue;
-      known.add(key);
-      additions.push({
-        id: randomUUID(),
-        title: draft.title,
-        why: draft.why,
-        action: draft.action,
-        priority: draft.priority,
-        category: draft.category,
-        status: "open",
-        createdAt: now,
-        updatedAt: now,
-        sampleId: snapshot.sampleId,
-      });
-    }
-    board = {
-      summary,
-      plan,
+  const now = new Date().toISOString();
+  const known = new Set(
+    existing.tasks.map((task) => normalizeTitle(task.title)),
+  );
+  const additions: RecommendationTask[] = [];
+  for (const draft of drafts.slice(0, 10)) {
+    const key = normalizeTitle(draft.title);
+    if (known.has(key)) continue;
+    known.add(key);
+    additions.push({
+      id: randomUUID(),
+      title: draft.title,
+      why: draft.why,
+      action: draft.action,
+      priority: draft.priority,
+      category: draft.category,
+      status: "open",
+      createdAt: now,
       updatedAt: now,
-      lastSampleId: snapshot.sampleId,
-      sourcesPreview,
-      tasks: [...store.tasks, ...additions],
-    };
-    return board;
+      sampleId: snapshot.sampleId,
+    });
+  }
+
+  await saveBoardMeta({
+    summary,
+    plan,
+    updatedAt: now,
+    lastSampleId: snapshot.sampleId,
+    sourcesPreview,
   });
-  return board;
+  if (additions.length > 0) {
+    await insertTasks(additions);
+  }
+  return readStore();
 }
 
 export async function updateOverallTaskStatus(input: {
@@ -213,38 +206,22 @@ export async function updateOverallTaskStatus(input: {
   status: TaskStatus;
   source?: "local" | "gitlab";
 }): Promise<OverallRecommendationBoard> {
-  await connection();
   const source = input.source ?? "local";
-  let linkedGitlab: RecommendationTask["gitlab"] | undefined;
-  let next: OverallRecommendationBoard | null = null;
-  await enqueueWrite((store) => {
-    const index = store.tasks.findIndex((task) => task.id === input.id);
-    if (index < 0) throw new Error("That task was not found.");
-    linkedGitlab = store.tasks[index]?.gitlab;
-    const now = new Date().toISOString();
-    const closedFromGitlab =
-      input.status === "open"
-        ? false
-        : source === "gitlab" &&
-          (input.status === "done" || input.status === "closed");
-    const tasks = store.tasks.map((task, i) => {
-      if (i !== index) return task;
-      const { closedFromGitlab: _prev, ...rest } = task;
-      return {
-        ...rest,
-        status: input.status,
-        updatedAt: now,
-        ...(closedFromGitlab ? { closedFromGitlab: true } : {}),
-      };
-    });
-    next = {
-      ...store,
-      updatedAt: now,
-      tasks,
-    };
-    return next;
+  const existing = await requireTask(input.id);
+  const linkedGitlab = existing.gitlab;
+  const now = new Date().toISOString();
+  const closedFromGitlab =
+    input.status === "open"
+      ? false
+      : source === "gitlab" &&
+        (input.status === "done" || input.status === "closed");
+
+  await updateTaskRow(input.id, {
+    status: input.status,
+    updatedAt: now,
+    closedFromGitlab,
   });
-  if (!next) throw new Error("Could not update the task.");
+  await touchBoardUpdatedAt(now);
 
   if (
     source === "local" &&
@@ -261,7 +238,7 @@ export async function updateOverallTaskStatus(input: {
     }
   }
 
-  return next;
+  return readStore();
 }
 
 export async function updateOverallTaskContent(input: {
@@ -270,7 +247,6 @@ export async function updateOverallTaskContent(input: {
   why: string;
   action: string;
 }): Promise<OverallRecommendationBoard> {
-  await connection();
   const title = input.title.trim();
   const why = input.why.trim();
   const action = input.action.trim();
@@ -278,23 +254,11 @@ export async function updateOverallTaskContent(input: {
     throw new Error("Title, why, and action are required.");
   }
 
-  let next: OverallRecommendationBoard | null = null;
-  await enqueueWrite((store) => {
-    const index = store.tasks.findIndex((task) => task.id === input.id);
-    if (index < 0) throw new Error("That task was not found.");
-    const now = new Date().toISOString();
-    const tasks = store.tasks.map((task, i) =>
-      i === index ? { ...task, title, why, action, updatedAt: now } : task,
-    );
-    next = {
-      ...store,
-      updatedAt: now,
-      tasks,
-    };
-    return next;
-  });
-  if (!next) throw new Error("Could not update the task.");
-  return next;
+  await requireTask(input.id);
+  const now = new Date().toISOString();
+  await updateTaskRow(input.id, { title, why, action, updatedAt: now });
+  await touchBoardUpdatedAt(now);
+  return readStore();
 }
 
 export async function linkOverallTaskGitlab(input: {
@@ -305,65 +269,33 @@ export async function linkOverallTaskGitlab(input: {
     webUrl: string;
   };
 }): Promise<OverallRecommendationBoard> {
-  await connection();
-  let next: OverallRecommendationBoard | null = null;
-  await enqueueWrite((store) => {
-    const index = store.tasks.findIndex((task) => task.id === input.id);
-    if (index < 0) throw new Error("That task was not found.");
-    const now = new Date().toISOString();
-    const tasks = store.tasks.map((task, i) =>
-      i === index
-        ? {
-            ...task,
-            gitlab: {
-              projectId: input.gitlab.projectId,
-              issueIid: input.gitlab.issueIid,
-              webUrl: input.gitlab.webUrl,
-            },
-            updatedAt: now,
-          }
-        : task,
-    );
-    next = {
-      ...store,
-      updatedAt: now,
-      tasks,
-    };
-    return next;
+  await requireTask(input.id);
+  const now = new Date().toISOString();
+  await updateTaskRow(input.id, {
+    gitlab: {
+      projectId: input.gitlab.projectId,
+      issueIid: input.gitlab.issueIid,
+      webUrl: input.gitlab.webUrl,
+    },
+    updatedAt: now,
   });
-  if (!next) throw new Error("Could not link the GitLab issue.");
-  return next;
+  await touchBoardUpdatedAt(now);
+  return readStore();
 }
 
 export async function unlinkOverallTaskGitlab(input: {
   id: string;
 }): Promise<OverallRecommendationBoard> {
-  await connection();
-  let next: OverallRecommendationBoard | null = null;
-  await enqueueWrite((store) => {
-    const index = store.tasks.findIndex((task) => task.id === input.id);
-    if (index < 0) throw new Error("That task was not found.");
-    const now = new Date().toISOString();
-    const tasks = store.tasks.map((task, i) => {
-      if (i !== index) return task;
-      const { gitlab: _removed, ...rest } = task;
-      return { ...rest, updatedAt: now };
-    });
-    next = {
-      ...store,
-      updatedAt: now,
-      tasks,
-    };
-    return next;
-  });
-  if (!next) throw new Error("Could not unlink the GitLab issue.");
-  return next;
+  await requireTask(input.id);
+  const now = new Date().toISOString();
+  await updateTaskRow(input.id, { gitlab: null, updatedAt: now });
+  await touchBoardUpdatedAt(now);
+  return readStore();
 }
 
 export async function reviseOverallStrategy(input: {
   prompt: string;
 }): Promise<OverallRecommendationBoard> {
-  await connection();
   const instruction = input.prompt.trim();
   if (!instruction) throw new Error("Provide a prompt to revise the strategy.");
 
@@ -390,19 +322,15 @@ export async function reviseOverallStrategy(input: {
     plan = `${currentPlan}\n\nRevision note: ${instruction}`;
   }
 
-  let next: OverallRecommendationBoard | null = null;
-  await enqueueWrite((store) => {
-    const now = new Date().toISOString();
-    next = {
-      ...store,
-      summary,
-      plan,
-      updatedAt: now,
-    };
-    return next;
+  const now = new Date().toISOString();
+  await saveBoardMeta({
+    summary,
+    plan,
+    updatedAt: now,
+    lastSampleId: existing.lastSampleId,
+    sourcesPreview: existing.sourcesPreview,
   });
-  if (!next) throw new Error("Could not revise the strategy.");
-  return next;
+  return readStore();
 }
 
 const STRATEGY_SHAPE =
@@ -841,100 +769,165 @@ function extractOutputText(payload: unknown): string {
 }
 
 async function readStore(): Promise<OverallRecommendationBoard> {
-  try {
-    return parseStore(await readFile(storePath, "utf8"));
-  } catch (error) {
-    if (isMissingFile(error)) {
-      return emptyBoard();
-    }
-    throw error;
-  }
-}
-
-async function enqueueWrite(
-  change: (
-    store: OverallRecommendationBoard,
-  ) =>
-    | OverallRecommendationBoard
-    | void
-    | Promise<OverallRecommendationBoard | void>,
-): Promise<void> {
-  const write = writeTail.then(
-    async () => {
-      const store = await readStore();
-      const result = await change(store);
-      await writeStore(result ?? store);
-    },
-    async () => {
-      const store = await readStore();
-      const result = await change(store);
-      await writeStore(result ?? store);
-    },
-  );
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
-}
-
-async function writeStore(store: OverallRecommendationBoard): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.overall-recommendations-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(store, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, storePath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
-}
-
-function emptyBoard(): OverallRecommendationBoard {
+  const { workspace } = await ensureWorkspace();
+  const meta = normalizeBoardMeta(workspace.recommendationBoard);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(recommendationTasks)
+    .where(eq(recommendationTasks.workspaceId, workspace.id))
+    .orderBy(asc(recommendationTasks.createdAt));
   return {
-    summary: "",
-    plan: "",
-    updatedAt: "",
-    lastSampleId: "",
-    sourcesPreview: [],
-    tasks: [],
+    ...meta,
+    tasks: rows.map(toRecommendationTask),
   };
 }
 
-function parseStore(raw: string): OverallRecommendationBoard {
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("data/overall-recommendations.json must be an object.");
-  }
-  const record = parsed as Record<string, unknown>;
+async function saveBoardMeta(
+  meta: OverallRecommendationBoardMeta,
+): Promise<void> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ recommendationBoard: meta })
+    .where(eq(workspaces.id, workspace.id));
+}
 
-  // Migrate legacy { bySampleId: { [id]: plan } } into one durable board.
-  if (
-    typeof record.bySampleId === "object" &&
-    record.bySampleId !== null &&
-    !Array.isArray(record.tasks)
-  ) {
-    return migrateLegacy(record.bySampleId as Record<string, unknown>);
-  }
+async function touchBoardUpdatedAt(updatedAt: string): Promise<void> {
+  const board = await readStore();
+  await saveBoardMeta({
+    summary: board.summary,
+    plan: board.plan,
+    updatedAt,
+    lastSampleId: board.lastSampleId,
+    sourcesPreview: board.sourcesPreview,
+  });
+}
 
-  const tasks = Array.isArray(record.tasks)
-    ? record.tasks
-        .map(readStoredTask)
-        .filter((task): task is RecommendationTask => task !== null)
-    : [];
-  const sourcesPreview = Array.isArray(record.sourcesPreview)
-    ? record.sourcesPreview
-        .map(readSource)
-        .filter((row): row is OpportunitySource => row !== null)
-    : [];
+async function insertTasks(tasks: RecommendationTask[]): Promise<void> {
+  if (tasks.length === 0) return;
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db.insert(recommendationTasks).values(
+    tasks.map((task) => ({
+      id: task.id,
+      workspaceId: workspace.id,
+      title: task.title,
+      why: task.why,
+      action: task.action,
+      priority: task.priority,
+      category: task.category,
+      status: task.status,
+      createdAt: new Date(task.createdAt),
+      updatedAt: new Date(task.updatedAt),
+      sampleId: task.sampleId,
+      gitlab: task.gitlab ?? null,
+      closedFromGitlab: task.closedFromGitlab === true,
+    })),
+  );
+}
+
+async function requireTask(id: string): Promise<RecommendationTask> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(recommendationTasks)
+    .where(
+      and(
+        eq(recommendationTasks.id, id),
+        eq(recommendationTasks.workspaceId, workspace.id),
+      ),
+    )
+    .limit(1);
+  if (!rows[0]) throw new Error("That task was not found.");
+  return toRecommendationTask(rows[0]);
+}
+
+async function updateTaskRow(
+  id: string,
+  patch: {
+    title?: string;
+    why?: string;
+    action?: string;
+    status?: TaskStatus;
+    updatedAt: string;
+    gitlab?: RecommendationTask["gitlab"] | null;
+    closedFromGitlab?: boolean;
+  },
+): Promise<void> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  const values: Record<string, unknown> = {
+    updatedAt: new Date(patch.updatedAt),
+  };
+  if (patch.title !== undefined) values.title = patch.title;
+  if (patch.why !== undefined) values.why = patch.why;
+  if (patch.action !== undefined) values.action = patch.action;
+  if (patch.status !== undefined) values.status = patch.status;
+  if (patch.gitlab !== undefined) values.gitlab = patch.gitlab;
+  if (patch.closedFromGitlab !== undefined) {
+    values.closedFromGitlab = patch.closedFromGitlab;
+  }
+  const updated = await db
+    .update(recommendationTasks)
+    .set(values)
+    .where(
+      and(
+        eq(recommendationTasks.id, id),
+        eq(recommendationTasks.workspaceId, workspace.id),
+      ),
+    )
+    .returning({ id: recommendationTasks.id });
+  if (!updated[0]) throw new Error("That task was not found.");
+}
+
+function toRecommendationTask(row: RecommendationTaskRow): RecommendationTask {
+  const status =
+    row.status === "open" || row.status === "done" || row.status === "closed"
+      ? row.status
+      : "open";
+  const priority =
+    row.priority === "high" ||
+    row.priority === "medium" ||
+    row.priority === "low"
+      ? row.priority
+      : "medium";
+  const category = (TASK_CATEGORIES as readonly string[]).includes(row.category)
+    ? (row.category as TaskCategory)
+    : "content";
+  return {
+    id: row.id,
+    title: row.title,
+    why: row.why,
+    action: row.action,
+    priority,
+    category,
+    status,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    sampleId: row.sampleId,
+    ...(row.gitlab ? { gitlab: row.gitlab } : {}),
+    ...(row.closedFromGitlab ? { closedFromGitlab: true } : {}),
+  };
+}
+
+function normalizeBoardMeta(value: unknown): OverallRecommendationBoardMeta {
+  if (typeof value !== "object" || value === null) {
+    return emptyBoardMeta();
+  }
+  const record = value as Record<string, unknown>;
   const summary = typeof record.summary === "string" ? record.summary : "";
   const plan =
     typeof record.plan === "string" && record.plan.trim()
       ? record.plan
       : summary;
+  const sourcesPreview = Array.isArray(record.sourcesPreview)
+    ? record.sourcesPreview
+        .map(readSource)
+        .filter((row): row is OpportunitySource => row !== null)
+    : [];
   return {
     summary,
     plan,
@@ -942,130 +935,16 @@ function parseStore(raw: string): OverallRecommendationBoard {
     lastSampleId:
       typeof record.lastSampleId === "string" ? record.lastSampleId : "",
     sourcesPreview,
-    tasks,
   };
 }
 
-function migrateLegacy(
-  bySampleId: Record<string, unknown>,
-): OverallRecommendationBoard {
-  const tasks: RecommendationTask[] = [];
-  let summary = "";
-  let updatedAt = "";
-  let lastSampleId = "";
-  let sourcesPreview: OpportunitySource[] = [];
-  const seen = new Set<string>();
-
-  const entries = Object.entries(bySampleId).sort((left, right) => {
-    const leftAt = planGeneratedAt(left[1]);
-    const rightAt = planGeneratedAt(right[1]);
-    return leftAt.localeCompare(rightAt);
-  });
-
-  for (const [sampleId, value] of entries) {
-    if (typeof value !== "object" || value === null) continue;
-    const plan = value as Record<string, unknown>;
-    if (typeof plan.summary === "string") summary = plan.summary;
-    if (typeof plan.generatedAt === "string") updatedAt = plan.generatedAt;
-    lastSampleId = sampleId;
-    if (Array.isArray(plan.sourcesPreview)) {
-      sourcesPreview = plan.sourcesPreview
-        .map(readSource)
-        .filter((row): row is OpportunitySource => row !== null);
-    }
-    if (!Array.isArray(plan.tasks)) continue;
-    const createdAt =
-      typeof plan.generatedAt === "string"
-        ? plan.generatedAt
-        : new Date().toISOString();
-    for (const item of plan.tasks) {
-      const draft = readDraftTask(item);
-      if (!draft) continue;
-      const key = normalizeTitle(draft.title);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      tasks.push({
-        id: randomUUID(),
-        title: draft.title,
-        why: draft.why,
-        action: draft.action,
-        priority: draft.priority,
-        category: draft.category,
-        status: "open",
-        createdAt,
-        updatedAt: createdAt,
-        sampleId,
-      });
-    }
-  }
-
+function emptyBoardMeta(): OverallRecommendationBoardMeta {
   return {
-    summary,
-    plan: summary,
-    updatedAt,
-    lastSampleId,
-    sourcesPreview,
-    tasks,
-  };
-}
-
-function planGeneratedAt(value: unknown): string {
-  if (typeof value !== "object" || value === null) return "";
-  const record = value as Record<string, unknown>;
-  return typeof record.generatedAt === "string" ? record.generatedAt : "";
-}
-
-function readStoredTask(value: unknown): RecommendationTask | null {
-  if (typeof value !== "object" || value === null) return null;
-  const row = value as Record<string, unknown>;
-  const draft = readDraftTask(value);
-  if (!draft) return null;
-  const status =
-    row.status === "open" || row.status === "done" || row.status === "closed"
-      ? row.status
-      : "open";
-  const createdAt =
-    typeof row.createdAt === "string"
-      ? row.createdAt
-      : new Date().toISOString();
-  const updatedAt =
-    typeof row.updatedAt === "string" ? row.updatedAt : createdAt;
-  const gitlab = readStoredGitlabLink(row.gitlab);
-  return {
-    id: typeof row.id === "string" && row.id ? row.id : randomUUID(),
-    title: draft.title,
-    why: draft.why,
-    action: draft.action,
-    priority: draft.priority,
-    category: draft.category,
-    status,
-    createdAt,
-    updatedAt,
-    sampleId: typeof row.sampleId === "string" ? row.sampleId : "",
-    ...(gitlab ? { gitlab } : {}),
-    ...(row.closedFromGitlab === true ? { closedFromGitlab: true } : {}),
-  };
-}
-
-function readStoredGitlabLink(
-  value: unknown,
-): RecommendationTask["gitlab"] | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const row = value as Record<string, unknown>;
-  if (
-    typeof row.projectId !== "number" ||
-    !Number.isInteger(row.projectId) ||
-    typeof row.issueIid !== "number" ||
-    !Number.isInteger(row.issueIid) ||
-    typeof row.webUrl !== "string" ||
-    !row.webUrl.trim()
-  ) {
-    return undefined;
-  }
-  return {
-    projectId: row.projectId,
-    issueIid: row.issueIid,
-    webUrl: row.webUrl.trim(),
+    summary: "",
+    plan: "",
+    updatedAt: "",
+    lastSampleId: "",
+    sourcesPreview: [],
   };
 }
 
@@ -1138,8 +1017,4 @@ function readOpportunityContacts(
     ];
   }
   return [];
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

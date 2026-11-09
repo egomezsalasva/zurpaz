@@ -8,6 +8,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
+import type {
+  OverallRecommendationBoardMeta,
+  TaskGitlabLink,
+} from "@/lib/overall-recommendation-fields";
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -39,12 +43,34 @@ export const workspaces = pgTable("workspaces", {
     text: string;
     brandKey?: string;
   } | null>(),
+  /** Action-plan board meta (tasks live in recommendation_tasks). */
+  recommendationBoard: jsonb(
+    "recommendation_board",
+  ).$type<OverallRecommendationBoardMeta | null>(),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+});
+
+export const recommendationTasks = pgTable("recommendation_tasks", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  why: text("why").notNull(),
+  action: text("action").notNull(),
+  priority: text("priority").notNull(),
+  category: text("category").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  sampleId: text("sample_id").notNull().default(""),
+  gitlab: jsonb("gitlab").$type<TaskGitlabLink | null>(),
+  closedFromGitlab: boolean("closed_from_gitlab").notNull().default(false),
 });
 
 export const prompts = pgTable("prompts", {
@@ -95,3 +121,5 @@ export type PromptRow = typeof prompts.$inferSelect;
 export type NewPromptRow = typeof prompts.$inferInsert;
 export type RunRow = typeof runs.$inferSelect;
 export type NewRunRow = typeof runs.$inferInsert;
+export type RecommendationTaskRow = typeof recommendationTasks.$inferSelect;
+export type NewRecommendationTaskRow = typeof recommendationTasks.$inferInsert;

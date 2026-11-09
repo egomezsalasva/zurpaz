@@ -34,13 +34,16 @@ export type RecommendationTask = {
   closedFromGitlab?: boolean;
 };
 
-export type OverallRecommendationBoard = {
+export type OverallRecommendationBoardMeta = {
   summary: string;
   /** Longer narrative explaining strategy and why the open tasks were chosen. */
   plan: string;
   updatedAt: string;
   lastSampleId: string;
   sourcesPreview: OpportunitySource[];
+};
+
+export type OverallRecommendationBoard = OverallRecommendationBoardMeta & {
   tasks: RecommendationTask[];
 };
 

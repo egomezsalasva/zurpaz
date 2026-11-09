@@ -35,7 +35,8 @@ export const workspaces = pgTable("workspaces", {
     .$type<BrandSettings>()
     .notNull()
     .default({
-      names: [...DEFAULT_BRAND.names],
+      companyName: DEFAULT_BRAND.companyName,
+      productNames: [...DEFAULT_BRAND.productNames],
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
     }),

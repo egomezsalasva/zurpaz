@@ -4,6 +4,7 @@ import { ActivateOrg } from "@/app/activate-org";
 import { CreditsProvider } from "@/app/credits-provider";
 import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
+import { readBrand } from "@/lib/brand";
 import { DEFAULT_CREDITS, type Credits } from "@/lib/credit-fields";
 import { readCredits } from "@/lib/credits";
 import { isOnboardingComplete } from "@/lib/onboarding";
@@ -36,7 +37,7 @@ function AppShell({ children }: { children: ReactNode }) {
     <div className={styles.page}>
       <div className={styles.shell}>
         <Suspense fallback={null}>
-          <Sidenav />
+          <BrandSidenav />
         </Suspense>
         <Suspense
           fallback={<MainShell credits={DEFAULT_CREDITS}>{children}</MainShell>}
@@ -46,6 +47,11 @@ function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+async function BrandSidenav() {
+  const brand = await readBrand();
+  return <Sidenav companyName={brand.companyName} />;
 }
 
 async function CreditsMain({ children }: { children: ReactNode }) {

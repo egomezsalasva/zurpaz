@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { askEngine } from "@/lib/ask";
 import { readBrand } from "@/lib/brand";
+import { brandAliases } from "@/lib/brand-fields";
 import { chargeUsd, platformFeeUsd } from "@/lib/cost";
 import { debitCredits } from "@/lib/credits";
 import { answerMentionsBrand } from "@/lib/mentions";
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
       status: "ok",
       answer: answer.answer,
       citations: answer.citations,
-      mentioned: answerMentionsBrand(answer.answer, brand.names),
+      mentioned: answerMentionsBrand(answer.answer, brandAliases(brand)),
       searched: answer.searched,
       model: answer.model,
       error: "",

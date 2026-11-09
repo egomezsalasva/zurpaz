@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { BrandSettings } from "@/lib/brand-fields";
+import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { CHATGPT_MODEL } from "@/lib/models";
@@ -9,12 +9,12 @@ import { ensureWorkspace } from "@/lib/workspace";
 export type SuggestedPrompt = {
   day: string;
   text: string;
-  /** Brand names fingerprint so industry-specific caches do not leak across brands. */
+  /** Company + product names fingerprint so caches do not leak across brands. */
   brandKey?: string;
 };
 
 export function hasSuggestionContext(brand: BrandSettings): boolean {
-  return brand.names.some((name) => name.trim().length > 0);
+  return brandAliases(brand).length > 0;
 }
 
 export async function readTodaysSuggestion(input: {
@@ -48,7 +48,7 @@ export async function readTodaysSuggestion(input: {
 }
 
 function brandKeyOf(brand: BrandSettings): string {
-  return brand.names
+  return brandAliases(brand)
     .map((name) => name.trim().toLowerCase())
     .filter(Boolean)
     .sort()
@@ -64,7 +64,7 @@ async function generateSuggestion(input: {
     throw new Error("OPENAI_KEY is not set.");
   }
 
-  const names = input.brand.names.filter((name) => name.trim().length > 0);
+  const aliases = brandAliases(input.brand);
   const domains = input.brand.domains.filter(
     (domain) => domain.trim().length > 0,
   );
@@ -79,11 +79,13 @@ async function generateSuggestion(input: {
   const instruction = [
     "Write one short research prompt a person might ask ChatGPT, Perplexity, or Gemini.",
     "It should help measure AI visibility for the brand below in whatever category that brand operates in.",
-    "Infer the industry only from the brand names, domains, and competitors provided.",
+    "Infer the industry only from the company name, product names, domains, and competitors provided.",
     "Do not assume Travel Rule, crypto, finance, or any other vertical unless those terms appear in the brand context.",
     "Sound natural, not promotional. Do not name the brand unless useful as a comparison.",
     "Return only the prompt text, no quotes or explanation.",
-    `Brand names: ${names.join(", ")}`,
+    `Company name: ${input.brand.companyName.trim() || "(none)"}`,
+    `Product names: ${input.brand.productNames.filter((n) => n.trim()).join(", ") || "(none)"}`,
+    `Search aliases: ${aliases.join(", ")}`,
     `Brand domains: ${domains.join(", ") || "(none)"}`,
     `Competitors: ${competitors.join(", ") || "(none)"}`,
     existing.length > 0

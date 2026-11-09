@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { webSearchCitations } from "@/lib/ask";
-import type { BrandSettings } from "@/lib/brand-fields";
+import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
@@ -155,7 +155,7 @@ export async function discoverCompetitorSources(input: {
 
     const brandMentioned = answerMentionsBrand(
       result.answer,
-      input.brand.names,
+      brandAliases(input.brand),
     );
     const urls = result.citations.map((citation) => citation.url);
     const brandDomainHit = input.brand.domains.some((domain) =>
@@ -312,7 +312,7 @@ function qualifyingCompetitors(input: {
   if (!snapshot) return [];
 
   const brandLabels = new Set(
-    input.brand.names.map((name) => name.trim().toLocaleLowerCase()),
+    brandAliases(input.brand).map((name) => name.trim().toLocaleLowerCase()),
   );
   const shareByName = new Map<string, number>();
   for (const row of snapshot.entityShares) {

@@ -3,15 +3,29 @@
 import { revalidatePath } from "next/cache";
 import {
   addBrandDomain,
-  addBrandName,
   addCompetitor,
+  addProductName,
   removeBrandDomain,
-  removeBrandName,
   removeCompetitor,
+  removeProductName,
+  setCompanyName,
 } from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
 
 export type ActionState = { error: string } | null;
+
+export async function setCompanyNameAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await setCompanyName(String(formData.get("value") ?? ""));
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
 
 export async function addPromptAction(
   _previous: ActionState,
@@ -47,12 +61,12 @@ export async function updatePromptAction(
   return null;
 }
 
-export async function addBrandNameAction(
+export async function addProductNameAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   try {
-    await addBrandName(String(formData.get("value") ?? ""));
+    await addProductName(String(formData.get("value") ?? ""));
   } catch (error) {
     return { error: messageFrom(error) };
   }
@@ -60,8 +74,10 @@ export async function addBrandNameAction(
   return null;
 }
 
-export async function removeBrandNameAction(formData: FormData): Promise<void> {
-  await removeBrandName(String(formData.get("value") ?? ""));
+export async function removeProductNameAction(
+  formData: FormData,
+): Promise<void> {
+  await removeProductName(String(formData.get("value") ?? ""));
   revalidatePath("/");
 }
 

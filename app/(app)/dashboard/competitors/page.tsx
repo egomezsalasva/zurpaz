@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Competitors } from "@/features/dashboard/competitors/Competitors";
 import { readBrand } from "@/lib/brand";
+import { brandAliases } from "@/lib/brand-fields";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
 import styles from "@/app/page.module.css";
@@ -23,7 +24,7 @@ async function CompetitorsContent() {
     return (
       <Competitors
         runs={runs}
-        brandNames={brand.names}
+        brandNames={brandAliases(brand)}
         competitorNames={brand.competitors}
         hasActivePrompts={prompts.some((prompt) => prompt.active)}
       />

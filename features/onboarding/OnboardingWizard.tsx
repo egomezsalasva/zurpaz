@@ -805,8 +805,9 @@ function renderStepTitle(step: Step) {
 
 function renderStepCopy(step: Step) {
   const copy: Record<Step, string> = {
-    company: "This is the main brand name we look for in AI answers.",
-    product: "Add product names or aliases engines might use.",
+    company:
+      "Used as your workspace name and searched in AI answers along with products.",
+    product: "Optional product names or aliases engines might use.",
     domain:
       "Used for website improvement recommendations and more accurate visibility and citations.",
     prompts:

@@ -2,26 +2,41 @@ import { eq } from "drizzle-orm";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, renameWorkspaceToCompany } from "@/lib/workspace";
 
 export async function readBrand(): Promise<BrandSettings> {
   const { workspace } = await ensureWorkspace();
-  return normalizeBrand(workspace.brand);
+  const brand = normalizeBrand(workspace.brand);
+  if (!brand.companyName.trim() && workspace.name?.trim()) {
+    return { ...brand, companyName: workspace.name.trim() };
+  }
+  return brand;
 }
 
-export async function addBrandName(value: string): Promise<void> {
+export async function setCompanyName(value: string): Promise<void> {
+  const name = requireName(value);
+  await updateBrand((brand) => {
+    brand.companyName = name;
+  });
+  await renameWorkspaceToCompany(name);
+}
+
+export async function addProductName(value: string): Promise<void> {
   await updateBrand((brand) => {
     const name = requireName(value);
-    if (brand.names.some((item) => sameText(item, name))) {
+    if (
+      sameText(brand.companyName, name) ||
+      brand.productNames.some((item) => sameText(item, name))
+    ) {
       throw new Error("That name is already in the list.");
     }
-    brand.names.push(name);
+    brand.productNames.push(name);
   });
 }
 
-export async function removeBrandName(value: string): Promise<void> {
+export async function removeProductName(value: string): Promise<void> {
   await updateBrand((brand) => {
-    brand.names = brand.names.filter((item) => item !== value);
+    brand.productNames = brand.productNames.filter((item) => item !== value);
   });
 }
 
@@ -62,6 +77,9 @@ async function updateBrand(
 ): Promise<void> {
   const { workspace } = await ensureWorkspace();
   const brand = normalizeBrand(workspace.brand);
+  if (!brand.companyName.trim() && workspace.name?.trim()) {
+    brand.companyName = workspace.name.trim();
+  }
   change(brand);
 
   const db = getDb();
@@ -72,15 +90,26 @@ async function updateBrand(
 }
 
 function normalizeBrand(value: unknown): BrandSettings {
-  if (!isRecord(value) || !Array.isArray(value.names)) {
+  if (!isRecord(value)) {
     return {
-      names: [...DEFAULT_BRAND.names],
+      companyName: DEFAULT_BRAND.companyName,
+      productNames: [...DEFAULT_BRAND.productNames],
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
     };
   }
+  const companyName =
+    typeof value.companyName === "string"
+      ? value.companyName.trim().replace(/\s+/g, " ")
+      : "";
+  const rawProducts = Array.isArray(value.productNames)
+    ? value.productNames
+    : Array.isArray(value.names)
+      ? value.names
+      : [];
   return {
-    names: value.names.map((item) => requireName(item)),
+    companyName,
+    productNames: rawProducts.map((item) => requireName(item)),
     domains: Array.isArray(value.domains)
       ? value.domains.map((item) => requireDomain(item))
       : [],

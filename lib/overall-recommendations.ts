@@ -451,7 +451,8 @@ function evidenceBlock(input: {
   siteAudits: SiteAudit[];
 }): string {
   return [
-    `Brand names: ${input.brand.names.join(", ") || "unknown"}`,
+    `Company name: ${input.brand.companyName.trim() || "unknown"}`,
+    `Product names: ${input.brand.productNames.join(", ") || "none"}`,
     `Brand domains: ${input.brand.domains.join(", ") || "unknown"}`,
     `Competitors: ${input.brand.competitors.join(", ") || "unknown"}`,
     `Sample id: ${input.snapshot.sampleId}`,

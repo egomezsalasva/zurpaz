@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Recommendations } from "@/features/recommendations/Recommendations";
 import { readBrand } from "@/lib/brand";
+import { hasBrandIdentity } from "@/lib/brand-fields";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
@@ -56,7 +57,7 @@ async function RecommendationsContent({
           initialDiscovered={discoveredSources}
           discoveredAt={discoveredStore?.discoveredAt ?? null}
           initialSourceStatuses={initialSourceStatuses}
-          hasBrandName={brand.names.length > 0}
+          hasBrandName={hasBrandIdentity(brand)}
           hasBrandDomain={brand.domains.length > 0}
           hasActivePrompts={prompts.some((prompt) => prompt.active)}
           competitorCount={brand.competitors.length}

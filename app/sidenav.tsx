@@ -2,7 +2,7 @@
 
 import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   useEffect,
   useLayoutEffect,
@@ -39,12 +39,13 @@ function sectionFromPath(pathname: string): AccordionId | null {
   return null;
 }
 
-export function Sidenav() {
+export function Sidenav({ companyName }: { companyName: string }) {
   const pathname = usePathname();
   const activeSection = sectionFromPath(pathname);
   const [openSections, setOpenSections] = useState<AccordionId[]>(() =>
     activeSection ? [activeSection] : [],
   );
+  const label = companyName.trim() || "Zurpaz";
 
   useEffect(() => {
     if (!activeSection) return;
@@ -68,7 +69,7 @@ export function Sidenav() {
   return (
     <aside className={styles.sidenav}>
       <div className={styles.brand}>
-        <p className={styles.brandName}>Zurpaz</p>
+        <p className={styles.brandName}>{label}</p>
       </div>
 
       <nav className={styles.nav} aria-label="Main">
@@ -203,8 +204,6 @@ function NavChildren({ children }: { children: ReactNode }) {
     height: number;
   } | null>(null);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const searchKey = searchParams.toString();
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -227,7 +226,7 @@ function NavChildren({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(update);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [pathname, searchKey, children]);
+  }, [pathname, children]);
 
   return (
     <div className={styles.navChildren} ref={listRef}>

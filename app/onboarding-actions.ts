@@ -5,9 +5,10 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import {
   addBrandDomain,
-  addBrandName,
   addCompetitor,
+  addProductName,
   readBrand,
+  setCompanyName,
 } from "@/lib/brand";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { addPrompt } from "@/lib/prompts";
@@ -17,7 +18,6 @@ import {
   isCountry,
   isLanguage,
 } from "@/lib/prompt-fields";
-import { renameWorkspaceToCompany } from "@/lib/workspace";
 
 export type OnboardingActionState = { error: string } | { ok: true } | null;
 
@@ -27,11 +27,7 @@ export async function saveOnboardingCompanyAction(
   try {
     const name = companyName.trim();
     if (!name) return { error: "Company name is required." };
-    const brand = await readBrand();
-    if (!brand.names.some((item) => sameText(item, name))) {
-      await addBrandName(name);
-    }
-    await renameWorkspaceToCompany(name);
+    await setCompanyName(name);
     return { ok: true };
   } catch (error) {
     return { error: messageFrom(error) };
@@ -46,9 +42,14 @@ export async function saveOnboardingProductAction(
     for (const raw of productNames) {
       const name = raw.trim();
       if (!name) continue;
-      if (brand.names.some((item) => sameText(item, name))) continue;
-      await addBrandName(name);
-      brand.names.push(name);
+      if (
+        sameText(brand.companyName, name) ||
+        brand.productNames.some((item) => sameText(item, name))
+      ) {
+        continue;
+      }
+      await addProductName(name);
+      brand.productNames.push(name);
     }
     return { ok: true };
   } catch (error) {

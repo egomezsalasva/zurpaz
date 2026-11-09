@@ -3,11 +3,12 @@
 import { useActionState } from "react";
 import {
   addBrandDomainAction,
-  addBrandNameAction,
   addCompetitorAction,
+  addProductNameAction,
   removeBrandDomainAction,
-  removeBrandNameAction,
   removeCompetitorAction,
+  removeProductNameAction,
+  setCompanyNameAction,
 } from "@/app/actions";
 import type { BrandSettings as Brand } from "@/lib/brand-fields";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
@@ -17,15 +18,17 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
   return (
     <div className={styles.stack}>
       <p className={styles.summary}>
-        Names are searched in each answer. Domains are tracked in the answer and
-        its sources.
+        Company and product names are searched in each answer. Domains are
+        tracked in the answer and its sources. Changing the company name also
+        updates your workspace name.
       </p>
+      <CompanyEditor value={brand.companyName} />
       <TagEditor
-        title="Names"
-        placeholder="Your Brand Name"
-        items={brand.names}
-        addAction={addBrandNameAction}
-        removeAction={removeBrandNameAction}
+        title="Product names"
+        placeholder="Your Product Name"
+        items={brand.productNames}
+        addAction={addProductNameAction}
+        removeAction={removeProductNameAction}
       />
       <TagEditor
         title="Domains"
@@ -77,6 +80,29 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
         removeAction={removeCompetitorAction}
       />
     </div>
+  );
+}
+
+function CompanyEditor({ value }: { value: string }) {
+  const [state, action, pending] = useActionState(setCompanyNameAction, null);
+
+  return (
+    <section className={styles.tagSection}>
+      <h3>Company name</h3>
+      <form action={action} className={styles.tagForm}>
+        <input
+          name="value"
+          required
+          defaultValue={value}
+          placeholder="Your Company Name"
+          aria-label="Company name"
+        />
+        <button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </button>
+        {state?.error ? <p className={styles.error}>{state.error}</p> : null}
+      </form>
+    </section>
   );
 }
 

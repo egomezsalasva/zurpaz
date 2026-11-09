@@ -1,4 +1,4 @@
-import type { BrandSettings } from "@/lib/brand-fields";
+import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
 import { landscapeEntities, type LandscapeEntity } from "@/lib/competitors";
 import {
   answerMentionsAlias,
@@ -113,7 +113,7 @@ export function buildRecommendationSnapshot(input: {
   const okRuns = group.runs.filter((run) => run.status === "ok");
   const active = input.prompts.filter((prompt) => prompt.active);
   const entities = landscapeEntities(
-    input.brand.names,
+    brandAliases(input.brand),
     input.brand.competitors,
   );
   const brandEntity = entities[0] ?? null;
@@ -305,7 +305,7 @@ function citationGaps(input: {
     const brandMentioned =
       input.brandEntity !== null
         ? mentionsEntity(run.answer, input.brandEntity)
-        : answerMentionsBrand(run.answer, input.brand.names);
+        : answerMentionsBrand(run.answer, brandAliases(input.brand));
     const mentionedCompetitors = input.competitorEntities
       .filter((entity) => mentionsEntity(run.answer, entity))
       .map((entity) => entity.label);

@@ -32,7 +32,11 @@ import {
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
 import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
-import type { BrandSettings } from "@/lib/brand-fields";
+import {
+  brandAliases,
+  hasBrandIdentity,
+  type BrandSettings,
+} from "@/lib/brand-fields";
 import type { Credits } from "@/lib/credit-fields";
 import { answerMentionsAlias } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
@@ -91,12 +95,13 @@ export function Visibility({
     useState<PdfExportOptions>(DEFAULT_PDF_OPTIONS);
   const { setCredits } = useCredits();
   const active = prompts.filter((prompt) => prompt.active);
-  const hasBrand = brand.names.length > 0;
+  const aliases = brandAliases(brand);
+  const hasBrand = hasBrandIdentity(brand);
   const hasActivePrompts = active.length > 0;
   const hasRuns = runs.length > 0;
   const runRequirements = [
     {
-      label: "Set your brand name",
+      label: "Set your company or product name",
       done: hasBrand,
       href: "/settings/brand",
     },
@@ -114,7 +119,7 @@ export function Visibility({
     },
   ];
   const runBlocked = !hasBrand || !hasActivePrompts;
-  const selectedNames = brand.names.filter((name) => !offNames.includes(name));
+  const selectedNames = aliases.filter((name) => !offNames.includes(name));
   const pdfRequirements = [
     ...runRequirements,
     {
@@ -237,9 +242,9 @@ export function Visibility({
             <div className={vis.gaugeCaption}>
               {overall.total === 0
                 ? "No answers yet."
-                : brand.names.length === 0
+                : aliases.length === 0
                   ? "No names to search."
-                  : brand.names.map((name) => (
+                  : aliases.map((name) => (
                       <button
                         key={name}
                         type="button"
@@ -348,7 +353,7 @@ export function Visibility({
           onClose={() => setPdfOpen(false)}
           onDownload={(options) => {
             const opened = downloadVisibilityPdf({
-              brandName: brand.names[0] ?? "Brand",
+              brandName: aliases[0] ?? "Brand",
               filter,
               options,
               overall,
@@ -439,7 +444,7 @@ export function Visibility({
 
       {activeSample ? (
         <AnswersPanel
-          brandNames={brand.names}
+          brandNames={aliases}
           brandDomains={brand.domains}
           runs={runs}
           samples={samples}

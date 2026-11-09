@@ -1,25 +1,22 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { workspaces } from "@/lib/db/schema";
+import type {
+  GitlabConnection,
+  GitlabSelectedProject,
+} from "@/lib/gitlab-fields";
+import {
+  decryptGitlabToken,
+  encryptGitlabToken,
+} from "@/lib/gitlab-token-crypto";
+import { ensureWorkspace } from "@/lib/workspace";
+
+export type {
+  GitlabConnection,
+  GitlabSelectedProject,
+} from "@/lib/gitlab-fields";
 
 const GITLAB_BASE = "https://gitlab.com";
-const dataDir = path.join(process.cwd(), "data");
-const gitlabPath = path.join(dataDir, "gitlab.json");
-
-export type GitlabSelectedProject = {
-  id: number;
-  pathWithNamespace: string;
-};
-
-export type GitlabConnection = {
-  accessToken: string;
-  refreshToken?: string;
-  expiresAt?: number;
-  user?: { id: number; username: string };
-  selectedProjectIds: number[];
-  selectedProjects: GitlabSelectedProject[];
-};
 
 export type GitlabProject = {
   id: number;
@@ -31,8 +28,6 @@ export type GitlabAppConfig = {
   applicationId: string;
   applicationSecret: string;
 };
-
-let writeTail: Promise<void> = Promise.resolve();
 
 export function getGitlabAppConfig(): GitlabAppConfig | null {
   const applicationId = process.env.GITLAB_APPLICATION_ID?.trim();
@@ -78,26 +73,27 @@ export function gitlabAuthorizeUrl(input: {
 }
 
 export async function readGitlabConnection(): Promise<GitlabConnection | null> {
-  await connection();
   return readStoredConnection();
 }
 
 export async function writeGitlabConnection(
   next: GitlabConnection,
 ): Promise<void> {
-  await enqueueWrite(async () => {
-    await writeConnectionFile(next);
-  });
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ gitlabConnection: sealConnection(next) })
+    .where(eq(workspaces.id, workspace.id));
 }
 
 export async function clearGitlabConnection(): Promise<void> {
-  await enqueueWrite(async () => {
-    try {
-      await unlink(gitlabPath);
-    } catch (error) {
-      if (!isMissingFile(error)) throw error;
-    }
-  });
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ gitlabConnection: null })
+    .where(eq(workspaces.id, workspace.id));
 }
 
 /** Revoke GitLab tokens/grant, then delete local connection. */
@@ -581,47 +577,42 @@ async function fetchGitlabUser(
 }
 
 async function readStoredConnection(): Promise<GitlabConnection | null> {
-  try {
-    return parseConnection(await readFile(gitlabPath, "utf8"));
-  } catch (error) {
-    if (!isMissingFile(error)) throw error;
+  const { workspace } = await ensureWorkspace();
+  return openConnection(workspace.gitlabConnection);
+}
+
+/** Encrypt token fields for DB storage. */
+function sealConnection(connectionState: GitlabConnection): GitlabConnection {
+  return {
+    ...connectionState,
+    accessToken: encryptGitlabToken(connectionState.accessToken),
+    refreshToken: connectionState.refreshToken
+      ? encryptGitlabToken(connectionState.refreshToken)
+      : undefined,
+  };
+}
+
+/** Decrypt token fields after reading from DB. */
+function openConnection(value: unknown): GitlabConnection | null {
+  const parsed = parseConnection(value);
+  if (!parsed) return null;
+  return {
+    ...parsed,
+    accessToken: decryptGitlabToken(parsed.accessToken),
+    refreshToken: parsed.refreshToken
+      ? decryptGitlabToken(parsed.refreshToken)
+      : undefined,
+  };
+}
+
+function parseConnection(value: unknown): GitlabConnection | null {
+  if (!isRecord(value) || typeof value.accessToken !== "string") {
     return null;
   }
-}
-
-async function writeConnectionFile(next: GitlabConnection): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const temporaryPath = path.join(
-    dataDir,
-    `.gitlab-${process.pid}-${randomUUID()}.tmp`,
-  );
-  await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`);
-  try {
-    await rename(temporaryPath, gitlabPath);
-  } catch (error) {
-    await unlink(temporaryPath).catch(() => undefined);
-    throw error;
-  }
-}
-
-async function enqueueWrite(task: () => Promise<void>): Promise<void> {
-  const write = writeTail.then(task, task);
-  writeTail = write.then(
-    () => undefined,
-    () => undefined,
-  );
-  await write;
-}
-
-function parseConnection(raw: string): GitlabConnection {
-  const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed) || typeof parsed.accessToken !== "string") {
-    throw new Error("data/gitlab.json is invalid.");
-  }
   const selectedProjects: GitlabSelectedProject[] = Array.isArray(
-    parsed.selectedProjects,
+    value.selectedProjects,
   )
-    ? parsed.selectedProjects.flatMap((item) => {
+    ? value.selectedProjects.flatMap((item) => {
         if (!isRecord(item)) return [];
         if (typeof item.id !== "number") return [];
         if (typeof item.pathWithNamespace !== "string") return [];
@@ -635,16 +626,16 @@ function parseConnection(raw: string): GitlabConnection {
     : [];
 
   return {
-    accessToken: parsed.accessToken,
+    accessToken: value.accessToken,
     refreshToken:
-      typeof parsed.refreshToken === "string" ? parsed.refreshToken : undefined,
+      typeof value.refreshToken === "string" ? value.refreshToken : undefined,
     expiresAt:
-      typeof parsed.expiresAt === "number" ? parsed.expiresAt : undefined,
+      typeof value.expiresAt === "number" ? value.expiresAt : undefined,
     user:
-      isRecord(parsed.user) &&
-      typeof parsed.user.id === "number" &&
-      typeof parsed.user.username === "string"
-        ? { id: parsed.user.id, username: parsed.user.username }
+      isRecord(value.user) &&
+      typeof value.user.id === "number" &&
+      typeof value.user.username === "string"
+        ? { id: value.user.id, username: value.user.username }
         : undefined,
     selectedProjectIds: selectedProjects.map((project) => project.id),
     selectedProjects,
@@ -653,8 +644,4 @@ function parseConnection(raw: string): GitlabConnection {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

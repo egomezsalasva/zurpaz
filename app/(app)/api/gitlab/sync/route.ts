@@ -15,8 +15,10 @@ export async function POST() {
         })) ?? [];
     return Response.json({ board, linked });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Could not sync GitLab issues.";
-    return Response.json({ error: message }, { status: 400 });
+    console.error("GitLab sync failed:", error);
+    return Response.json(
+      { error: "Could not sync GitLab issues." },
+      { status: 400 },
+    );
   }
 }

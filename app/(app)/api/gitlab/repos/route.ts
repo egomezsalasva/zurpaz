@@ -31,8 +31,10 @@ export async function PUT(request: Request) {
     const gitlab = await setGitlabSelectedProjects(projectIds);
     return Response.json(toGitlabStatus(gitlab));
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Could not save GitLab repos.";
-    return Response.json({ error: message }, { status: 400 });
+    console.error("GitLab save repos failed:", error);
+    return Response.json(
+      { error: "Could not save GitLab repos." },
+      { status: 400 },
+    );
   }
 }

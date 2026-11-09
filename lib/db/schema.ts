@@ -12,6 +12,7 @@ import type {
   OverallRecommendationBoardMeta,
   TaskGitlabLink,
 } from "@/lib/overall-recommendation-fields";
+import type { GitlabConnection } from "@/lib/gitlab-fields";
 import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
 
 export const workspaces = pgTable("workspaces", {
@@ -52,6 +53,8 @@ export const workspaces = pgTable("workspaces", {
   opportunitySources: jsonb(
     "opportunity_sources",
   ).$type<DiscoveredSourcesStore | null>(),
+  /** GitLab OAuth connection; access/refresh tokens are encrypted at rest. */
+  gitlabConnection: jsonb("gitlab_connection").$type<GitlabConnection | null>(),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),

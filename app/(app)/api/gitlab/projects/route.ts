@@ -7,10 +7,10 @@ export async function GET() {
     const projects = await listGitlabProjects();
     return Response.json({ projects });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Could not list GitLab projects.";
-    return Response.json({ error: message }, { status: 400 });
+    console.error("GitLab list projects failed:", error);
+    return Response.json(
+      { error: "Could not list GitLab projects." },
+      { status: 400 },
+    );
   }
 }

@@ -70,8 +70,10 @@ export async function POST(request: Request) {
 
     return Response.json({ board: nextBoard, issue });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Could not create GitLab issue.";
-    return Response.json({ error: message }, { status: 400 });
+    console.error("GitLab create issue failed:", error);
+    return Response.json(
+      { error: "Could not create GitLab issue." },
+      { status: 400 },
+    );
   }
 }

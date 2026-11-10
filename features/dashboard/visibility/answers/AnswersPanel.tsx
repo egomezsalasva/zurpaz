@@ -14,7 +14,7 @@ import { formatCost } from "@/lib/cost";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
-import type { SamplePoint } from "@/lib/visibility";
+import { formatShare, shareOf, type SamplePoint } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
 
@@ -205,17 +205,51 @@ export function AnswersPanel({
           {engineRuns.map((run) => (
             <article key={run.id} className={vis.run}>
               <p className={vis.runMeta}>
-                <span>{engineLabel(run.engine)}</span>
-                <span>
-                  {run.status === "failed"
-                    ? "Failed"
-                    : run.mentioned
-                      ? "Mentioned"
-                      : "Not mentioned"}
+                <span className={vis.runMetaMain}>
+                  <span>{engineLabel(run.engine)}</span>
+                  <time dateTime={run.createdAt}>
+                    {timeLabel.format(new Date(run.createdAt))} UTC
+                  </time>
                 </span>
-                <time dateTime={run.createdAt}>
-                  {timeLabel.format(new Date(run.createdAt))} UTC
-                </time>
+                <span className={vis.runMetaStatus}>
+                  <span
+                    className={
+                      run.status === "failed"
+                        ? `${vis.statusPill} ${vis.statusPillFailed}`
+                        : run.mentioned
+                          ? `${vis.statusPill} ${vis.mentionOn}`
+                          : `${vis.statusPill} ${vis.mentionOff}`
+                    }
+                  >
+                    {run.status === "failed"
+                      ? "Failed"
+                      : run.mentioned
+                        ? "Mentioned"
+                        : "Not mentioned"}
+                  </span>
+                  <span
+                    className={vis.promptRate}
+                    tabIndex={0}
+                    aria-describedby={`prompt-rate-${run.id}`}
+                  >
+                    {formatShare(
+                      shareOf(
+                        runs.filter(
+                          (item) =>
+                            item.promptId === run.promptId &&
+                            item.engine === run.engine,
+                        ),
+                      ),
+                    )}
+                    <span
+                      id={`prompt-rate-${run.id}`}
+                      className={vis.promptRateTip}
+                      role="tooltip"
+                    >
+                      Calculated across all previous runs.
+                    </span>
+                  </span>
+                </span>
               </p>
               <p className={vis.promptText}>{run.promptText}</p>
               {run.status === "failed" ? (

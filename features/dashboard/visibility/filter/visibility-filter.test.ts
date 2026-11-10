@@ -37,9 +37,17 @@ describe("filterLabel", () => {
     expect(filterLabel({ kind: "lastSamples", count: 5 })).toBe("Last 5 runs");
   });
 
-  it("labels last-days filters", () => {
-    expect(filterLabel({ kind: "lastDays", days: 7 })).toBe("Last week");
-    expect(filterLabel({ kind: "lastDays", days: 30 })).toBe("Last month");
+  it("labels last-days filters with the date range", () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    expect(filterLabel({ kind: "lastDays", days: 5 }, now)).toBe(
+      "Last 5 days · 5 Nov – 10 Nov",
+    );
+    expect(filterLabel({ kind: "lastDays", days: 7 }, now)).toBe(
+      "Last week · 3 Nov – 10 Nov",
+    );
+    expect(filterLabel({ kind: "lastDays", days: 30 }, now)).toBe(
+      "Last month · 11 Oct – 10 Nov",
+    );
   });
 });
 

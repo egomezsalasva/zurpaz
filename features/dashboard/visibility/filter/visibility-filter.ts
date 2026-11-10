@@ -1,3 +1,4 @@
+import { dateLabel } from "@/features/shared/dates/date-format";
 import type { Run } from "@/lib/run-fields";
 import { samplesOf } from "@/lib/visibility";
 
@@ -18,12 +19,17 @@ export const DATE_FILTER_OPTIONS: {
   { days: 30, label: "Last month", hint: "Runs from the past 30 days" },
 ];
 
-export function filterLabel(filter: VisibilityFilter): string {
+export function filterLabel(
+  filter: VisibilityFilter,
+  now: Date = new Date(),
+): string {
   if (filter.kind === "lastSamples") {
     return filter.count === 1 ? "Last 1 run" : `Last ${filter.count} runs`;
   }
   const option = DATE_FILTER_OPTIONS.find((item) => item.days === filter.days);
-  return option?.label ?? `Last ${filter.days} days`;
+  const label = option?.label ?? `Last ${filter.days} days`;
+  const start = new Date(now.getTime() - filter.days * 24 * 60 * 60 * 1000);
+  return `${label} · ${dateLabel.format(start)} – ${dateLabel.format(now)}`;
 }
 
 export function clampSampleCount(value: number): number {

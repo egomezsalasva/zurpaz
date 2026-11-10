@@ -432,12 +432,88 @@
 .runMeta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
   color: var(--text-secondary);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.runMetaMain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.runMetaStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.promptRate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  cursor: help;
+}
+
+.promptRateTip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--background);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.promptRate:hover .promptRateTip,
+.promptRate:focus-visible .promptRateTip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.statusPill {
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 500;
+}
+
+.statusPillFailed {
+  border: 1px solid color-mix(in srgb, #b42318 45%, var(--line));
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: color-mix(in srgb, #b42318 12%, var(--color-surface));
+  color: #b42318;
 }
 
 .answerBlock {

@@ -69,7 +69,7 @@ export function RunChart({
     <ChartFrame
       ariaLabel="Each run. Hover a dot for that engine, or the square for the whole run."
       height={236}
-      padBottom={60}
+      padBottom={72}
       yMin={targetRange.yMin}
       yMax={targetRange.yMax}
       tip={
@@ -125,11 +125,12 @@ export function RunChart({
           tipFromEvent,
           styles: chart,
         } = layout;
+        const columnCount = Math.max(samples.length, 1);
         const xCenter = (index: number) =>
-          padLeft + ((index + 1) * innerWidth) / 8;
+          padLeft + ((index + 0.5) * innerWidth) / columnCount;
         const xAt = (sample: SamplePoint, index: number, engine: Engine) =>
           xCenter(index) + sameRateShift(sample, engine, sameRateStep);
-        const runMarkY = padTop + innerHeight + 16;
+        const runMarkY = padTop + innerHeight + 28;
 
         function showTip(
           event: MouseEvent<SVGElement>,
@@ -141,9 +142,6 @@ export function RunChart({
 
         return (
           <>
-            <text className={chart.axisLabel} x={0} y={runMarkY + 4}>
-              runs
-            </text>
             {samples.map((sample, index) => (
               <rect
                 key={`${sample.sampleId}-mark`}

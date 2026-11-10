@@ -4,18 +4,20 @@ import { samplesOf } from "@/lib/visibility";
 
 export type VisibilityFilter =
   | { kind: "lastSamples"; count: number }
-  | { kind: "lastDays"; days: 5 | 7 | 30 };
+  | { kind: "lastDays"; days: number };
 
 export const MAX_SAMPLE_FILTER = 30;
 export const DEFAULT_SAMPLE_FILTER = 5;
+export const MAX_DAY_FILTER = 90;
+export const DEFAULT_DAY_FILTER = 5;
 
-export const DATE_FILTER_OPTIONS: {
-  days: 5 | 7 | 30;
+export const DATE_FILTER_PRESETS: {
+  days: 7 | 14 | 30;
   label: string;
   hint: string;
 }[] = [
-  { days: 5, label: "Last 5 days", hint: "Runs from the past 5 days" },
   { days: 7, label: "Last week", hint: "Runs from the past 7 days" },
+  { days: 14, label: "Last two weeks", hint: "Runs from the past 14 days" },
   { days: 30, label: "Last month", hint: "Runs from the past 30 days" },
 ];
 
@@ -23,6 +25,13 @@ export type FilterDateRange = {
   start: Date;
   end: Date;
 };
+
+export function daysFilterLabel(days: number): string {
+  if (days === 1) return "Last 1 day";
+  const preset = DATE_FILTER_PRESETS.find((item) => item.days === days);
+  if (preset) return preset.label;
+  return `Last ${days} days`;
+}
 
 export function filterLabel(
   filter: VisibilityFilter,
@@ -35,14 +44,9 @@ export function filterLabel(
     if (!sampleRange) return base;
     return `${base} · ${dateLabel.format(sampleRange.start)} – ${dateLabel.format(sampleRange.end)}`;
   }
-  const option = DATE_FILTER_OPTIONS.find((item) => item.days === filter.days);
-  const label = option?.label ?? `Last ${filter.days} days`;
-  // Prefer the visible samples' span when present; otherwise the window from now.
-  if (sampleRange) {
-    return `${label} · ${dateLabel.format(sampleRange.start)} – ${dateLabel.format(sampleRange.end)}`;
-  }
+  const base = daysFilterLabel(filter.days);
   const start = new Date(now.getTime() - filter.days * 24 * 60 * 60 * 1000);
-  return `${label} · ${dateLabel.format(start)} – ${dateLabel.format(now)}`;
+  return `${base} · ${dateLabel.format(start)} – ${dateLabel.format(now)}`;
 }
 
 /** Earliest → latest startedAt from the samples currently on the chart. */
@@ -65,6 +69,11 @@ export function sampleDateRangeOf(
 export function clampSampleCount(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_SAMPLE_FILTER;
   return Math.min(MAX_SAMPLE_FILTER, Math.max(1, Math.round(value)));
+}
+
+export function clampDayCount(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_DAY_FILTER;
+  return Math.min(MAX_DAY_FILTER, Math.max(1, Math.round(value)));
 }
 
 export function filterRuns(runs: Run[], filter: VisibilityFilter): Run[] {

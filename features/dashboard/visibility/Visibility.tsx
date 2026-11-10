@@ -6,6 +6,7 @@ import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPan
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
 import { FilterModal } from "@/features/dashboard/visibility/filter/FilterModal";
 import {
+  DEFAULT_DAY_FILTER,
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
@@ -110,6 +111,9 @@ export function Visibility({
   });
   const [draftSampleCount, setDraftSampleCount] = useState(
     String(DEFAULT_SAMPLE_FILTER),
+  );
+  const [draftDayCount, setDraftDayCount] = useState(
+    String(DEFAULT_DAY_FILTER),
   );
   const [pdfOpen, setPdfOpen] = useState(false);
   const [draftPdfOptions, setDraftPdfOptions] =
@@ -391,6 +395,14 @@ export function Visibility({
                     ? String(filter.count)
                     : String(DEFAULT_SAMPLE_FILTER),
                 );
+                setDraftDayCount(
+                  filter.kind === "lastDays" &&
+                    filter.days !== 7 &&
+                    filter.days !== 14 &&
+                    filter.days !== 30
+                    ? String(filter.days)
+                    : String(DEFAULT_DAY_FILTER),
+                );
                 setFilterOpen(true);
               }}
               aria-label="Filter runs"
@@ -450,8 +462,10 @@ export function Visibility({
         <FilterModal
           draftFilter={draftFilter}
           draftSampleCount={draftSampleCount}
+          draftDayCount={draftDayCount}
           onDraftFilterChange={setDraftFilter}
           onDraftSampleCountChange={setDraftSampleCount}
+          onDraftDayCountChange={setDraftDayCount}
           onClose={() => setFilterOpen(false)}
           onApply={(next) => {
             setFilter(next);

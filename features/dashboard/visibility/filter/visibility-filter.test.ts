@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Run } from "@/lib/run-fields";
 import {
+  clampDayCount,
   clampSampleCount,
+  DEFAULT_DAY_FILTER,
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
+  MAX_DAY_FILTER,
   MAX_SAMPLE_FILTER,
 } from "@/features/dashboard/visibility/filter/visibility-filter";
 
@@ -56,19 +59,22 @@ describe("filterLabel", () => {
     expect(filterLabel({ kind: "lastDays", days: 7 }, now)).toBe(
       "Last week · 3 Nov – 10 Nov",
     );
+    expect(filterLabel({ kind: "lastDays", days: 14 }, now)).toBe(
+      "Last two weeks · 27 Oct – 10 Nov",
+    );
     expect(filterLabel({ kind: "lastDays", days: 30 }, now)).toBe(
       "Last month · 11 Oct – 10 Nov",
     );
   });
 
-  it("prefers the visible sample range for last-days filters", () => {
+  it("uses the calendar window for last-days even when samples are passed", () => {
     const now = new Date("2026-11-10T12:00:00.000Z");
     const range = {
       start: new Date("2026-11-08T12:00:00.000Z"),
       end: new Date("2026-11-09T12:00:00.000Z"),
     };
-    expect(filterLabel({ kind: "lastDays", days: 7 }, now, range)).toBe(
-      "Last week · 8 Nov – 9 Nov",
+    expect(filterLabel({ kind: "lastDays", days: 5 }, now, range)).toBe(
+      "Last 5 days · 5 Nov – 10 Nov",
     );
   });
 });
@@ -82,6 +88,18 @@ describe("clampSampleCount", () => {
     expect(clampSampleCount(0)).toBe(1);
     expect(clampSampleCount(MAX_SAMPLE_FILTER + 10)).toBe(MAX_SAMPLE_FILTER);
     expect(clampSampleCount(7.4)).toBe(7);
+  });
+});
+
+describe("clampDayCount", () => {
+  it("defaults non-finite values", () => {
+    expect(clampDayCount(Number.NaN)).toBe(DEFAULT_DAY_FILTER);
+  });
+
+  it("clamps to 1..MAX", () => {
+    expect(clampDayCount(0)).toBe(1);
+    expect(clampDayCount(MAX_DAY_FILTER + 10)).toBe(MAX_DAY_FILTER);
+    expect(clampDayCount(12.6)).toBe(13);
   });
 });
 

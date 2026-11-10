@@ -296,6 +296,18 @@
   cursor: not-allowed;
 }
 
+.filterInputGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+@media (max-width: 520px) {
+  .filterInputGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .filterCountRow {
   display: flex;
   align-items: center;

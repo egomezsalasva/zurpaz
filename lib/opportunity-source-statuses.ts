@@ -6,7 +6,7 @@ import type {
   OpportunitySourceStatus,
   OpportunitySourceStatuses,
 } from "@/lib/recommendation-sources";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, withWorkspace } from "@/lib/workspace";
 
 export type {
   OpportunitySourceStatus,
@@ -25,25 +25,26 @@ export async function setOpportunitySourceStatus(
   const trimmed = host.trim().toLowerCase();
   if (!trimmed) throw new Error("Host is required.");
 
-  const { workspace } = await ensureWorkspace();
-  const current = workspace.opportunitySources;
-  const statuses: OpportunitySourceStatuses = {
-    ...(current?.statuses ?? {}),
-    [trimmed]: status,
-  };
-  const next: DiscoveredSourcesStore = current
-    ? { ...current, statuses }
-    : {
-        discoveredAt: "",
-        competitorKey: "",
-        sources: [],
-        statuses,
-      };
+  return withWorkspace(async ({ workspace }) => {
+    const current = workspace.opportunitySources;
+    const statuses: OpportunitySourceStatuses = {
+      ...(current?.statuses ?? {}),
+      [trimmed]: status,
+    };
+    const next: DiscoveredSourcesStore = current
+      ? { ...current, statuses }
+      : {
+          discoveredAt: "",
+          competitorKey: "",
+          sources: [],
+          statuses,
+        };
 
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ opportunitySources: next })
-    .where(eq(workspaces.id, workspace.id));
-  return statuses;
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ opportunitySources: next })
+      .where(eq(workspaces.id, workspace.id));
+    return statuses;
+  });
 }

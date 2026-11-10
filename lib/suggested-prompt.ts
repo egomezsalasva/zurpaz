@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { CHATGPT_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
-import { ensureWorkspace } from "@/lib/workspace";
+import { withWorkspace } from "@/lib/workspace";
 
 export type SuggestedPrompt = {
   day: string;
@@ -25,26 +25,33 @@ export async function readTodaysSuggestion(input: {
 
   const day = utcDay();
   const brandKey = brandKeyOf(input.brand);
-  const { workspace } = await ensureWorkspace();
-  const stored = parseSuggested(workspace.suggestedPrompt);
-  if (
-    stored?.day === day &&
-    stored.brandKey === brandKey &&
-    stored.text.trim()
-  ) {
-    return stored;
-  }
 
+  const cached = await withWorkspace(async ({ workspace }) => {
+    const stored = parseSuggested(workspace.suggestedPrompt);
+    if (
+      stored?.day === day &&
+      stored.brandKey === brandKey &&
+      stored.text.trim()
+    ) {
+      return stored;
+    }
+    return null;
+  });
+  if (cached) return cached;
+
+  // Keep the OpenAI call outside the DB transaction.
   const text = await generateSuggestion(input).catch(() => null);
   if (!text?.trim()) return null;
 
   const next: SuggestedPrompt = { day, text: text.trim(), brandKey };
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ suggestedPrompt: next })
-    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
-  return next;
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ suggestedPrompt: next })
+      .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+    return next;
+  });
 }
 
 function brandKeyOf(brand: BrandSettings): string {

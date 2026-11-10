@@ -9,7 +9,7 @@ import {
   decryptGitlabToken,
   encryptGitlabToken,
 } from "@/lib/gitlab-token-crypto";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, withWorkspace } from "@/lib/workspace";
 
 export type {
   GitlabConnection,
@@ -79,21 +79,23 @@ export async function readGitlabConnection(): Promise<GitlabConnection | null> {
 export async function writeGitlabConnection(
   next: GitlabConnection,
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ gitlabConnection: sealConnection(next) })
-    .where(eq(workspaces.id, workspace.id));
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ gitlabConnection: sealConnection(next) })
+      .where(eq(workspaces.id, workspace.id));
+  });
 }
 
 export async function clearGitlabConnection(): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ gitlabConnection: null })
-    .where(eq(workspaces.id, workspace.id));
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ gitlabConnection: null })
+      .where(eq(workspaces.id, workspace.id));
+  });
 }
 
 /** Revoke GitLab tokens/grant, then delete local connection. */

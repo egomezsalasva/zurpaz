@@ -7,17 +7,18 @@ import {
 } from "@/lib/prompt-fields";
 import { getDb } from "@/lib/db";
 import { prompts, type PromptRow } from "@/lib/db/schema";
-import { ensureWorkspace } from "@/lib/workspace";
+import { withWorkspace } from "@/lib/workspace";
 
 export async function readPrompts(): Promise<Prompt[]> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(prompts)
-    .where(eq(prompts.workspaceId, workspace.id))
-    .orderBy(asc(prompts.createdAt));
-  return rows.map(toPrompt);
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(prompts)
+      .where(eq(prompts.workspaceId, workspace.id))
+      .orderBy(asc(prompts.createdAt));
+    return rows.map(toPrompt);
+  });
 }
 
 export async function addPrompt(input: {
@@ -25,55 +26,58 @@ export async function addPrompt(input: {
   country: string;
   language: string;
 }): Promise<Prompt> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const inserted = await db
-    .insert(prompts)
-    .values({
-      workspaceId: workspace.id,
-      text: requireText(input.text),
-      country: requireCountry(input.country),
-      language: requireLanguage(input.language),
-      active: true,
-    })
-    .returning();
-  return toPrompt(inserted[0]!);
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const inserted = await db
+      .insert(prompts)
+      .values({
+        workspaceId: workspace.id,
+        text: requireText(input.text),
+        country: requireCountry(input.country),
+        language: requireLanguage(input.language),
+        active: true,
+      })
+      .returning();
+    return toPrompt(inserted[0]!);
+  });
 }
 
 export async function updatePrompt(
   id: string,
   input: { text: string; country: string; language: string },
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const updated = await db
-    .update(prompts)
-    .set({
-      text: requireText(input.text),
-      country: requireCountry(input.country),
-      language: requireLanguage(input.language),
-    })
-    .where(and(eq(prompts.id, id), eq(prompts.workspaceId, workspace.id)))
-    .returning({ id: prompts.id });
-  if (!updated[0]) {
-    throw new Error("That prompt is no longer in the list.");
-  }
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const updated = await db
+      .update(prompts)
+      .set({
+        text: requireText(input.text),
+        country: requireCountry(input.country),
+        language: requireLanguage(input.language),
+      })
+      .where(and(eq(prompts.id, id), eq(prompts.workspaceId, workspace.id)))
+      .returning({ id: prompts.id });
+    if (!updated[0]) {
+      throw new Error("That prompt is no longer in the list.");
+    }
+  });
 }
 
 export async function setPromptActive(
   id: string,
   active: boolean,
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const updated = await db
-    .update(prompts)
-    .set({ active })
-    .where(and(eq(prompts.id, id), eq(prompts.workspaceId, workspace.id)))
-    .returning({ id: prompts.id });
-  if (!updated[0]) {
-    throw new Error("That prompt is no longer in the list.");
-  }
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const updated = await db
+      .update(prompts)
+      .set({ active })
+      .where(and(eq(prompts.id, id), eq(prompts.workspaceId, workspace.id)))
+      .returning({ id: prompts.id });
+    if (!updated[0]) {
+      throw new Error("That prompt is no longer in the list.");
+    }
+  });
 }
 
 function toPrompt(row: PromptRow): Prompt {

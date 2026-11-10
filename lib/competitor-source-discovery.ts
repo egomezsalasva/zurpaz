@@ -15,7 +15,7 @@ import {
 } from "@/lib/recommendation-sources";
 import type { Run } from "@/lib/run-fields";
 import { enrichSourceContacts } from "@/lib/source-contact-enrichment";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, withWorkspace } from "@/lib/workspace";
 
 export type { DiscoveredSourcesStore };
 
@@ -365,12 +365,13 @@ function uniqueNames(names: string[]): string[] {
 }
 
 async function saveStore(store: DiscoveredSourcesStore): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ opportunitySources: store })
-    .where(eq(workspaces.id, workspace.id));
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ opportunitySources: store })
+      .where(eq(workspaces.id, workspace.id));
+  });
 }
 
 function normalizeStore(value: unknown): DiscoveredSourcesStore | null {

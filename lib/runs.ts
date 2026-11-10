@@ -10,44 +10,46 @@ import {
   type PotentialCompetitorsCache,
   type Run,
 } from "@/lib/run-fields";
-import { ensureWorkspace } from "@/lib/workspace";
+import { withWorkspace } from "@/lib/workspace";
 
 export async function readRuns(): Promise<Run[]> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(runs)
-    .where(eq(runs.workspaceId, workspace.id))
-    .orderBy(asc(runs.createdAt));
-  return rows.map(toRun);
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(runs)
+      .where(eq(runs.workspaceId, workspace.id))
+      .orderBy(asc(runs.createdAt));
+    return rows.map(toRun);
+  });
 }
 
 export async function appendRun(run: Run): Promise<void> {
   const parsed = normalizeRun(run);
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db.insert(runs).values({
-    id: parsed.id,
-    workspaceId: workspace.id,
-    promptId: parsed.promptId,
-    promptText: parsed.promptText,
-    country: parsed.country,
-    language: parsed.language,
-    engine: parsed.engine,
-    status: parsed.status,
-    answer: parsed.answer,
-    citations: parsed.citations,
-    mentioned: parsed.mentioned,
-    searched: parsed.searched,
-    model: parsed.model,
-    createdAt: new Date(parsed.createdAt),
-    error: parsed.error,
-    costUsd: parsed.costUsd === null ? null : parsed.costUsd.toFixed(6),
-    costSource: parsed.costSource,
-    feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
-    sampleId: parsed.sampleId,
-    potentialCompetitors: parsed.potentialCompetitors,
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db.insert(runs).values({
+      id: parsed.id,
+      workspaceId: workspace.id,
+      promptId: parsed.promptId,
+      promptText: parsed.promptText,
+      country: parsed.country,
+      language: parsed.language,
+      engine: parsed.engine,
+      status: parsed.status,
+      answer: parsed.answer,
+      citations: parsed.citations,
+      mentioned: parsed.mentioned,
+      searched: parsed.searched,
+      model: parsed.model,
+      createdAt: new Date(parsed.createdAt),
+      error: parsed.error,
+      costUsd: parsed.costUsd === null ? null : parsed.costUsd.toFixed(6),
+      costSource: parsed.costSource,
+      feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
+      sampleId: parsed.sampleId,
+      potentialCompetitors: parsed.potentialCompetitors,
+    });
   });
 }
 
@@ -55,25 +57,31 @@ export async function saveRunPotentialCompetitors(
   runId: string,
   cache: PotentialCompetitorsCache,
 ): Promise<PotentialCompetitorsCache> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const updated = await db
-    .update(runs)
-    .set({ potentialCompetitors: cache })
-    .where(and(eq(runs.id, runId), eq(runs.workspaceId, workspace.id)))
-    .returning();
-  const row = updated[0];
-  if (!row) throw new Error("That run was not found.");
-  return parsePotentialCompetitors(row.potentialCompetitors) ?? cache;
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const updated = await db
+      .update(runs)
+      .set({ potentialCompetitors: cache })
+      .where(and(eq(runs.id, runId), eq(runs.workspaceId, workspace.id)))
+      .returning();
+    const row = updated[0];
+    if (!row) throw new Error("That run was not found.");
+    return parsePotentialCompetitors(row.potentialCompetitors) ?? cache;
+  });
 }
 
 export async function readWorkspaceRun(runId: string): Promise<Run | null> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const rows = await db.select().from(runs).where(eq(runs.id, runId)).limit(1);
-  const row = rows[0];
-  if (!row || row.workspaceId !== workspace.id) return null;
-  return toRun(row);
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(runs)
+      .where(eq(runs.id, runId))
+      .limit(1);
+    const row = rows[0];
+    if (!row || row.workspaceId !== workspace.id) return null;
+    return toRun(row);
+  });
 }
 
 function toRun(row: RunRow): Run {

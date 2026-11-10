@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace, withWorkspace } from "@/lib/workspace";
 
 export type OnboardingState = {
   completedAt: string | null;
@@ -22,13 +22,14 @@ export async function getPostAuthPath(): Promise<
 }
 
 export async function markOnboardingComplete(): Promise<OnboardingState> {
-  const { workspace } = await ensureWorkspace();
-  const completedAt = new Date();
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ onboardingCompletedAt: completedAt })
-    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+  return withWorkspace(async ({ workspace }) => {
+    const completedAt = new Date();
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ onboardingCompletedAt: completedAt })
+      .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
 
-  return { completedAt: completedAt.toISOString() };
+    return { completedAt: completedAt.toISOString() };
+  });
 }

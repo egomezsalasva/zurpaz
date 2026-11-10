@@ -37,7 +37,7 @@ import {
   type SiteAudit,
 } from "@/lib/site-audit";
 import { formatShare } from "@/lib/visibility";
-import { ensureWorkspace } from "@/lib/workspace";
+import { withWorkspace } from "@/lib/workspace";
 
 export type {
   OverallRecommendationBoard,
@@ -770,29 +770,31 @@ function extractOutputText(payload: unknown): string {
 }
 
 async function readStore(): Promise<OverallRecommendationBoard> {
-  const { workspace } = await ensureWorkspace();
-  const meta = normalizeBoardMeta(workspace.recommendationBoard);
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(recommendationTasks)
-    .where(eq(recommendationTasks.workspaceId, workspace.id))
-    .orderBy(asc(recommendationTasks.createdAt));
-  return {
-    ...meta,
-    tasks: rows.map(toRecommendationTask),
-  };
+  return withWorkspace(async ({ workspace }) => {
+    const meta = normalizeBoardMeta(workspace.recommendationBoard);
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(recommendationTasks)
+      .where(eq(recommendationTasks.workspaceId, workspace.id))
+      .orderBy(asc(recommendationTasks.createdAt));
+    return {
+      ...meta,
+      tasks: rows.map(toRecommendationTask),
+    };
+  });
 }
 
 async function saveBoardMeta(
   meta: OverallRecommendationBoardMeta,
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ recommendationBoard: meta })
-    .where(eq(workspaces.id, workspace.id));
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ recommendationBoard: meta })
+      .where(eq(workspaces.id, workspace.id));
+  });
 }
 
 async function touchBoardUpdatedAt(updatedAt: string): Promise<void> {
@@ -808,42 +810,44 @@ async function touchBoardUpdatedAt(updatedAt: string): Promise<void> {
 
 async function insertTasks(tasks: RecommendationTask[]): Promise<void> {
   if (tasks.length === 0) return;
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  await db.insert(recommendationTasks).values(
-    tasks.map((task) => ({
-      id: task.id,
-      workspaceId: workspace.id,
-      title: task.title,
-      why: task.why,
-      action: task.action,
-      priority: task.priority,
-      category: task.category,
-      status: task.status,
-      createdAt: new Date(task.createdAt),
-      updatedAt: new Date(task.updatedAt),
-      sampleId: task.sampleId,
-      gitlab: task.gitlab ?? null,
-      closedFromGitlab: task.closedFromGitlab === true,
-    })),
-  );
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    await db.insert(recommendationTasks).values(
+      tasks.map((task) => ({
+        id: task.id,
+        workspaceId: workspace.id,
+        title: task.title,
+        why: task.why,
+        action: task.action,
+        priority: task.priority,
+        category: task.category,
+        status: task.status,
+        createdAt: new Date(task.createdAt),
+        updatedAt: new Date(task.updatedAt),
+        sampleId: task.sampleId,
+        gitlab: task.gitlab ?? null,
+        closedFromGitlab: task.closedFromGitlab === true,
+      })),
+    );
+  });
 }
 
 async function requireTask(id: string): Promise<RecommendationTask> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(recommendationTasks)
-    .where(
-      and(
-        eq(recommendationTasks.id, id),
-        eq(recommendationTasks.workspaceId, workspace.id),
-      ),
-    )
-    .limit(1);
-  if (!rows[0]) throw new Error("That task was not found.");
-  return toRecommendationTask(rows[0]);
+  return withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(recommendationTasks)
+      .where(
+        and(
+          eq(recommendationTasks.id, id),
+          eq(recommendationTasks.workspaceId, workspace.id),
+        ),
+      )
+      .limit(1);
+    if (!rows[0]) throw new Error("That task was not found.");
+    return toRecommendationTask(rows[0]);
+  });
 }
 
 async function updateTaskRow(
@@ -858,30 +862,31 @@ async function updateTaskRow(
     closedFromGitlab?: boolean;
   },
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const db = getDb();
-  const values: Record<string, unknown> = {
-    updatedAt: new Date(patch.updatedAt),
-  };
-  if (patch.title !== undefined) values.title = patch.title;
-  if (patch.why !== undefined) values.why = patch.why;
-  if (patch.action !== undefined) values.action = patch.action;
-  if (patch.status !== undefined) values.status = patch.status;
-  if (patch.gitlab !== undefined) values.gitlab = patch.gitlab;
-  if (patch.closedFromGitlab !== undefined) {
-    values.closedFromGitlab = patch.closedFromGitlab;
-  }
-  const updated = await db
-    .update(recommendationTasks)
-    .set(values)
-    .where(
-      and(
-        eq(recommendationTasks.id, id),
-        eq(recommendationTasks.workspaceId, workspace.id),
-      ),
-    )
-    .returning({ id: recommendationTasks.id });
-  if (!updated[0]) throw new Error("That task was not found.");
+  await withWorkspace(async ({ workspace }) => {
+    const db = getDb();
+    const values: Record<string, unknown> = {
+      updatedAt: new Date(patch.updatedAt),
+    };
+    if (patch.title !== undefined) values.title = patch.title;
+    if (patch.why !== undefined) values.why = patch.why;
+    if (patch.action !== undefined) values.action = patch.action;
+    if (patch.status !== undefined) values.status = patch.status;
+    if (patch.gitlab !== undefined) values.gitlab = patch.gitlab;
+    if (patch.closedFromGitlab !== undefined) {
+      values.closedFromGitlab = patch.closedFromGitlab;
+    }
+    const updated = await db
+      .update(recommendationTasks)
+      .set(values)
+      .where(
+        and(
+          eq(recommendationTasks.id, id),
+          eq(recommendationTasks.workspaceId, workspace.id),
+        ),
+      )
+      .returning({ id: recommendationTasks.id });
+    if (!updated[0]) throw new Error("That task was not found.");
+  });
 }
 
 function toRecommendationTask(row: RecommendationTaskRow): RecommendationTask {

@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
-import { ensureWorkspace, renameWorkspaceToCompany } from "@/lib/workspace";
+import {
+  ensureWorkspace,
+  renameWorkspaceToCompany,
+  withWorkspace,
+} from "@/lib/workspace";
 
 export async function readBrand(): Promise<BrandSettings> {
   const { workspace } = await ensureWorkspace();
@@ -75,18 +79,19 @@ export async function removeCompetitor(value: string): Promise<void> {
 async function updateBrand(
   change: (brand: BrandSettings) => void,
 ): Promise<void> {
-  const { workspace } = await ensureWorkspace();
-  const brand = normalizeBrand(workspace.brand);
-  if (!brand.companyName.trim() && workspace.name?.trim()) {
-    brand.companyName = workspace.name.trim();
-  }
-  change(brand);
+  await withWorkspace(async ({ workspace }) => {
+    const brand = normalizeBrand(workspace.brand);
+    if (!brand.companyName.trim() && workspace.name?.trim()) {
+      brand.companyName = workspace.name.trim();
+    }
+    change(brand);
 
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ brand })
-    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ brand })
+      .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+  });
 }
 
 function normalizeBrand(value: unknown): BrandSettings {

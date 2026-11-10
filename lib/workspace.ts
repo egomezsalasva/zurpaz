@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db";
+import { getDb, withClerkOrgRls } from "@/lib/db";
 import { workspaces, type Workspace } from "@/lib/db/schema";
 import { temporaryOrgName } from "@/lib/org-name";
 
@@ -83,20 +83,32 @@ async function upsertWorkspace(
   return again[0]!;
 }
 
-/** Resolve the signed-in user's org and upsert the workspaces row. */
-export async function ensureWorkspace(): Promise<EnsureWorkspaceResult> {
+/**
+ * Resolve the signed-in user's org, set RLS context, upsert the workspace row,
+ * then run `fn` in the same transaction.
+ */
+export async function withWorkspace<T>(
+  fn: (result: EnsureWorkspaceResult) => Promise<T>,
+): Promise<T> {
   const { userId, orgId } = await auth();
   if (!userId) {
     throw new Error("Not signed in.");
   }
 
   const { clerkOrgId, name } = await resolveClerkOrg(userId, orgId ?? null);
-  const workspace = await upsertWorkspace(clerkOrgId, name);
 
-  return {
-    workspace,
-    orgIdToActivate: orgId ? null : clerkOrgId,
-  };
+  return withClerkOrgRls(clerkOrgId, async () => {
+    const workspace = await upsertWorkspace(clerkOrgId, name);
+    return fn({
+      workspace,
+      orgIdToActivate: orgId ? null : clerkOrgId,
+    });
+  });
+}
+
+/** Resolve the signed-in user's org and upsert the workspaces row. */
+export async function ensureWorkspace(): Promise<EnsureWorkspaceResult> {
+  return withWorkspace(async (result) => result);
 }
 
 /** Rename the active org + workspace to the onboarding company name. */
@@ -108,15 +120,16 @@ export async function renameWorkspaceToCompany(
     throw new Error("Company name is required.");
   }
 
-  const { workspace } = await ensureWorkspace();
-  const client = await clerkClient();
-  await client.organizations.updateOrganization(workspace.clerkOrgId, {
-    name,
-  });
+  await withWorkspace(async ({ workspace }) => {
+    const client = await clerkClient();
+    await client.organizations.updateOrganization(workspace.clerkOrgId, {
+      name,
+    });
 
-  const db = getDb();
-  await db
-    .update(workspaces)
-    .set({ name })
-    .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ name })
+      .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
+  });
 }

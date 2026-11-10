@@ -439,15 +439,15 @@
 }
 
 .chatgptSwatch {
-  background: #2f6fed;
+  background: rgb(44, 103, 197);
 }
 
 .perplexitySwatch {
-  background: #0f8f78;
+  background: rgb(44, 160, 171);
 }
 
 .geminiSwatch {
-  background: #d4a017;
+  background: rgb(31, 59, 155);
 }
 
 .tabList {

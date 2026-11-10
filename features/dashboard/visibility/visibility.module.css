@@ -212,32 +212,32 @@
 
 .chatgptLine {
   fill: none;
-  stroke: #2f6fed;
+  stroke: rgb(44, 103, 197);
   stroke-width: 2;
 }
 
 .perplexityLine {
   fill: none;
-  stroke: #0f8f78;
+  stroke: rgb(44, 160, 171);
   stroke-width: 2;
 }
 
 .geminiLine {
   fill: none;
-  stroke: #d4a017;
+  stroke: rgb(31, 59, 155);
   stroke-width: 2;
 }
 
 .chatgptDot {
-  fill: #2f6fed;
+  fill: rgb(44, 103, 197);
 }
 
 .perplexityDot {
-  fill: #0f8f78;
+  fill: rgb(44, 160, 171);
 }
 
 .geminiDot {
-  fill: #d4a017;
+  fill: rgb(31, 59, 155);
 }
 
 .chatgptRing,
@@ -248,17 +248,17 @@
 
 .chatgptRing {
   fill: var(--surface);
-  stroke: #2f6fed;
+  stroke: rgb(44, 103, 197);
 }
 
 .perplexityRing {
   fill: var(--surface);
-  stroke: #0f8f78;
+  stroke: rgb(44, 160, 171);
 }
 
 .geminiRing {
   fill: var(--surface);
-  stroke: #d4a017;
+  stroke: rgb(31, 59, 155);
 }
 
 .runMark {

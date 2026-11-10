@@ -38,6 +38,16 @@ describe("filterLabel", () => {
     expect(filterLabel({ kind: "lastSamples", count: 5 })).toBe("Last 5 runs");
   });
 
+  it("labels last-samples filters with the visible sample range", () => {
+    const range = {
+      start: new Date("2026-11-03T12:00:00.000Z"),
+      end: new Date("2026-11-10T12:00:00.000Z"),
+    };
+    expect(
+      filterLabel({ kind: "lastSamples", count: 5 }, new Date(), range),
+    ).toBe("Last 5 runs · 3 Nov – 10 Nov");
+  });
+
   it("labels last-days filters with the date range", () => {
     const now = new Date("2026-11-10T12:00:00.000Z");
     expect(filterLabel({ kind: "lastDays", days: 5 }, now)).toBe(
@@ -48,6 +58,17 @@ describe("filterLabel", () => {
     );
     expect(filterLabel({ kind: "lastDays", days: 30 }, now)).toBe(
       "Last month · 11 Oct – 10 Nov",
+    );
+  });
+
+  it("prefers the visible sample range for last-days filters", () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const range = {
+      start: new Date("2026-11-08T12:00:00.000Z"),
+      end: new Date("2026-11-09T12:00:00.000Z"),
+    };
+    expect(filterLabel({ kind: "lastDays", days: 7 }, now, range)).toBe(
+      "Last week · 8 Nov – 9 Nov",
     );
   });
 });

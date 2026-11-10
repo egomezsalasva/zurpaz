@@ -9,6 +9,7 @@ import {
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
+  sampleDateRangeOf,
   type VisibilityFilter,
 } from "@/features/dashboard/visibility/filter/visibility-filter";
 import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";
@@ -158,6 +159,7 @@ export function Visibility({
     filter,
   );
   const samples = samplesOf(scopedRuns);
+  const sampleDateRange = sampleDateRangeOf(samples);
   const pendingSample: SamplePoint | null =
     running &&
     chosenSampleId &&
@@ -299,7 +301,9 @@ export function Visibility({
                 {active.length} active{" "}
                 {active.length === 1 ? "prompt" : "prompts"}
               </p>
-              <p className={vis.infoPill}>{filterLabel(filter)}</p>
+              <p className={vis.infoPill}>
+                {filterLabel(filter, new Date(), sampleDateRange)}
+              </p>
             </div>
             <VisibilityGauge share={overall} />
             <div className={vis.gaugeCaption}>
@@ -471,7 +475,9 @@ export function Visibility({
 
       <section className={styles.card}>
         <div className={vis.chartHead}>
-          <p className={vis.infoPill}>{filterLabel(filter)}</p>
+          <p className={vis.infoPill}>
+            {filterLabel(filter, new Date(), sampleDateRange)}
+          </p>
         </div>
         <div className={styles.legend}>
           {ENGINES.map((engine) => (

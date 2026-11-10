@@ -185,28 +185,31 @@ export function RunChart({
                 ),
               ),
             )}
-            {samples.length <= 8
-              ? samples.map((sample, index) => (
-                  <text
-                    key={`${sample.sampleId}-label`}
-                    className={
-                      sample.sampleId === activeSampleId
-                        ? `${chart.axisLabel} ${chart.axisLabelActive}`
-                        : chart.axisLabel
-                    }
-                    x={xCenter(index)}
-                    y={height - 22}
-                    textAnchor="middle"
-                  >
-                    <tspan x={xCenter(index)}>
-                      {dateLabel.format(new Date(sample.startedAt))}
-                    </tspan>
-                    <tspan x={xCenter(index)} dy="12">
-                      {clockLabel.format(new Date(sample.startedAt))}
-                    </tspan>
-                  </text>
-                ))
-              : null}
+            {samples.map((sample, index) => {
+              const isActive = sample.sampleId === activeSampleId;
+              // Dense charts: only label the selected run so dates stay readable.
+              if (samples.length > 8 && !isActive) return null;
+              return (
+                <text
+                  key={`${sample.sampleId}-label`}
+                  className={
+                    isActive
+                      ? `${chart.axisLabel} ${chart.axisLabelActive}`
+                      : chart.axisLabel
+                  }
+                  x={xCenter(index)}
+                  y={height - 22}
+                  textAnchor="middle"
+                >
+                  <tspan x={xCenter(index)}>
+                    {dateLabel.format(new Date(sample.startedAt))}
+                  </tspan>
+                  <tspan x={xCenter(index)} dy="12">
+                    {clockLabel.format(new Date(sample.startedAt))}
+                  </tspan>
+                </text>
+              );
+            })}
             {samples.map((sample, index) => (
               <g key={`${sample.sampleId}-mark-hit`}>
                 {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG run marks are the hover targets */}

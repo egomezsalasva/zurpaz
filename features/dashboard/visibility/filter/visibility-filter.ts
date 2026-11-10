@@ -19,17 +19,47 @@ export const DATE_FILTER_OPTIONS: {
   { days: 30, label: "Last month", hint: "Runs from the past 30 days" },
 ];
 
+export type FilterDateRange = {
+  start: Date;
+  end: Date;
+};
+
 export function filterLabel(
   filter: VisibilityFilter,
   now: Date = new Date(),
+  sampleRange: FilterDateRange | null = null,
 ): string {
   if (filter.kind === "lastSamples") {
-    return filter.count === 1 ? "Last 1 run" : `Last ${filter.count} runs`;
+    const base =
+      filter.count === 1 ? "Last 1 run" : `Last ${filter.count} runs`;
+    if (!sampleRange) return base;
+    return `${base} · ${dateLabel.format(sampleRange.start)} – ${dateLabel.format(sampleRange.end)}`;
   }
   const option = DATE_FILTER_OPTIONS.find((item) => item.days === filter.days);
   const label = option?.label ?? `Last ${filter.days} days`;
+  // Prefer the visible samples' span when present; otherwise the window from now.
+  if (sampleRange) {
+    return `${label} · ${dateLabel.format(sampleRange.start)} – ${dateLabel.format(sampleRange.end)}`;
+  }
   const start = new Date(now.getTime() - filter.days * 24 * 60 * 60 * 1000);
   return `${label} · ${dateLabel.format(start)} – ${dateLabel.format(now)}`;
+}
+
+/** Earliest → latest startedAt from the samples currently on the chart. */
+export function sampleDateRangeOf(
+  samples: { startedAt: string }[],
+): FilterDateRange | null {
+  if (samples.length === 0) return null;
+  let start = Date.parse(samples[0]!.startedAt);
+  let end = start;
+  for (const sample of samples) {
+    const at = Date.parse(sample.startedAt);
+    if (!Number.isFinite(at)) continue;
+    start = Math.min(start, at);
+    end = Math.max(end, at);
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return { start: new Date(start), end: new Date(end) };
 }
 
 export function clampSampleCount(value: number): number {

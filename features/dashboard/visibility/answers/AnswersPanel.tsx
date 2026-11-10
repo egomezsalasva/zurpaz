@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,
@@ -38,8 +38,8 @@ type RankModalState = {
 
 type OtherCompetitorsState =
   | { status: "loading" }
-  | { status: "ok"; names: string[] }
-  | { status: "error"; message: string };
+  | { status: "ok"; names: string[]; forRunId: string }
+  | { status: "error"; message: string; forRunId: string };
 
 export function AnswersPanel({
   brandNames,
@@ -82,8 +82,6 @@ export function AnswersPanel({
   ) => void;
 }) {
   const [rankModal, setRankModal] = useState<RankModalState | null>(null);
-  const [otherCompetitors, setOtherCompetitors] =
-    useState<OtherCompetitorsState>({ status: "loading" });
   const engineRuns = newestFirst.filter(
     (run) =>
       run.engine === answerEngine && runInSample(run, activeSample, samples),
@@ -96,62 +94,9 @@ export function AnswersPanel({
   ).length;
   const brandLabel = brandNames[0] ?? "";
   const knownKey = knownNamesKey([...brandNames, ...competitors]);
-
-  useEffect(() => {
-    if (!rankModal) return;
-    const run = runs.find((item) => item.id === rankModal.runId);
-    const cached = run?.potentialCompetitors;
-    if (cached && cached.knownKey === knownKey) {
-      setOtherCompetitors({ status: "ok", names: cached.names });
-      return;
-    }
-
-    const controller = new AbortController();
-    const runId = rankModal.runId;
-    setOtherCompetitors({ status: "loading" });
-
-    void (async () => {
-      try {
-        const response = await fetch("/api/answers/potential-competitors", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ runId }),
-          signal: controller.signal,
-        });
-        const payload: unknown = await response.json();
-        if (controller.signal.aborted) return;
-        if (!response.ok) {
-          setOtherCompetitors({
-            status: "error",
-            message: readErrorMessage(payload),
-          });
-          return;
-        }
-        const names = readNamesPayload(payload);
-        if (!names) {
-          setOtherCompetitors({
-            status: "error",
-            message: "Could not read potential competitors.",
-          });
-          return;
-        }
-        const next: PotentialCompetitorsCache = { names, knownKey };
-        onPotentialCompetitorsSaved(runId, next);
-        setOtherCompetitors({ status: "ok", names });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        setOtherCompetitors({
-          status: "error",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Could not load potential competitors.",
-        });
-      }
-    })();
-
-    return () => controller.abort();
-  }, [rankModal, runs, knownKey, onPotentialCompetitorsSaved]);
+  const modalRun = rankModal
+    ? runs.find((item) => item.id === rankModal.runId)
+    : undefined;
 
   return (
     <section className={`${styles.card} ${vis.answersCard}`}>
@@ -429,6 +374,7 @@ export function AnswersPanel({
       </div>
       {rankModal ? (
         <Modal
+          key={rankModal.runId}
           title="Mention order"
           titleId="mention-rank-title"
           copy={
@@ -476,37 +422,141 @@ export function AnswersPanel({
               );
             })}
           </ol>
-          <div className={vis.rankOther}>
-            <p className={vis.rankOtherTitle}>Other potential competitors</p>
-            <p className={vis.rankOtherHint}>
-              Other products or companies named in this answer that are not in
-              your competitor settings yet.
-            </p>
-            {otherCompetitors.status === "loading" ? (
-              <div className={vis.rankOtherLoading}>
-                <span className={vis.spinner} aria-hidden />
-                <span>Looking for other names…</span>
-              </div>
-            ) : null}
-            {otherCompetitors.status === "error" ? (
-              <p className={styles.error}>{otherCompetitors.message}</p>
-            ) : null}
-            {otherCompetitors.status === "ok" &&
-            otherCompetitors.names.length === 0 ? (
-              <p className={vis.rankOtherEmpty}>None found.</p>
-            ) : null}
-            {otherCompetitors.status === "ok" &&
-            otherCompetitors.names.length > 0 ? (
-              <ul className={vis.rankOtherList}>
-                {otherCompetitors.names.map((name) => (
-                  <li key={`${rankModal.runId}-other-${name}`}>{name}</li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+          <OtherPotentialCompetitors
+            runId={rankModal.runId}
+            knownKey={knownKey}
+            cached={modalRun?.potentialCompetitors ?? null}
+            onSaved={onPotentialCompetitorsSaved}
+          />
         </Modal>
       ) : null}
     </section>
+  );
+}
+
+function OtherPotentialCompetitors({
+  runId,
+  knownKey,
+  cached,
+  onSaved,
+}: {
+  runId: string;
+  knownKey: string;
+  cached: PotentialCompetitorsCache | null;
+  onSaved: (runId: string, cache: PotentialCompetitorsCache) => void;
+}) {
+  const [state, setState] = useState<OtherCompetitorsState>({
+    status: "loading",
+  });
+  const onSavedRef = useRef(onSaved);
+  onSavedRef.current = onSaved;
+  const cachedRef = useRef(cached);
+  cachedRef.current = cached;
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({ status: "loading" });
+
+    const initialCached = cachedRef.current;
+    if (initialCached && initialCached.knownKey === knownKey) {
+      setState({
+        status: "ok",
+        names: initialCached.names,
+        forRunId: runId,
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/answers/potential-competitors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ runId }),
+          signal: controller.signal,
+        });
+        const payload: unknown = await response.json();
+        if (cancelled || controller.signal.aborted) return;
+        if (!response.ok) {
+          setState({
+            status: "error",
+            message: readErrorMessage(payload),
+            forRunId: runId,
+          });
+          return;
+        }
+        const names = readNamesPayload(payload);
+        if (!names) {
+          setState({
+            status: "error",
+            message: "Could not read potential competitors.",
+            forRunId: runId,
+          });
+          return;
+        }
+        const next: PotentialCompetitorsCache = { names, knownKey };
+        onSavedRef.current(runId, next);
+        if (cancelled) return;
+        setState({ status: "ok", names, forRunId: runId });
+      } catch (error) {
+        if (cancelled || controller.signal.aborted) return;
+        setState({
+          status: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not load potential competitors.",
+          forRunId: runId,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [runId, knownKey]);
+
+  const belongsToThisModal =
+    (state.status === "ok" || state.status === "error") &&
+    state.forRunId === runId;
+  const showLoading = state.status === "loading" || !belongsToThisModal;
+  const showError = belongsToThisModal && state.status === "error";
+  const showEmpty =
+    belongsToThisModal && state.status === "ok" && state.names.length === 0;
+  const showList =
+    belongsToThisModal && state.status === "ok" && state.names.length > 0;
+
+  return (
+    <div className={vis.rankOther}>
+      <p className={vis.rankOtherTitle}>Other potential competitors</p>
+      <p className={vis.rankOtherHint}>
+        Other products or companies named in this answer that are not in your
+        competitor settings yet.
+      </p>
+      <div className={vis.rankOtherBody}>
+        {showLoading ? (
+          <div className={vis.rankOtherLoading}>
+            <span className={vis.spinner} aria-hidden />
+            <span>Looking for other names…</span>
+          </div>
+        ) : null}
+        {showError ? <p className={styles.error}>{state.message}</p> : null}
+        {showEmpty ? <p className={vis.rankOtherEmpty}>None found.</p> : null}
+        {showList && state.status === "ok" ? (
+          <ul className={vis.rankOtherList}>
+            {state.names.map((name) => (
+              <li key={`${runId}-other-${name}`} className={vis.rankOtherChip}>
+                {name}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

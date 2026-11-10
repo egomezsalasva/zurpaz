@@ -610,10 +610,15 @@
   color: var(--text-secondary);
 }
 
+.rankOtherBody {
+  min-height: 28px;
+}
+
 .rankOtherLoading {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
   color: var(--text-secondary);
   font-size: 13px;
 }
@@ -633,7 +638,7 @@
   gap: 6px;
 }
 
-.rankOtherList li {
+.rankOtherChip {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 3px 10px;

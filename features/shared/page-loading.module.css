@@ -1,0 +1,67 @@
+.root {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  align-self: stretch;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.spin {
+  display: inline-flex;
+  line-height: 0;
+  animation: logo-flip 1.6s linear infinite;
+  transform-origin: center;
+}
+
+.label {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: linear-gradient(
+    90deg,
+    var(--color-text-muted) 0%,
+    var(--color-text-muted) 35%,
+    var(--color-text) 50%,
+    var(--color-text-muted) 65%,
+    var(--color-text-muted) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: label-shimmer 1.6s ease-in-out infinite;
+}
+
+/* 0.4s stay → 0.4s to 180° → 0.4s stay → 0.4s to 360° */
+@keyframes logo-flip {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  50%,
+  75% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes label-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}

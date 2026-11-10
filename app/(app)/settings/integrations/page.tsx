@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { SettingsIntegrations } from "@/features/settings/Integrations";
-import styles from "@/app/page.module.css";
+import { PageLoading } from "@/features/shared/PageLoading";
 
 export default function SettingsIntegrationsPage() {
   return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <SettingsIntegrations />
     </Suspense>
   );

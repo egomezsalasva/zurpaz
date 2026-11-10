@@ -156,6 +156,8 @@
 
 .content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--color-line);
@@ -253,7 +255,11 @@
 }
 
 .panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   width: 100%;
+  min-height: 0;
   margin-inline: auto;
 }
 
@@ -278,6 +284,8 @@
 
   .content {
     flex: 1;
+    display: flex;
+    flex-direction: column;
     height: auto;
     padding: var(--space-4);
   }

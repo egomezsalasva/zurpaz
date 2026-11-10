@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Recommendations } from "@/features/recommendations/Recommendations";
+import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand";
 import { hasBrandIdentity } from "@/lib/brand-fields";
 import {
@@ -19,7 +20,7 @@ export function RecommendationsPageShell({
   page: "action-plan" | "sources";
 }) {
   return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <RecommendationsContent page={page} />
     </Suspense>
   );
@@ -49,7 +50,7 @@ async function RecommendationsContent({
     const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
     const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
-      <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+      <Suspense fallback={<PageLoading />}>
         <Recommendations
           page={page}
           snapshot={snapshot}

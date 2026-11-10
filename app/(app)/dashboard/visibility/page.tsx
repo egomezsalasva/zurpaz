@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Visibility } from "@/features/dashboard/visibility/Visibility";
+import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
@@ -7,7 +8,7 @@ import styles from "@/app/page.module.css";
 
 export default function BrandVisibilityPage() {
   return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <VisibilityContent />
     </Suspense>
   );

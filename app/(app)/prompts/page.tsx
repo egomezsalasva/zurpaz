@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Prompts } from "@/features/prompts/Prompts";
+import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readTodaysSuggestion } from "@/lib/suggested-prompt";
@@ -7,7 +8,7 @@ import styles from "@/app/page.module.css";
 
 export default function PromptsPage() {
   return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <PromptsContent />
     </Suspense>
   );

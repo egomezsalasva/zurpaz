@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Competitors } from "@/features/dashboard/competitors/Competitors";
+import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand";
 import { brandAliases } from "@/lib/brand-fields";
 import { readPrompts } from "@/lib/prompts";
@@ -8,7 +9,7 @@ import styles from "@/app/page.module.css";
 
 export default function DashboardCompetitorsPage() {
   return (
-    <Suspense fallback={<p className={styles.summary}>Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <CompetitorsContent />
     </Suspense>
   );

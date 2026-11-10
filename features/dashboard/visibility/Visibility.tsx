@@ -529,6 +529,7 @@ export function Visibility({
         <AnswersPanel
           brandNames={aliases}
           brandDomains={brand.domains}
+          competitors={brand.competitors}
           runs={runs}
           samples={samples}
           activeSample={activeSample}

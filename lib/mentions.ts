@@ -1,4 +1,4 @@
-export function answerMentionsAlias(text: string, alias: string): boolean {
+export function firstAliasIndex(text: string, alias: string): number {
   const body = alias
     .split(/\s+/)
     .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
@@ -7,7 +7,12 @@ export function answerMentionsAlias(text: string, alias: string): boolean {
     `(?<![\\p{L}\\p{N}_])${body}(?![\\p{L}\\p{N}_])`,
     "iu",
   );
-  return pattern.test(text);
+  const match = pattern.exec(text);
+  return match?.index ?? -1;
+}
+
+export function answerMentionsAlias(text: string, alias: string): boolean {
+  return firstAliasIndex(text, alias) >= 0;
 }
 
 export function answerMentionsBrand(

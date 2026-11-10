@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,
@@ -10,17 +11,28 @@ import {
   dateLabel,
   timeLabel,
 } from "@/features/shared/dates/date-format";
+import { Modal } from "@/features/shared/modal/Modal";
 import { formatCost } from "@/lib/cost";
+import { mentionRankOf, type MentionRank } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
 import { formatShare, shareOf, type SamplePoint } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
+import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
+
+type RankModalState = {
+  runId: string;
+  promptText: string;
+  engine: Engine;
+  rank: MentionRank;
+};
 
 export function AnswersPanel({
   brandNames,
   brandDomains,
+  competitors,
   runs,
   samples,
   activeSample,
@@ -37,6 +49,7 @@ export function AnswersPanel({
 }: {
   brandNames: string[];
   brandDomains: string[];
+  competitors: string[];
   runs: Run[];
   samples: SamplePoint[];
   activeSample: SamplePoint;
@@ -51,6 +64,7 @@ export function AnswersPanel({
   fetchEngines: Partial<Record<Engine, "pending" | "ok" | "failed">>;
   onRunRemaining: () => void;
 }) {
+  const [rankModal, setRankModal] = useState<RankModalState | null>(null);
   const engineRuns = newestFirst.filter(
     (run) =>
       run.engine === answerEngine && runInSample(run, activeSample, samples),
@@ -61,6 +75,7 @@ export function AnswersPanel({
   const pendingEngineCount = fetchEngineList.filter(
     (engine) => fetchEngines[engine] === "pending",
   ).length;
+  const brandLabel = brandNames[0] ?? "";
 
   return (
     <section className={`${styles.card} ${vis.answersCard}`}>
@@ -202,116 +217,191 @@ export function AnswersPanel({
           {engineRuns.length === 0 && !running ? (
             <p className={styles.summary}>No answers yet.</p>
           ) : null}
-          {engineRuns.map((run) => (
-            <article key={run.id} className={vis.run}>
-              <p className={vis.runMeta}>
-                <span className={vis.runMetaMain}>
-                  <span>{engineLabel(run.engine)}</span>
-                  <time dateTime={run.createdAt}>
-                    {timeLabel.format(new Date(run.createdAt))} UTC
-                  </time>
-                </span>
-                <span className={vis.runMetaStatus}>
-                  <span
-                    className={
-                      run.status === "failed"
-                        ? `${vis.statusPill} ${vis.statusPillFailed}`
-                        : run.mentioned
-                          ? `${vis.statusPill} ${vis.mentionOn}`
-                          : `${vis.statusPill} ${vis.mentionOff}`
-                    }
-                  >
-                    {run.status === "failed"
-                      ? "Failed"
-                      : run.mentioned
-                        ? "Mentioned"
-                        : "Not mentioned"}
+          {engineRuns.map((run) => {
+            const rank =
+              run.status === "ok"
+                ? mentionRankOf(run.answer, brandNames, competitors)
+                : null;
+            return (
+              <article key={run.id} className={vis.run}>
+                <p className={vis.runMeta}>
+                  <span className={vis.runMetaMain}>
+                    <span>{engineLabel(run.engine)}</span>
+                    <time dateTime={run.createdAt}>
+                      {timeLabel.format(new Date(run.createdAt))} UTC
+                    </time>
                   </span>
-                  <span
-                    className={vis.promptRate}
-                    tabIndex={0}
-                    aria-describedby={`prompt-rate-${run.id}`}
-                  >
-                    {formatShare(
-                      shareOf(
-                        runs.filter(
-                          (item) =>
-                            item.promptId === run.promptId &&
-                            item.engine === run.engine,
-                        ),
-                      ),
-                    )}
-                    <span
-                      id={`prompt-rate-${run.id}`}
-                      className={vis.promptRateTip}
-                      role="tooltip"
-                    >
-                      Calculated across all previous runs.
+                  <span className={vis.runMetaStatus}>
+                    <span className={vis.runMetaStatusRow}>
+                      <span
+                        className={
+                          run.status === "failed"
+                            ? `${vis.statusPill} ${vis.statusPillFailed}`
+                            : run.mentioned
+                              ? `${vis.statusPill} ${vis.mentionOn}`
+                              : `${vis.statusPill} ${vis.mentionOff}`
+                        }
+                      >
+                        {run.status === "failed"
+                          ? "Failed"
+                          : run.mentioned
+                            ? "Mentioned"
+                            : "Not mentioned"}
+                      </span>
+                      <span
+                        className={vis.promptRate}
+                        tabIndex={0}
+                        aria-describedby={`prompt-rate-${run.id}`}
+                      >
+                        {formatShare(
+                          shareOf(
+                            runs.filter(
+                              (item) =>
+                                item.promptId === run.promptId &&
+                                item.engine === run.engine,
+                            ),
+                          ),
+                        )}
+                        <span
+                          id={`prompt-rate-${run.id}`}
+                          className={vis.promptRateTip}
+                          role="tooltip"
+                        >
+                          Calculated across all previous runs.
+                        </span>
+                      </span>
                     </span>
+                    {rank && rank.brandRank !== null && rank.rankedTotal > 0 ? (
+                      <button
+                        type="button"
+                        className={vis.brandRankButton}
+                        onClick={() =>
+                          setRankModal({
+                            runId: run.id,
+                            promptText: run.promptText,
+                            engine: run.engine,
+                            rank,
+                          })
+                        }
+                      >
+                        #{rank.brandRank} of {rank.rankedTotal}
+                      </button>
+                    ) : null}
                   </span>
-                </span>
-              </p>
-              <p className={vis.promptText}>{run.promptText}</p>
-              {run.status === "failed" ? (
-                <p className={styles.error}>{run.error}</p>
-              ) : (
-                <details className={vis.answerBlock}>
-                  <summary className={vis.answerToggle}>
-                    Answer
-                    {run.citations.length > 0
-                      ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
-                      : ""}
-                  </summary>
-                  <AnswerMarkdown text={run.answer} />
-                  {run.citations.length > 0 ? (
-                    <ul className={vis.citations}>
-                      {run.citations.map((citation) => (
-                        <li key={citation.url}>
-                          <a
-                            href={citation.url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {citation.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </details>
-              )}
-              {run.status === "ok" ? (
-                <div className={vis.mentionGroups}>
-                  <div className={vis.mentionBadges}>
-                    {brandNames.map((name) => (
-                      <MentionBadge
-                        key={name}
-                        name={name}
-                        present={answerMentionsAlias(run.answer, name)}
-                      />
-                    ))}
-                  </div>
-                  {brandDomains.length > 0 ? (
+                </p>
+                <p className={vis.promptText}>{run.promptText}</p>
+                {run.status === "failed" ? (
+                  <p className={styles.error}>{run.error}</p>
+                ) : (
+                  <details className={vis.answerBlock}>
+                    <summary className={vis.answerToggle}>
+                      Answer
+                      {run.citations.length > 0
+                        ? ` and ${run.citations.length} ${run.citations.length === 1 ? "source" : "sources"}`
+                        : ""}
+                    </summary>
+                    <AnswerMarkdown text={run.answer} />
+                    {run.citations.length > 0 ? (
+                      <ul className={vis.citations}>
+                        {run.citations.map((citation) => (
+                          <li key={citation.url}>
+                            <a
+                              href={citation.url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {citation.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </details>
+                )}
+                {run.status === "ok" ? (
+                  <div className={vis.mentionGroups}>
                     <div className={vis.mentionBadges}>
-                      {brandDomains.map((domain) => (
+                      {brandNames.map((name) => (
                         <MentionBadge
-                          key={domain}
-                          name={domain}
-                          present={sourceMatchesDomain(
-                            run.answer,
-                            run.citations.map((citation) => citation.url),
-                            domain,
-                          )}
+                          key={name}
+                          name={name}
+                          present={answerMentionsAlias(run.answer, name)}
                         />
                       ))}
                     </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </article>
-          ))}
+                    {brandDomains.length > 0 ? (
+                      <div className={vis.mentionBadges}>
+                        {brandDomains.map((domain) => (
+                          <MentionBadge
+                            key={domain}
+                            name={domain}
+                            present={sourceMatchesDomain(
+                              run.answer,
+                              run.citations.map((citation) => citation.url),
+                              domain,
+                            )}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
       </div>
+      {rankModal ? (
+        <Modal
+          title="Mention order"
+          titleId="mention-rank-title"
+          copy={
+            <>
+              <p>
+                First-mention order in this {engineLabel(rankModal.engine)}{" "}
+                answer among your brand and competitors.
+              </p>
+              <p className={vis.rankModalPrompt}>{rankModal.promptText}</p>
+            </>
+          }
+          onClose={() => setRankModal(null)}
+          actions={
+            <button
+              type="button"
+              className={shared.modalPrimary}
+              onClick={() => setRankModal(null)}
+            >
+              Close
+            </button>
+          }
+        >
+          <ol className={vis.rankList}>
+            {rankModal.rank.mentionOrder.map((name, index) => {
+              const isBrand =
+                brandLabel.length > 0 &&
+                name.localeCompare(brandLabel, undefined, {
+                  sensitivity: "accent",
+                }) === 0;
+              return (
+                <li
+                  key={`${rankModal.runId}-${name}`}
+                  className={
+                    isBrand
+                      ? `${vis.rankListItem} ${vis.rankListItemBrand}`
+                      : vis.rankListItem
+                  }
+                >
+                  <span className={vis.rankListIndex}>#{index + 1}</span>
+                  <span className={vis.rankListName}>{name}</span>
+                  {isBrand ? (
+                    <span className={vis.rankListTag}>Your brand</span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </Modal>
+      ) : null}
     </section>
   );
 }

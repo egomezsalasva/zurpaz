@@ -125,17 +125,10 @@ export function ChartFrame({
     const wrap = wrapRef.current?.getBoundingClientRect();
     const dot = event.currentTarget.getBoundingClientRect();
     const left = wrap ? dot.left + dot.width / 2 - wrap.left : 0;
-    const align: ChartTipAlign = !wrap
-      ? "center"
-      : left < 110
-        ? "start"
-        : left > wrap.width - 110
-          ? "end"
-          : "center";
     return {
       left,
       top: wrap ? dot.top - wrap.top : 0,
-      align,
+      align: "center",
     };
   }
 

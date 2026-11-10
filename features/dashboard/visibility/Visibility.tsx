@@ -543,6 +543,15 @@ export function Visibility({
           fetchPromptText={fetchPromptText}
           fetchEngines={fetchEngines}
           onRunRemaining={runRemaining}
+          onPotentialCompetitorsSaved={(runId, cache) => {
+            setRuns((current) =>
+              current.map((run) =>
+                run.id === runId
+                  ? { ...run, potentialCompetitors: cache }
+                  : run,
+              ),
+            );
+          }}
         />
       ) : null}
     </div>

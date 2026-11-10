@@ -1,9 +1,12 @@
 import { connection } from "next/server";
+import { readBrand } from "@/lib/brand";
+import { brandAliases } from "@/lib/brand-fields";
 import {
   extractPotentialCompetitors,
+  knownNamesKey,
   normalizeAnswer,
-  normalizeKnownNames,
 } from "@/lib/potential-competitors";
+import { readWorkspaceRun, saveRunPotentialCompetitors } from "@/lib/runs";
 
 export const maxDuration = 60;
 
@@ -22,18 +25,41 @@ export async function POST(request: Request) {
   }
 
   const record = payload as Record<string, unknown>;
-  const answer = normalizeAnswer(record.answer);
-  const knownNames = normalizeKnownNames(record.knownNames);
-  if (!answer || !knownNames) {
+  if (typeof record.runId !== "string" || record.runId.trim().length === 0) {
+    return Response.json({ error: "Provide a runId." }, { status: 400 });
+  }
+
+  const run = await readWorkspaceRun(record.runId.trim());
+  if (!run || run.status !== "ok") {
+    return Response.json({ error: "That run was not found." }, { status: 404 });
+  }
+
+  const answer = normalizeAnswer(run.answer);
+  if (!answer) {
     return Response.json(
-      { error: "Provide an answer and a knownNames array." },
+      { error: "That run has no answer to scan." },
       { status: 400 },
     );
   }
 
+  const brand = await readBrand();
+  const knownNames = [...brandAliases(brand), ...brand.competitors];
+  const knownKey = knownNamesKey(knownNames);
+
+  if (
+    run.potentialCompetitors &&
+    run.potentialCompetitors.knownKey === knownKey
+  ) {
+    return Response.json({ names: run.potentialCompetitors.names });
+  }
+
   try {
     const names = await extractPotentialCompetitors({ answer, knownNames });
-    return Response.json({ names });
+    const saved = await saveRunPotentialCompetitors(run.id, {
+      names,
+      knownKey,
+    });
+    return Response.json({ names: saved.names });
   } catch (error) {
     const message =
       error instanceof Error

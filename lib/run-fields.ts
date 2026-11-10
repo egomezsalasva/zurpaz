@@ -11,6 +11,11 @@ export type Citation = {
 
 export type CostSource = "billed" | "estimated";
 
+export type PotentialCompetitorsCache = {
+  names: string[];
+  knownKey: string;
+};
+
 export type Run = {
   id: string;
   promptId: string;
@@ -30,6 +35,7 @@ export type Run = {
   costSource: CostSource | null;
   feeUsd: number | null;
   sampleId: string | null;
+  potentialCompetitors: PotentialCompetitorsCache | null;
 };
 
 export function isEngine(value: string): value is Engine {
@@ -62,6 +68,14 @@ export function isRun(value: unknown): value is Run {
       run.costSource === null) &&
     (typeof run.feeUsd === "number" || run.feeUsd === null) &&
     typeof run.sampleId === "string" &&
-    run.sampleId.length > 0
+    run.sampleId.length > 0 &&
+    (run.potentialCompetitors === null ||
+      (typeof run.potentialCompetitors === "object" &&
+        run.potentialCompetitors !== null &&
+        typeof run.potentialCompetitors.knownKey === "string" &&
+        Array.isArray(run.potentialCompetitors.names) &&
+        run.potentialCompetitors.names.every(
+          (name) => typeof name === "string",
+        )))
   );
 }

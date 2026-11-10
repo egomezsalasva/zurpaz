@@ -24,6 +24,7 @@ function run(
     costUsd: 0.01,
     costSource: "billed",
     feeUsd: 0,
+    potentialCompetitors: null,
     ...partial,
   };
 }

@@ -73,6 +73,7 @@ export async function POST(request: Request) {
       costUsd: answer.costUsd,
       costSource: answer.costSource,
       feeUsd,
+      potentialCompetitors: null,
     };
     await appendRun(run);
     let credits = null;
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
       costUsd: null,
       costSource: null,
       feeUsd: null,
+      potentialCompetitors: null,
     };
     try {
       await appendRun(run);

@@ -16,7 +16,14 @@ import { formatCost } from "@/lib/cost";
 import { mentionRankOf, type MentionRank } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
-import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
+import { knownNamesKey } from "@/lib/potential-competitors";
+import {
+  ENGINES,
+  type Engine,
+  engineLabel,
+  type PotentialCompetitorsCache,
+  type Run,
+} from "@/lib/run-fields";
 import { formatShare, shareOf, type SamplePoint } from "@/lib/visibility";
 import styles from "@/app/page.module.css";
 import shared from "@/features/shared/shared.module.css";
@@ -25,7 +32,6 @@ import vis from "@/features/dashboard/visibility/visibility.module.css";
 type RankModalState = {
   runId: string;
   promptText: string;
-  answer: string;
   engine: Engine;
   rank: MentionRank;
 };
@@ -52,6 +58,7 @@ export function AnswersPanel({
   fetchPromptText,
   fetchEngines,
   onRunRemaining,
+  onPotentialCompetitorsSaved,
 }: {
   brandNames: string[];
   brandDomains: string[];
@@ -69,6 +76,10 @@ export function AnswersPanel({
   fetchPromptText: string;
   fetchEngines: Partial<Record<Engine, "pending" | "ok" | "failed">>;
   onRunRemaining: () => void;
+  onPotentialCompetitorsSaved: (
+    runId: string,
+    cache: PotentialCompetitorsCache,
+  ) => void;
 }) {
   const [rankModal, setRankModal] = useState<RankModalState | null>(null);
   const [otherCompetitors, setOtherCompetitors] =
@@ -84,11 +95,19 @@ export function AnswersPanel({
     (engine) => fetchEngines[engine] === "pending",
   ).length;
   const brandLabel = brandNames[0] ?? "";
+  const knownKey = knownNamesKey([...brandNames, ...competitors]);
 
   useEffect(() => {
     if (!rankModal) return;
+    const run = runs.find((item) => item.id === rankModal.runId);
+    const cached = run?.potentialCompetitors;
+    if (cached && cached.knownKey === knownKey) {
+      setOtherCompetitors({ status: "ok", names: cached.names });
+      return;
+    }
+
     const controller = new AbortController();
-    const answer = rankModal.answer;
+    const runId = rankModal.runId;
     setOtherCompetitors({ status: "loading" });
 
     void (async () => {
@@ -96,10 +115,7 @@ export function AnswersPanel({
         const response = await fetch("/api/answers/potential-competitors", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            answer,
-            knownNames: [...brandNames, ...competitors],
-          }),
+          body: JSON.stringify({ runId }),
           signal: controller.signal,
         });
         const payload: unknown = await response.json();
@@ -119,6 +135,8 @@ export function AnswersPanel({
           });
           return;
         }
+        const next: PotentialCompetitorsCache = { names, knownKey };
+        onPotentialCompetitorsSaved(runId, next);
         setOtherCompetitors({ status: "ok", names });
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -133,7 +151,7 @@ export function AnswersPanel({
     })();
 
     return () => controller.abort();
-  }, [rankModal, brandNames, competitors]);
+  }, [rankModal, runs, knownKey, onPotentialCompetitorsSaved]);
 
   return (
     <section className={`${styles.card} ${vis.answersCard}`}>
@@ -337,7 +355,6 @@ export function AnswersPanel({
                           setRankModal({
                             runId: run.id,
                             promptText: run.promptText,
-                            answer: run.answer,
                             engine: run.engine,
                             rank,
                           })

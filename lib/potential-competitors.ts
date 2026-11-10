@@ -30,6 +30,18 @@ export function normalizeAnswer(answer: unknown): string | null {
     : text;
 }
 
+export function knownNamesKey(names: readonly string[]): string {
+  return [
+    ...new Set(
+      names
+        .map((name) => name.trim().toLocaleLowerCase())
+        .filter((name) => name.length > 0),
+    ),
+  ]
+    .sort()
+    .join("|");
+}
+
 export async function extractPotentialCompetitors(input: {
   answer: string;
   knownNames: string[];

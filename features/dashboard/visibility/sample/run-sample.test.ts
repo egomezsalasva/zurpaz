@@ -37,6 +37,7 @@ function run(partial: {
     costUsd: null,
     costSource: null,
     feeUsd: null,
+    potentialCompetitors: null,
     status: "ok",
     ...partial,
   };

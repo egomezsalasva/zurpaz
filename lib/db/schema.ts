@@ -122,6 +122,10 @@ export const runs = pgTable("runs", {
   costSource: text("cost_source"),
   feeUsd: numeric("fee_usd", { precision: 12, scale: 6 }),
   sampleId: text("sample_id"),
+  potentialCompetitors: jsonb("potential_competitors").$type<{
+    names: string[];
+    knownKey: string;
+  } | null>(),
 });
 
 export type Workspace = typeof workspaces.$inferSelect;

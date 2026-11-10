@@ -27,6 +27,7 @@ function run(
     costUsd: null,
     costSource: null,
     feeUsd: null,
+    potentialCompetitors: null,
     ...partial,
   };
 }

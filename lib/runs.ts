@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { platformFeeUsd } from "@/lib/cost";
 import { getDb } from "@/lib/db";
 import { runs, type RunRow } from "@/lib/db/schema";
@@ -7,6 +7,7 @@ import {
   type Citation,
   type CostSource,
   isEngine,
+  type PotentialCompetitorsCache,
   type Run,
 } from "@/lib/run-fields";
 import { ensureWorkspace } from "@/lib/workspace";
@@ -46,7 +47,33 @@ export async function appendRun(run: Run): Promise<void> {
     costSource: parsed.costSource,
     feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
     sampleId: parsed.sampleId,
+    potentialCompetitors: parsed.potentialCompetitors,
   });
+}
+
+export async function saveRunPotentialCompetitors(
+  runId: string,
+  cache: PotentialCompetitorsCache,
+): Promise<PotentialCompetitorsCache> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  const updated = await db
+    .update(runs)
+    .set({ potentialCompetitors: cache })
+    .where(and(eq(runs.id, runId), eq(runs.workspaceId, workspace.id)))
+    .returning();
+  const row = updated[0];
+  if (!row) throw new Error("That run was not found.");
+  return parsePotentialCompetitors(row.potentialCompetitors) ?? cache;
+}
+
+export async function readWorkspaceRun(runId: string): Promise<Run | null> {
+  const { workspace } = await ensureWorkspace();
+  const db = getDb();
+  const rows = await db.select().from(runs).where(eq(runs.id, runId)).limit(1);
+  const row = rows[0];
+  if (!row || row.workspaceId !== workspace.id) return null;
+  return toRun(row);
 }
 
 function toRun(row: RunRow): Run {
@@ -69,6 +96,7 @@ function toRun(row: RunRow): Run {
     costSource: row.costSource,
     feeUsd: row.feeUsd === null ? null : Number(row.feeUsd),
     sampleId: row.sampleId,
+    potentialCompetitors: row.potentialCompetitors,
   });
 }
 
@@ -109,6 +137,29 @@ function normalizeRun(value: unknown): Run {
     costSource: parseCostSource(value.costSource, value.costUsd),
     feeUsd: parseFee(value.feeUsd, value.costUsd),
     sampleId: parseSampleId(value.sampleId),
+    potentialCompetitors: parsePotentialCompetitors(value.potentialCompetitors),
+  };
+}
+
+function parsePotentialCompetitors(
+  value: unknown,
+): PotentialCompetitorsCache | null {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) {
+    throw new Error("A stored run has invalid potential competitors.");
+  }
+  if (typeof value.knownKey !== "string") {
+    throw new Error("A stored run has invalid potential competitors.");
+  }
+  if (
+    !Array.isArray(value.names) ||
+    value.names.some((item) => typeof item !== "string")
+  ) {
+    throw new Error("A stored run has invalid potential competitors.");
+  }
+  return {
+    knownKey: value.knownKey,
+    names: value.names,
   };
 }
 

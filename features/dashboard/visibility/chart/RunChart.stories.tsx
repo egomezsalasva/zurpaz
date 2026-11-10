@@ -43,6 +43,7 @@ function fixtureRuns(): Run[] {
         costUsd: 0.01,
         costSource: "billed" as const,
         feeUsd: 0,
+        potentialCompetitors: null,
         model: `${engine}-demo`,
         citations: [],
       }));

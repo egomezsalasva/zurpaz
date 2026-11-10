@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,
@@ -25,9 +25,15 @@ import vis from "@/features/dashboard/visibility/visibility.module.css";
 type RankModalState = {
   runId: string;
   promptText: string;
+  answer: string;
   engine: Engine;
   rank: MentionRank;
 };
+
+type OtherCompetitorsState =
+  | { status: "loading" }
+  | { status: "ok"; names: string[] }
+  | { status: "error"; message: string };
 
 export function AnswersPanel({
   brandNames,
@@ -65,6 +71,8 @@ export function AnswersPanel({
   onRunRemaining: () => void;
 }) {
   const [rankModal, setRankModal] = useState<RankModalState | null>(null);
+  const [otherCompetitors, setOtherCompetitors] =
+    useState<OtherCompetitorsState>({ status: "loading" });
   const engineRuns = newestFirst.filter(
     (run) =>
       run.engine === answerEngine && runInSample(run, activeSample, samples),
@@ -76,6 +84,56 @@ export function AnswersPanel({
     (engine) => fetchEngines[engine] === "pending",
   ).length;
   const brandLabel = brandNames[0] ?? "";
+
+  useEffect(() => {
+    if (!rankModal) return;
+    const controller = new AbortController();
+    const answer = rankModal.answer;
+    setOtherCompetitors({ status: "loading" });
+
+    void (async () => {
+      try {
+        const response = await fetch("/api/answers/potential-competitors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            answer,
+            knownNames: [...brandNames, ...competitors],
+          }),
+          signal: controller.signal,
+        });
+        const payload: unknown = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          setOtherCompetitors({
+            status: "error",
+            message: readErrorMessage(payload),
+          });
+          return;
+        }
+        const names = readNamesPayload(payload);
+        if (!names) {
+          setOtherCompetitors({
+            status: "error",
+            message: "Could not read potential competitors.",
+          });
+          return;
+        }
+        setOtherCompetitors({ status: "ok", names });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setOtherCompetitors({
+          status: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not load potential competitors.",
+        });
+      }
+    })();
+
+    return () => controller.abort();
+  }, [rankModal, brandNames, competitors]);
 
   return (
     <section className={`${styles.card} ${vis.answersCard}`}>
@@ -279,6 +337,7 @@ export function AnswersPanel({
                           setRankModal({
                             runId: run.id,
                             promptText: run.promptText,
+                            answer: run.answer,
                             engine: run.engine,
                             rank,
                           })
@@ -400,10 +459,62 @@ export function AnswersPanel({
               );
             })}
           </ol>
+          <div className={vis.rankOther}>
+            <p className={vis.rankOtherTitle}>Other potential competitors</p>
+            <p className={vis.rankOtherHint}>
+              Other products or companies named in this answer that are not in
+              your competitor settings yet.
+            </p>
+            {otherCompetitors.status === "loading" ? (
+              <div className={vis.rankOtherLoading}>
+                <span className={vis.spinner} aria-hidden />
+                <span>Looking for other names…</span>
+              </div>
+            ) : null}
+            {otherCompetitors.status === "error" ? (
+              <p className={styles.error}>{otherCompetitors.message}</p>
+            ) : null}
+            {otherCompetitors.status === "ok" &&
+            otherCompetitors.names.length === 0 ? (
+              <p className={vis.rankOtherEmpty}>None found.</p>
+            ) : null}
+            {otherCompetitors.status === "ok" &&
+            otherCompetitors.names.length > 0 ? (
+              <ul className={vis.rankOtherList}>
+                {otherCompetitors.names.map((name) => (
+                  <li key={`${rankModal.runId}-other-${name}`}>{name}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </Modal>
       ) : null}
     </section>
   );
+}
+
+function readNamesPayload(payload: unknown): string[] | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  if (!("names" in payload)) return null;
+  const names = payload.names;
+  if (!Array.isArray(names) || names.some((item) => typeof item !== "string")) {
+    return null;
+  }
+  return names;
+}
+
+function readErrorMessage(payload: unknown): string {
+  if (typeof payload !== "object" || payload === null) {
+    return "Could not load potential competitors.";
+  }
+  if (
+    "error" in payload &&
+    typeof payload.error === "string" &&
+    payload.error.trim()
+  ) {
+    return payload.error;
+  }
+  return "Could not load potential competitors.";
 }
 
 function MentionBadge({ name, present }: { name: string; present: boolean }) {

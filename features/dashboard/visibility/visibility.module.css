@@ -167,11 +167,45 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   min-height: 236px;
   padding: 24px 20px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-surface) 88%, var(--color-bg));
+}
+
+.chartLoadingLabel {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 2px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+  border-top-color: var(--text-primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.spinnerOnDark {
+  border-color: color-mix(in srgb, var(--background) 35%, transparent);
+  border-top-color: var(--background);
+}
+
+.spinnerLarge {
+  width: 22px;
+  height: 22px;
+  border-width: 2.5px;
 }
 
 .chatgptLine {
@@ -311,6 +345,10 @@
 }
 
 .runRemainingButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   flex-shrink: 0;
   height: 34px;
   padding: 0 12px;
@@ -338,6 +376,57 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
+}
+
+.runLoadingBody {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.engineChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.engineChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--color-surface);
+}
+
+.engineChipPending {
+  color: var(--text-secondary);
+}
+
+.engineChipOk {
+  background: #0f8f78;
+  border-color: #0f8f78;
+  color: #f4fffb;
+}
+
+.engineChipFailed {
+  background: color-mix(in srgb, #b42318 12%, var(--color-surface));
+  border-color: color-mix(in srgb, #b42318 45%, var(--line));
+  color: #b42318;
+}
+
+.engineChipStatus {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.9;
 }
 
 .runMeta {

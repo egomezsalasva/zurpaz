@@ -48,9 +48,24 @@ import {
   isRun,
   type Run,
 } from "@/lib/run-fields";
-import { formatShare, samplesOf, shareOf } from "@/lib/visibility";
+import {
+  type EngineSample,
+  formatShare,
+  samplesOf,
+  shareOf,
+  type SamplePoint,
+} from "@/lib/visibility";
 import styles from "@/app/page.module.css";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
+
+const EMPTY_ENGINE_SAMPLE: EngineSample = {
+  calls: 0,
+  mentioned: 0,
+  total: 0,
+  costUsd: null,
+  costEstimated: false,
+  model: "",
+};
 
 function engineSwatchClass(engine: Engine, classes: typeof styles): string {
   if (engine === "chatgpt") return classes.chatgptSwatch;
@@ -70,6 +85,11 @@ export function Visibility({
   const [runs, setRuns] = useState(initialRuns);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState("");
+  const [fetchPromptText, setFetchPromptText] = useState("");
+  const [fetchEngines, setFetchEngines] = useState<
+    Partial<Record<Engine, "pending" | "ok" | "failed">>
+  >({});
+  const [runStartedAt, setRunStartedAt] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
   const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
@@ -138,8 +158,21 @@ export function Visibility({
     filter,
   );
   const samples = samplesOf(scopedRuns);
+  const pendingSample: SamplePoint | null =
+    running &&
+    chosenSampleId &&
+    !samples.some((sample) => sample.sampleId === chosenSampleId)
+      ? {
+          sampleId: chosenSampleId,
+          startedAt: runStartedAt ?? new Date().toISOString(),
+          chatgpt: EMPTY_ENGINE_SAMPLE,
+          perplexity: EMPTY_ENGINE_SAMPLE,
+          gemini: EMPTY_ENGINE_SAMPLE,
+        }
+      : null;
   const activeSample =
     samples.find((sample) => sample.sampleId === chosenSampleId) ??
+    pendingSample ??
     samples[samples.length - 1] ??
     null;
   const overall = shareOf(scopedRuns);
@@ -159,26 +192,48 @@ export function Visibility({
     );
   }
 
+  function beginPromptFetch(
+    label: string,
+    promptText: string,
+    engines: Engine[],
+  ) {
+    setProgress(label);
+    setFetchPromptText(promptText);
+    setFetchEngines(
+      Object.fromEntries(
+        engines.map((engine) => [engine, "pending"]),
+      ) as Partial<Record<Engine, "pending" | "ok" | "failed">>,
+    );
+  }
+
+  function clearPromptFetch() {
+    setProgress("");
+    setFetchPromptText("");
+    setFetchEngines({});
+  }
+
+  function markEngineFetch(engine: Engine, status: "ok" | "failed") {
+    setFetchEngines((current) => ({ ...current, [engine]: status }));
+  }
+
   async function runSample() {
     if (running || runBlocked) return;
     const sampleId = crypto.randomUUID();
     setChosenSampleId(sampleId);
+    setRunStartedAt(new Date().toISOString());
     setRunning(true);
     setNote("");
     for (let index = 0; index < active.length; index += 1) {
       const prompt = active[index];
-      setProgress(`Asking ${index + 1} of ${active.length}`);
-      const pair = await Promise.all([
-        askPrompt(prompt.id, "chatgpt", sampleId),
-        askPrompt(prompt.id, "perplexity", sampleId),
-        askPrompt(prompt.id, "gemini", sampleId),
+      beginPromptFetch(`Asking ${index + 1} of ${active.length}`, prompt.text, [
+        ...ENGINES,
       ]);
-      const saved = pair.filter((run) => run !== null);
-      if (saved.length > 0) {
-        setRuns((current) => [...current, ...saved]);
-      }
+      await Promise.all(
+        ENGINES.map((engine) => askPrompt(prompt.id, engine, sampleId)),
+      );
     }
-    setProgress("");
+    clearPromptFetch();
+    setRunStartedAt(null);
     setRunning(false);
   }
 
@@ -186,20 +241,22 @@ export function Visibility({
     if (running || !activeSample || remainingJobs.length === 0) return;
     const sampleId = activeSample.sampleId;
     setChosenSampleId(sampleId);
+    setRunStartedAt(activeSample.startedAt);
     setRunning(true);
     setNote("");
     for (let index = 0; index < remainingJobs.length; index += 1) {
       const job = remainingJobs[index];
-      setProgress(`Remaining ${index + 1} of ${remainingJobs.length}`);
-      const pair = await Promise.all(
+      beginPromptFetch(
+        `Remaining ${index + 1} of ${remainingJobs.length}`,
+        job.prompt.text,
+        job.engines,
+      );
+      await Promise.all(
         job.engines.map((engine) => askPrompt(job.prompt.id, engine, sampleId)),
       );
-      const saved = pair.filter((run) => run !== null);
-      if (saved.length > 0) {
-        setRuns((current) => [...current, ...saved]);
-      }
     }
-    setProgress("");
+    clearPromptFetch();
+    setRunStartedAt(null);
     setRunning(false);
   }
 
@@ -217,11 +274,17 @@ export function Visibility({
       const payload: unknown = await response.json();
       const credits = readCreditsPayload(payload);
       if (credits) setCredits(credits);
-      if (isRun(payload)) return payload;
+      if (isRun(payload)) {
+        setRuns((current) => [...current, payload]);
+        markEngineFetch(engine, payload.status === "failed" ? "failed" : "ok");
+        return payload;
+      }
       setNote(readError(payload));
+      markEngineFetch(engine, "failed");
       return null;
     } catch {
       setNote(`${engineLabel(engine)} could not be reached.`);
+      markEngineFetch(engine, "failed");
       return null;
     }
   }
@@ -301,7 +364,17 @@ export function Visibility({
                 disabled={running || runBlocked}
                 aria-busy={running}
               >
-                {running ? progress : "Run"}
+                {running ? (
+                  <>
+                    <span
+                      className={`${vis.spinner} ${vis.spinnerOnDark}`}
+                      aria-hidden
+                    />
+                    {progress}
+                  </>
+                ) : (
+                  "Run"
+                )}
               </button>
             </DisabledActionTip>
             <button
@@ -424,7 +497,17 @@ export function Visibility({
             </button>
           ))}
         </div>
-        {runs.length > 0 ? (
+        {running ? (
+          <div className={vis.chartEmptyCard} role="status" aria-live="polite">
+            <span
+              className={`${vis.spinner} ${vis.spinnerLarge}`}
+              aria-hidden
+            />
+            <span className={vis.chartLoadingLabel}>
+              {progress || "Running…"}
+            </span>
+          </div>
+        ) : runs.length > 0 ? (
           <RunChart
             runs={scopedRuns}
             activeSampleId={activeSample?.sampleId ?? ""}
@@ -456,6 +539,8 @@ export function Visibility({
           sampleComplete={sampleComplete}
           running={running}
           progress={progress}
+          fetchPromptText={fetchPromptText}
+          fetchEngines={fetchEngines}
           onRunRemaining={runRemaining}
         />
       ) : null}

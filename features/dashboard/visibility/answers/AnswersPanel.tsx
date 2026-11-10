@@ -31,6 +31,8 @@ export function AnswersPanel({
   sampleComplete,
   running,
   progress,
+  fetchPromptText,
+  fetchEngines,
   onRunRemaining,
 }: {
   brandNames: string[];
@@ -45,12 +47,20 @@ export function AnswersPanel({
   sampleComplete: boolean;
   running: boolean;
   progress: string;
+  fetchPromptText: string;
+  fetchEngines: Partial<Record<Engine, "pending" | "ok" | "failed">>;
   onRunRemaining: () => void;
 }) {
   const engineRuns = newestFirst.filter(
     (run) =>
       run.engine === answerEngine && runInSample(run, activeSample, samples),
   );
+  const fetchEngineList = ENGINES.filter(
+    (engine) => fetchEngines[engine] !== undefined,
+  );
+  const pendingEngineCount = fetchEngineList.filter(
+    (engine) => fetchEngines[engine] === "pending",
+  ).length;
 
   return (
     <section className={`${styles.card} ${vis.answersCard}`}>
@@ -80,9 +90,14 @@ export function AnswersPanel({
               disabled={running}
               aria-busy={running}
             >
-              {running && progress.startsWith("Remaining")
-                ? progress
-                : `Run remaining (${remainingJobsCount})`}
+              {running && progress.startsWith("Remaining") ? (
+                <>
+                  <span className={vis.spinner} aria-hidden />
+                  {progress}
+                </>
+              ) : (
+                `Run remaining (${remainingJobsCount})`
+              )}
             </button>
           ) : null}
         </div>
@@ -130,7 +145,61 @@ export function AnswersPanel({
           })}
         </div>
         <div className={vis.runList}>
-          {engineRuns.length === 0 ? (
+          {running ? (
+            <article className={vis.run} aria-busy="true" aria-live="polite">
+              <p className={vis.runMeta}>
+                <span>{progress || "Running"}</span>
+                <span>
+                  {pendingEngineCount > 0
+                    ? `${pendingEngineCount} ${pendingEngineCount === 1 ? "engine" : "engines"} pending`
+                    : "Finishing"}
+                </span>
+              </p>
+              <p className={vis.promptText}>
+                {fetchPromptText || "Fetching answers…"}
+              </p>
+              {fetchEngineList.length > 0 ? (
+                <div className={vis.engineChips}>
+                  {fetchEngineList.map((engine) => {
+                    const status = fetchEngines[engine] ?? "pending";
+                    return (
+                      <span
+                        key={engine}
+                        className={
+                          status === "ok"
+                            ? `${vis.engineChip} ${vis.engineChipOk}`
+                            : status === "failed"
+                              ? `${vis.engineChip} ${vis.engineChipFailed}`
+                              : `${vis.engineChip} ${vis.engineChipPending}`
+                        }
+                      >
+                        <img
+                          src={ENGINE_LOGOS[engine]}
+                          alt=""
+                          width={12}
+                          height={12}
+                          className={styles.engineLogo}
+                        />
+                        {engineLabel(engine)}
+                        <span className={vis.engineChipStatus}>
+                          {status === "ok"
+                            ? "Done"
+                            : status === "failed"
+                              ? "Failed"
+                              : "Pending"}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
+              <div className={vis.runLoadingBody}>
+                <span className={vis.spinner} aria-hidden />
+                <span>Waiting for answers…</span>
+              </div>
+            </article>
+          ) : null}
+          {engineRuns.length === 0 && !running ? (
             <p className={styles.summary}>No answers yet.</p>
           ) : null}
           {engineRuns.map((run) => (
@@ -144,9 +213,6 @@ export function AnswersPanel({
                       ? "Mentioned"
                       : "Not mentioned"}
                 </span>
-                {run.status === "ok" && !run.searched ? (
-                  <span>No web search</span>
-                ) : null}
                 <time dateTime={run.createdAt}>
                   {timeLabel.format(new Date(run.createdAt))} UTC
                 </time>

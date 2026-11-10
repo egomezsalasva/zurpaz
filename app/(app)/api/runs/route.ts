@@ -1,13 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
-import { askEngine } from "@/lib/ask";
 import { readBrand } from "@/lib/brand";
-import { brandAliases } from "@/lib/brand-fields";
-import { chargeUsd, platformFeeUsd } from "@/lib/cost";
 import { debitCredits } from "@/lib/credits";
-import { answerMentionsBrand } from "@/lib/mentions";
+import { executeEngineRun, publicRunError } from "@/lib/execute-run";
 import { readPrompts } from "@/lib/prompts";
-import { type Engine, isEngine, type Run } from "@/lib/run-fields";
+import { type Engine, isEngine } from "@/lib/run-fields";
 import { appendRun } from "@/lib/runs";
 
 export const maxDuration = 180;
@@ -45,66 +41,22 @@ export async function POST(request: Request) {
     );
   }
 
-  const base = {
-    id: randomUUID(),
-    promptId: prompt.id,
-    promptText: prompt.text,
-    country: prompt.country,
-    language: prompt.language,
-    engine: job.engine,
-    createdAt: new Date().toISOString(),
-    sampleId: job.sampleId,
-  };
-
   try {
-    const answer = await askEngine(job.engine, prompt);
     const brand = await readBrand();
-    const feeUsd =
-      answer.costUsd === null ? null : platformFeeUsd(answer.costUsd);
-    const run: Run = {
-      ...base,
-      status: "ok",
-      answer: answer.answer,
-      citations: answer.citations,
-      mentioned: answerMentionsBrand(answer.answer, brandAliases(brand)),
-      searched: answer.searched,
-      model: answer.model,
-      error: "",
-      costUsd: answer.costUsd,
-      costSource: answer.costSource,
-      feeUsd,
-      potentialCompetitors: null,
-    };
-    await appendRun(run);
     let credits = null;
-    if (run.costUsd !== null) {
-      credits = await debitCredits(chargeUsd(run.costUsd));
-    }
+    const run = await executeEngineRun({
+      prompt,
+      engine: job.engine,
+      sampleId: job.sampleId,
+      brand,
+      persist: appendRun,
+      onCharge: async (amountUsd) => {
+        credits = await debitCredits(amountUsd);
+      },
+    });
     return Response.json({ ...run, credits });
   } catch (error) {
-    const run: Run = {
-      ...base,
-      status: "failed",
-      answer: "",
-      citations: [],
-      mentioned: false,
-      searched: false,
-      model: "",
-      error: publicMessage(error),
-      costUsd: null,
-      costSource: null,
-      feeUsd: null,
-      potentialCompetitors: null,
-    };
-    try {
-      await appendRun(run);
-    } catch (writeError) {
-      return Response.json(
-        { error: publicMessage(writeError) },
-        { status: 500 },
-      );
-    }
-    return Response.json(run);
+    return Response.json({ error: publicRunError(error) }, { status: 500 });
   }
 }
 
@@ -129,14 +81,4 @@ function readJob(payload: unknown): {
     engine: record.engine,
     sampleId: record.sampleId,
   };
-}
-
-function publicMessage(error: unknown): string {
-  const message =
-    error instanceof Error ? error.message : "The request failed.";
-  return message
-    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-    .replace(/\bsk-[A-Za-z0-9_-]+\b/g, "[redacted]")
-    .replace(/\bpplx-[A-Za-z0-9_-]+\b/g, "[redacted]")
-    .slice(0, 400);
 }

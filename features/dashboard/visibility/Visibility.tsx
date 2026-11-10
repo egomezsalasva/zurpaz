@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCredits } from "@/app/credits-provider";
 import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
@@ -50,6 +50,7 @@ import {
   isRun,
   type Run,
 } from "@/lib/run-fields";
+import { isScheduleCadence } from "@/lib/visibility-autorun";
 import {
   type EngineSample,
   formatShare,
@@ -100,6 +101,7 @@ export function Visibility({
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedule, setSchedule] = useState<ScheduleCadence>("daily");
   const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
+  const [scheduleSaving, setScheduleSaving] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filter, setFilter] = useState<VisibilityFilter>({
     kind: "lastSamples",
@@ -119,6 +121,28 @@ export function Visibility({
   const [draftPdfOptions, setDraftPdfOptions] =
     useState<PdfExportOptions>(DEFAULT_PDF_OPTIONS);
   const { setCredits } = useCredits();
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch("/api/visibility/schedule");
+        if (!response.ok) return;
+        const data: unknown = await response.json();
+        if (cancelled || typeof data !== "object" || data === null) return;
+        const cadence = (data as { cadence?: unknown }).cadence;
+        if (!isScheduleCadence(cadence)) return;
+        setSchedule(cadence);
+        setDraftSchedule(cadence);
+      } catch {
+        // Keep local default if schedule cannot be loaded.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const active = prompts.filter((prompt) => prompt.active);
   const aliases = brandAliases(brand);
   const hasBrand = hasBrandIdentity(brand);
@@ -479,10 +503,48 @@ export function Visibility({
           copy="Choose how often active prompts should run."
           value={draftSchedule}
           onChange={setDraftSchedule}
-          onClose={() => setScheduleOpen(false)}
-          onSave={() => {
-            setSchedule(draftSchedule);
+          onClose={() => {
+            if (scheduleSaving) return;
             setScheduleOpen(false);
+          }}
+          onSave={() => {
+            void (async () => {
+              if (scheduleSaving) return;
+              setScheduleSaving(true);
+              setNote("");
+              try {
+                const response = await fetch("/api/visibility/schedule", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ cadence: draftSchedule }),
+                });
+                const data: unknown = await response.json().catch(() => null);
+                if (!response.ok) {
+                  const message =
+                    typeof data === "object" &&
+                    data !== null &&
+                    typeof (data as { error?: unknown }).error === "string"
+                      ? (data as { error: string }).error
+                      : "Could not save schedule.";
+                  setNote(message);
+                  return;
+                }
+                const cadence =
+                  typeof data === "object" && data !== null
+                    ? (data as { cadence?: unknown }).cadence
+                    : null;
+                const next = isScheduleCadence(cadence)
+                  ? cadence
+                  : draftSchedule;
+                setSchedule(next);
+                setDraftSchedule(next);
+                setScheduleOpen(false);
+              } catch {
+                setNote("Could not save schedule.");
+              } finally {
+                setScheduleSaving(false);
+              }
+            })();
           }}
         />
       ) : null}

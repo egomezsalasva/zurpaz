@@ -56,6 +56,17 @@ export const workspaces = pgTable("workspaces", {
   ).$type<DiscoveredSourcesStore | null>(),
   /** GitLab OAuth connection; access/refresh tokens are encrypted at rest. */
   gitlabConnection: jsonb("gitlab_connection").$type<GitlabConnection | null>(),
+  /** How often visibility autorun should execute active prompts. */
+  visibilitySchedule: text("visibility_schedule")
+    .$type<"daily" | "weekly" | "biweekly">()
+    .notNull()
+    .default("daily"),
+  visibilityAutorunLastAt: timestamp("visibility_autorun_last_at", {
+    withTimezone: true,
+  }),
+  visibilityAutorunNextAt: timestamp("visibility_autorun_next_at", {
+    withTimezone: true,
+  }),
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }),

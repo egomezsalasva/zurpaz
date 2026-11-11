@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import styles from "@/features/dashboard/competitors/competitors.module.css";
 import {
   closestShareOfVoiceRows,
@@ -16,6 +15,8 @@ export function ShareOfVoiceTable({
   brandName,
   focusNames,
   onToggleFocus,
+  expanded,
+  onExpandedChange,
 }: {
   shares: NameShare[];
   names: string[];
@@ -23,8 +24,9 @@ export function ShareOfVoiceTable({
   brandName?: string;
   focusNames: string[];
   onToggleFocus: (name: string) => void;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const { preview, extra } = closestShareOfVoiceRows(shares, brandName, 4);
 
   return (
@@ -84,7 +86,7 @@ export function ShareOfVoiceTable({
             aria-label={
               expanded ? "Hide other competitors" : "Show all competitors"
             }
-            onClick={() => setExpanded((open) => !open)}
+            onClick={() => onExpandedChange(!expanded)}
           >
             <span
               className={

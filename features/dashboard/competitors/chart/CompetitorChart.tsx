@@ -24,21 +24,38 @@ export function CompetitorChart({
   names,
   colors,
   focusNames,
+  mutedNames = [],
 }: {
   samples: CompetitorSample[];
   names: string[];
   colors?: Record<string, string>;
   focusNames: string[];
+  mutedNames?: string[];
 }) {
   const [tip, setTip] = useState<CompetitorTip | null>(null);
+  const mutedSet = new Set(mutedNames);
   const scopedNames = focusNames.length > 0 ? focusNames : names;
   const targetRange = scaleRange(rateBounds(samples, scopedNames));
+  const drawOrder = [...names].sort((left, right) => {
+    const leftMuted = mutedSet.has(left) ? 0 : 1;
+    const rightMuted = mutedSet.has(right) ? 0 : 1;
+    return leftMuted - rightMuted;
+  });
 
   useEffect(() => {
     if (tip && focusNames.length > 0 && !focusNames.includes(tip.name)) {
       setTip(null);
     }
   }, [focusNames, tip]);
+
+  function seriesColor(name: string): string {
+    const base = colorForName(name, names, colors);
+    if (focusNames.length > 0 && !focusNames.includes(name)) {
+      return fadedSolid(base, 0.18);
+    }
+    if (mutedSet.has(name)) return fadedSolid(base, 0.2);
+    return base;
+  }
 
   return (
     <ChartFrame
@@ -100,9 +117,7 @@ export function CompetitorChart({
 
         return (
           <>
-            {names.map((name) => {
-              const dimmed =
-                focusNames.length > 0 && !focusNames.includes(name);
+            {drawOrder.map((name) => {
               const d = linePath(samples, name, xAt, yAt);
               if (!d) return null;
               return (
@@ -110,17 +125,14 @@ export function CompetitorChart({
                   key={`${name}-line`}
                   className={styles.competitorLine}
                   d={d}
-                  stroke={colorForName(name, names, colors)}
-                  opacity={dimmed ? 0.18 : 1}
+                  stroke={seriesColor(name)}
                 />
               );
             })}
             {samples.flatMap((sample, index) =>
-              names.map((name) => {
+              drawOrder.map((name) => {
                 const share = sample.rates[name];
                 if (!share || share.total === 0) return null;
-                const dimmed =
-                  focusNames.length > 0 && !focusNames.includes(name);
                 return (
                   <circle
                     key={`${sample.sampleId}-${name}`}
@@ -128,8 +140,7 @@ export function CompetitorChart({
                     cx={xAt(sample, index, name)}
                     cy={yAt(ratePercent(share))}
                     r={DOT_RADIUS}
-                    fill={colorForName(name, names, colors)}
-                    opacity={dimmed ? 0.18 : 1}
+                    fill={seriesColor(name)}
                   />
                 );
               }),
@@ -184,6 +195,11 @@ export function CompetitorChart({
       }}
     </ChartFrame>
   );
+}
+
+/** Mix toward the chart background so faded series stay opaque (dots cover lines). */
+function fadedSolid(color: string, amount: number): string {
+  return `color-mix(in srgb, ${color} ${Math.round(amount * 100)}%, var(--color-bg))`;
 }
 
 function rateBounds(

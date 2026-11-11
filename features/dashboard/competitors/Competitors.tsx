@@ -9,6 +9,7 @@ import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareO
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import { type BrandSettings, brandAliases } from "@/lib/brand-fields";
 import {
+  closestShareOfVoiceRows,
   colorForName,
   competitorSamplesOf,
   entityColorsByName,
@@ -34,9 +35,26 @@ export function Competitors({
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);
+  const [shareExpanded, setShareExpanded] = useState(false);
   const [stickyHeight, setStickyHeight] = useState<number | undefined>(
     undefined,
   );
+  const { extra: shareExtra } = closestShareOfVoiceRows(
+    shares,
+    brandNames[0],
+    4,
+  );
+  const mutedChartNames =
+    !shareExpanded && shareExtra.length > 0
+      ? shareExtra.map((share) => share.name)
+      : [];
+  const brandLabel = brandNames[0];
+  const legendNames = [
+    ...(brandLabel && shares.some((share) => share.name === brandLabel)
+      ? [brandLabel]
+      : []),
+    ...shares.map((share) => share.name).filter((name) => name !== brandLabel),
+  ];
 
   useLayoutEffect(() => {
     const panel = document.querySelector("[data-app-panel]");
@@ -124,6 +142,8 @@ export function Competitors({
             brandName={brandNames[0]}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
+            expanded={shareExpanded}
+            onExpandedChange={setShareExpanded}
           />
         </section>
 
@@ -147,26 +167,33 @@ export function Competitors({
         >
           <h2 className={styles.cardTitle}>Competitor Visibility</h2>
           <div className={styles.legend}>
-            {names.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className={
-                  focusNames.includes(name)
-                    ? `${styles.legendItem} ${styles.legendItemActive}`
-                    : styles.legendItem
-                }
-                onClick={() => toggleFocus(name)}
-              >
-                <span
-                  className={comp.shareSwatch}
-                  style={{
-                    background: colorForName(name, names, colors),
-                  }}
-                />
-                {name}
-              </button>
-            ))}
+            {legendNames.map((name) => {
+              const muted = mutedChartNames.includes(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={
+                    focusNames.includes(name)
+                      ? `${styles.legendItem} ${styles.legendItemActive}`
+                      : styles.legendItem
+                  }
+                  onClick={() => toggleFocus(name)}
+                >
+                  <span
+                    className={comp.shareSwatch}
+                    style={{
+                      background: muted
+                        ? `color-mix(in srgb, ${colorForName(name, names, colors)} 20%, var(--color-bg))`
+                        : colorForName(name, names, colors),
+                    }}
+                  />
+                  <span style={muted ? { opacity: 0.55 } : undefined}>
+                    {name}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <div className={comp.chartBody}>
             {samples.length === 0 ? (
@@ -183,6 +210,7 @@ export function Competitors({
                 names={names}
                 colors={colors}
                 focusNames={focusNames}
+                mutedNames={mutedChartNames}
               />
             )}
           </div>

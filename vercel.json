@@ -1,8 +1,10 @@
 {
-  "crons": [
-    {
+  "schedules": {
+    "visibility-autorun": {
+      "schedule": "30 12 * * *",
+      "timezone": "Europe/Madrid",
       "path": "/api/cron/visibility-autorun",
-      "schedule": "0 6 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

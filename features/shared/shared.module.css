@@ -41,7 +41,14 @@
 }
 
 .optionRowHint {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.optionRowCost {
   color: var(--color-text-muted);
 }
 
@@ -176,6 +183,12 @@
     opacity 0.12s ease,
     transform 0.12s ease,
     visibility 0.12s ease;
+}
+
+.softActionTipBubbleTop {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
 }
 
 .softActionTip:hover .softActionTipBubble,

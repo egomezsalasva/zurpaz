@@ -500,7 +500,7 @@ export function Visibility({
 
       {scheduleOpen ? (
         <ScheduleModal
-          copy="Choose how often active prompts should run."
+          activePromptCount={active.length}
           value={draftSchedule}
           onChange={setDraftSchedule}
           onClose={() => {

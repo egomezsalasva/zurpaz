@@ -1,0 +1,329 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.paymentOption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.paymentOptionActive {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.paymentOptionHead {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: start;
+  cursor: pointer;
+}
+
+.paymentOptionHead > input[type="radio"] {
+  grid-row: 1 / span 2;
+  margin-top: 3px;
+  accent-color: var(--color-text);
+}
+
+.titleWithInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.infoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: help;
+  opacity: 0.75;
+  transform: translateY(-0.5px);
+}
+
+.infoButton:hover,
+.infoButton:focus-visible {
+  opacity: 1;
+}
+
+.amountRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: calc(1rem + var(--space-3));
+}
+
+.estimatePicks {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  margin-right: 4px;
+  min-width: 0;
+}
+
+.estimateLabel {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.compactPreset,
+.compactPresetActive {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compactPreset:hover {
+  border-color: var(--color-text-muted);
+}
+
+.compactPresetActive {
+  border-color: var(--color-text);
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.amountField {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 96px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.paymentOptionActive .amountField {
+  background: var(--color-bg);
+}
+
+.amountPrefix {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.amountInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.preset,
+.presetActive {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.preset:hover {
+  border-color: var(--color-text-muted);
+}
+
+.presetActive {
+  border-color: var(--color-text);
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.accordion {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.accordionSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--space-3);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.accordionTitle {
+  flex: none;
+}
+
+.accordionSummary::-webkit-details-marker {
+  display: none;
+}
+
+.accordionChevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 0.15s ease;
+}
+
+.accordion[open] .accordionChevron {
+  transform: rotate(180deg);
+}
+
+.accordionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-3);
+}
+
+.sliderBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sliderLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sliderLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.sliderValue {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--color-text);
+}
+
+.cadenceList {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.cadenceChip,
+.cadenceChipActive {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-align: center;
+}
+
+.cadenceChip > input,
+.cadenceChipActive > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cadenceChip:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+.cadenceChipActive {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+
+.resultPicks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.resultPicks .preset,
+.resultPicks .presetActive {
+  margin-left: 0;
+}
+
+.resultMuted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

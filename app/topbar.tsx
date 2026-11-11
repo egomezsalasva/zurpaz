@@ -1,13 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Breadcrumb } from "@/app/breadcrumb";
 import { useCredits } from "@/app/credits-provider";
+import { CreditsModal } from "@/features/credits/CreditsModal";
 import { formatCredit } from "@/lib/cost";
 import styles from "./page.module.css";
 
 export function Topbar() {
   const { credits } = useCredits();
+  const [creditsOpen, setCreditsOpen] = useState(false);
 
   return (
     <div className={styles.topbar}>
@@ -18,10 +20,17 @@ export function Topbar() {
         <span className={styles.tokenCount}>
           {formatCredit(credits.balanceUsd)} credit left
         </span>
-        <button type="button" className={styles.buyMoreButton}>
+        <button
+          type="button"
+          className={styles.buyMoreButton}
+          onClick={() => setCreditsOpen(true)}
+        >
           Get credit
         </button>
       </div>
+      {creditsOpen ? (
+        <CreditsModal onClose={() => setCreditsOpen(false)} />
+      ) : null}
     </div>
   );
 }

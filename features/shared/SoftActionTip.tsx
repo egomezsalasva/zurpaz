@@ -10,12 +10,14 @@ export function SoftActionTip({
   href,
   linkLabel,
   active,
+  placement = "bottom",
   children,
 }: {
   message: string;
   href?: string;
   linkLabel?: string;
   active: boolean;
+  placement?: "top" | "bottom";
   children: ReactNode;
 }) {
   if (!active) return children;
@@ -23,7 +25,14 @@ export function SoftActionTip({
   return (
     <span className={shared.softActionTip}>
       {children}
-      <span className={shared.softActionTipBubble} role="tooltip">
+      <span
+        className={
+          placement === "top"
+            ? `${shared.softActionTipBubble} ${shared.softActionTipBubbleTop}`
+            : shared.softActionTipBubble
+        }
+        role="tooltip"
+      >
         {message}
         {href && linkLabel ? (
           <>

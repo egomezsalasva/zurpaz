@@ -50,6 +50,12 @@ export function formatCost(
   return options?.estimated ? `≈${amount}` : amount;
 }
 
+/** Rounded-up whole-dollar estimate for planning UI (no .00). */
+export function formatApproxWholeUsd(costUsd: number): string {
+  const whole = Math.max(1, Math.ceil(costUsd));
+  return `≈$${whole}`;
+}
+
 export function formatCredit(balanceUsd: number): string {
   if (balanceUsd === 0 || Math.abs(balanceUsd) >= 0.01) {
     return `$${balanceUsd.toFixed(2)}`;

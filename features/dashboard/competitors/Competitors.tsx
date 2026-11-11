@@ -109,6 +109,10 @@ export function Competitors({
   const chartRequirements = setupRequirements;
 
   function toggleFocus(name: string) {
+    const activating = !focusNames.includes(name);
+    if (activating && mutedChartNames.includes(name)) {
+      setShareExpanded(true);
+    }
     setFocusNames((current) =>
       current.includes(name)
         ? current.filter((item) => item !== name)
@@ -154,8 +158,6 @@ export function Competitors({
             names={names}
             colors={colors}
             brandName={brandNames[0]}
-            focusNames={focusNames}
-            onToggleFocus={toggleFocus}
           />
         </section>
       </div>
@@ -169,6 +171,7 @@ export function Competitors({
           <div className={styles.legend}>
             {legendNames.map((name) => {
               const muted = mutedChartNames.includes(name);
+              const isBrand = Boolean(brandLabel && name === brandLabel);
               return (
                 <button
                   key={name}
@@ -181,7 +184,9 @@ export function Competitors({
                   onClick={() => toggleFocus(name)}
                 >
                   <span
-                    className={comp.shareSwatch}
+                    className={
+                      isBrand ? comp.shareSwatchDiamond : comp.shareSwatch
+                    }
                     style={{
                       background: muted
                         ? `color-mix(in srgb, ${colorForName(name, names, colors)} 20%, var(--color-bg))`

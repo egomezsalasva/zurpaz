@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -41,6 +42,8 @@ export type ChartLayout = {
   yAt: (value: number) => number;
   wrapRef: RefObject<HTMLDivElement | null>;
   tipFromEvent: (event: MouseEvent<SVGElement>) => ChartTipPlacement;
+  /** Clip series to the plot area so strokes/dots don't cover axis labels. */
+  plotClipPath: string;
   styles: typeof chart;
 };
 
@@ -78,6 +81,7 @@ export function ChartFrame({
   children: (layout: ChartLayout) => ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const clipId = useId().replace(/:/g, "");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const targetRange = { yMin: targetYMin, yMax: targetYMax };
   const rangeRef = useRef(targetRange);
@@ -161,6 +165,7 @@ export function ChartFrame({
     yAt,
     wrapRef,
     tipFromEvent,
+    plotClipPath: `url(#${clipId})`,
     styles: chart,
   };
 
@@ -177,6 +182,16 @@ export function ChartFrame({
         role="img"
         aria-label={ariaLabel}
       >
+        <defs>
+          <clipPath id={clipId}>
+            <rect
+              x={padLeft}
+              y={padTop}
+              width={innerWidth}
+              height={innerHeight}
+            />
+          </clipPath>
+        </defs>
         {ticks.map((tick) => (
           <g key={tick}>
             <line

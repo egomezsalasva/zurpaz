@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 import styles from "@/features/dashboard/competitors/competitors.module.css";
 import { colorForName, type NameShare } from "@/lib/competitors";
 
@@ -16,22 +16,24 @@ type PieTip = {
   percent: number;
 };
 
+type HoverTip = PieTip & {
+  left: number;
+  top: number;
+};
+
 export function ShareOfVoicePie({
   shares,
   names,
   colors,
   brandName,
-  focusNames,
-  onToggleFocus,
 }: {
   shares: NameShare[];
   names: string[];
   colors?: Record<string, string>;
   brandName?: string;
-  focusNames: string[];
-  onToggleFocus: (name: string) => void;
 }) {
-  const [hoveredTip, setHoveredTip] = useState<PieTip | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [hoveredTip, setHoveredTip] = useState<HoverTip | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const totalMentions = shares.reduce((sum, share) => sum + share.mentioned, 0);
   const brandLabel = brandName ?? names[0];
@@ -48,13 +50,33 @@ export function ShareOfVoicePie({
       : firstSlice
         ? { name: firstSlice.name, percent: firstSlice.percent }
         : null;
-  const tip = hoveredTip ?? defaultTip;
+  const centerTip = hoveredTip ?? defaultTip;
+
+  function tipFromEvent(event: MouseEvent<SVGElement>): {
+    left: number;
+    top: number;
+  } {
+    const bounds = wrapRef.current?.getBoundingClientRect();
+    if (!bounds) return { left: 0, top: 0 };
+    return {
+      left: event.clientX - bounds.left,
+      top: event.clientY - bounds.top,
+    };
+  }
+
+  function showHoverTip(event: MouseEvent<SVGElement>, slice: PieSlice) {
+    setHoveredTip({
+      name: slice.name,
+      percent: slice.percent,
+      ...tipFromEvent(event),
+    });
+  }
 
   if (shares.length === 0) return null;
 
   return (
     <div className={styles.pieLayout}>
-      <div className={styles.pieVisual}>
+      <div className={styles.pieVisual} ref={wrapRef}>
         <svg
           className={styles.pieSvg}
           viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -86,20 +108,14 @@ export function ShareOfVoicePie({
                 })
                 .map((slice) => {
                   if (slice.percent <= 0) return null;
-                  const dimmed =
-                    focusNames.length > 0 && !focusNames.includes(slice.name);
-                  const active = focusNames.includes(slice.name);
                   const isBrand = slice.name === brandLabel;
                   return (
-                    // biome-ignore lint/a11y/noStaticElementInteractions: pie slices mirror table row click-to-focus
+                    // biome-ignore lint/a11y/noStaticElementInteractions: hover drives pie tooltips
                     <path
                       key={slice.name}
-                      className={
-                        active ? styles.pieSliceActive : styles.pieSlice
-                      }
+                      className={styles.pieSlice}
                       d={slice.path}
                       fill={colorForName(slice.name, names, colors)}
-                      opacity={dimmed ? 0.2 : 1}
                       style={
                         isBrand
                           ? {
@@ -111,13 +127,8 @@ export function ShareOfVoicePie({
                           : undefined
                       }
                       aria-label={`${slice.name}: ${formatPercent(slice.percent)} of mentions`}
-                      onClick={() => onToggleFocus(slice.name)}
-                      onMouseEnter={() =>
-                        setHoveredTip({
-                          name: slice.name,
-                          percent: slice.percent,
-                        })
-                      }
+                      onMouseEnter={(event) => showHoverTip(event, slice)}
+                      onMouseMove={(event) => showHoverTip(event, slice)}
                       onMouseLeave={() => setHoveredTip(null)}
                     />
                   );
@@ -131,10 +142,20 @@ export function ShareOfVoicePie({
             </>
           )}
         </svg>
-        {tip ? (
+        {centerTip ? (
           <div className={styles.pieTipCenter} role="tooltip">
-            <p>{tip.name}</p>
-            <p>{formatPercent(tip.percent)}</p>
+            <p>{centerTip.name}</p>
+            <p>{formatPercent(centerTip.percent)}</p>
+          </div>
+        ) : null}
+        {hoveredTip ? (
+          <div
+            className={styles.pieTip}
+            style={{ left: hoveredTip.left, top: hoveredTip.top }}
+            role="tooltip"
+          >
+            <p>{hoveredTip.name}</p>
+            <p>{formatPercent(hoveredTip.percent)}</p>
           </div>
         ) : null}
       </div>
@@ -169,26 +190,25 @@ export function ShareOfVoicePie({
               {shares.map((share) => {
                 const slice = slices.find((item) => item.name === share.name);
                 const percent = slice?.percent ?? 0;
-                const active = focusNames.includes(share.name);
-                const hovered = tip?.name === share.name;
-                const dimmed =
-                  focusNames.length > 0 && !focusNames.includes(share.name);
-                const itemClass = active
-                  ? styles.pieLegendItemActive
-                  : hovered
-                    ? `${styles.pieLegendItem} ${styles.pieLegendItemHover}`
-                    : styles.pieLegendItem;
+                const hovered = centerTip?.name === share.name;
+                const isBrand = Boolean(
+                  brandLabel && share.name === brandLabel,
+                );
                 return (
                   <li key={share.name}>
-                    <button
-                      type="button"
-                      className={itemClass}
-                      style={{ opacity: dimmed ? 0.35 : 1 }}
-                      tabIndex={legendOpen ? 0 : -1}
-                      onClick={() => onToggleFocus(share.name)}
+                    <div
+                      className={
+                        hovered
+                          ? `${styles.pieLegendItem} ${styles.pieLegendItemHover}`
+                          : styles.pieLegendItem
+                      }
                     >
                       <span
-                        className={styles.shareSwatch}
+                        className={
+                          isBrand
+                            ? styles.shareSwatchDiamond
+                            : styles.shareSwatch
+                        }
                         style={{
                           background: colorForName(share.name, names, colors),
                         }}
@@ -197,7 +217,7 @@ export function ShareOfVoicePie({
                       <span className={styles.pieLegendValue}>
                         {totalMentions === 0 ? "—" : formatPercent(percent)}
                       </span>
-                    </button>
+                    </div>
                   </li>
                 );
               })}

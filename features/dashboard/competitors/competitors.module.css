@@ -94,8 +94,9 @@
   position: relative;
   display: flex;
   justify-content: center;
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
+  margin-inline: auto;
 }
 
 .pieSvg {
@@ -145,8 +146,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pieTip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  margin: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pieTip p {
+  margin: 0;
+}
+
 .pieSlice {
-  cursor: pointer;
+  cursor: default;
   transform-box: view-box;
   transform-origin: center;
   transition:
@@ -255,10 +278,9 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
-.pieLegendItem:hover,
 .pieLegendItemHover,
 .pieLegendItemActive {
   background: color-mix(in srgb, var(--color-line) 35%, transparent);
@@ -349,25 +371,28 @@
   flex: none;
 }
 
+.shareSwatchDiamond {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  flex: none;
+  transform: rotate(45deg);
+}
+
 .shareValue {
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 
-.competitorLine {
+.competitorLine,
+.competitorLineBrand {
   fill: none;
   stroke-width: 2;
   transition: opacity 0.25s ease;
 }
 
-.competitorLineGlow {
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.18;
-  filter: blur(2px);
-  pointer-events: none;
+.competitorLineBrand {
+  stroke-width: 2.75;
 }
 
 .competitorDot {
@@ -376,7 +401,7 @@
   transition: opacity 0.25s ease;
 }
 
-.competitorDotBrand {
+.competitorDiamondBrand {
   stroke: none;
   transition: opacity 0.25s ease;
 }

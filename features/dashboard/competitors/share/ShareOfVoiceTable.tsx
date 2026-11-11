@@ -45,6 +45,7 @@ export function ShareOfVoiceTable({
               share={share}
               names={names}
               colors={colors}
+              brandName={brandName}
               active={focusNames.includes(share.name)}
               onToggleFocus={onToggleFocus}
             />
@@ -70,6 +71,7 @@ export function ShareOfVoiceTable({
                       share={share}
                       names={names}
                       colors={colors}
+                      brandName={brandName}
                       active={focusNames.includes(share.name)}
                       onToggleFocus={onToggleFocus}
                     />
@@ -107,15 +109,18 @@ function ShareRow({
   share,
   names,
   colors,
+  brandName,
   active,
   onToggleFocus,
 }: {
   share: NameShare;
   names: string[];
   colors?: Record<string, string>;
+  brandName?: string;
   active: boolean;
   onToggleFocus: (name: string) => void;
 }) {
+  const isBrand = Boolean(brandName && share.name === brandName);
   return (
     <tr
       className={active ? styles.shareRowActive : styles.shareRow}
@@ -124,7 +129,7 @@ function ShareRow({
       <td>
         <span className={styles.shareCompany}>
           <span
-            className={styles.shareSwatch}
+            className={isBrand ? styles.shareSwatchDiamond : styles.shareSwatch}
             style={{
               background: colorForName(share.name, names, colors),
             }}

@@ -32,6 +32,7 @@ export function ShareOfVoicePie({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<PieTip | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
   const totalMentions = shares.reduce((sum, share) => sum + share.mentioned, 0);
   const slices = totalMentions > 0 ? pieSlices(shares) : [];
 
@@ -125,43 +126,88 @@ export function ShareOfVoicePie({
         ) : null}
       </div>
 
-      <ul className={styles.pieLegend}>
-        {shares.map((share) => {
-          const slice = slices.find((item) => item.name === share.name);
-          const percent = slice?.percent ?? 0;
-          const active = focusNames.includes(share.name);
-          const hovered = tip?.name === share.name;
-          const dimmed =
-            focusNames.length > 0 && !focusNames.includes(share.name);
-          const itemClass = active
-            ? styles.pieLegendItemActive
-            : hovered
-              ? `${styles.pieLegendItem} ${styles.pieLegendItemHover}`
-              : styles.pieLegendItem;
-          return (
-            <li key={share.name}>
-              <button
-                type="button"
-                className={itemClass}
-                style={{ opacity: dimmed ? 0.35 : 1 }}
-                onClick={() => onToggleFocus(share.name)}
-              >
-                <span
-                  className={styles.shareSwatch}
-                  style={{
-                    background: colorForName(share.name, names, colors),
-                  }}
-                />
-                <span className={styles.pieLegendName}>{share.name}</span>
-                <span className={styles.pieLegendValue}>
-                  {totalMentions === 0 ? "—" : formatPercent(percent)}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className={styles.pieLegendAccordion}>
+        <button
+          type="button"
+          className={styles.pieLegendToggle}
+          aria-expanded={legendOpen}
+          aria-controls="mention-mix-legend"
+          aria-label={legendOpen ? "Hide legend" : "Show legend"}
+          onClick={() => setLegendOpen((open) => !open)}
+        >
+          <span
+            className={
+              legendOpen ? styles.pieLegendChevronOpen : styles.pieLegendChevron
+            }
+            aria-hidden
+          >
+            <PieLegendChevron />
+          </span>
+        </button>
+        <div
+          className={
+            legendOpen ? styles.pieLegendPanelOpen : styles.pieLegendPanel
+          }
+          id="mention-mix-legend"
+          aria-hidden={!legendOpen}
+        >
+          <div className={styles.pieLegendPanelInner}>
+            <ul className={styles.pieLegend}>
+              {shares.map((share) => {
+                const slice = slices.find((item) => item.name === share.name);
+                const percent = slice?.percent ?? 0;
+                const active = focusNames.includes(share.name);
+                const hovered = tip?.name === share.name;
+                const dimmed =
+                  focusNames.length > 0 && !focusNames.includes(share.name);
+                const itemClass = active
+                  ? styles.pieLegendItemActive
+                  : hovered
+                    ? `${styles.pieLegendItem} ${styles.pieLegendItemHover}`
+                    : styles.pieLegendItem;
+                return (
+                  <li key={share.name}>
+                    <button
+                      type="button"
+                      className={itemClass}
+                      style={{ opacity: dimmed ? 0.35 : 1 }}
+                      tabIndex={legendOpen ? 0 : -1}
+                      onClick={() => onToggleFocus(share.name)}
+                    >
+                      <span
+                        className={styles.shareSwatch}
+                        style={{
+                          background: colorForName(share.name, names, colors),
+                        }}
+                      />
+                      <span className={styles.pieLegendName}>{share.name}</span>
+                      <span className={styles.pieLegendValue}>
+                        {totalMentions === 0 ? "—" : formatPercent(percent)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function PieLegendChevron() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.5 5.25 7 8.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

@@ -9,7 +9,6 @@ import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareO
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import type { Competitor } from "@/lib/brand-fields";
 import {
-  brandColorsByName,
   colorForName,
   competitorSamplesOf,
   landscapeEntities,
@@ -30,7 +29,6 @@ export function Competitors({
 }) {
   const entities = landscapeEntities(brandNames, competitors);
   const names = entities.map((entity) => entity.label);
-  const brandColors = brandColorsByName(competitors);
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);
@@ -120,7 +118,6 @@ export function Competitors({
           <ShareOfVoiceTable
             shares={shares}
             names={names}
-            brandColors={brandColors}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
@@ -131,7 +128,6 @@ export function Competitors({
           <ShareOfVoicePie
             shares={shares}
             names={names}
-            brandColors={brandColors}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
@@ -159,7 +155,7 @@ export function Competitors({
                 <span
                   className={comp.shareSwatch}
                   style={{
-                    background: colorForName(name, names, brandColors),
+                    background: colorForName(name, names),
                   }}
                 />
                 {name}
@@ -179,7 +175,6 @@ export function Competitors({
               <CompetitorChart
                 samples={samples}
                 names={names}
-                brandColors={brandColors}
                 focusNames={focusNames}
               />
             )}

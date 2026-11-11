@@ -5,10 +5,6 @@ export type Competitor = {
   domains: string[];
   /** Product names, other company names, etc. searched in answers. */
   aliases: string[];
-  /** Active brand/action color (`#rrggbb`), if chosen/resolved. */
-  brandColor: string | null;
-  /** Previously fetched colors the user can pick from (newest first). */
-  brandColorHistory: string[];
 };
 
 export type BrandSettings = {
@@ -55,13 +51,7 @@ export function allCompetitorAliases(brand: BrandSettings): string[] {
 }
 
 export function emptyCompetitor(name: string): Competitor {
-  return {
-    name,
-    domains: [],
-    aliases: [],
-    brandColor: null,
-    brandColorHistory: [],
-  };
+  return { name, domains: [], aliases: [] };
 }
 
 /** Migrate legacy `string[]` (and older split fields) into Competitor objects. */
@@ -117,37 +107,7 @@ function normalizeCompetitor(value: unknown): Competitor | null {
     (alias) =>
       alias.localeCompare(name, undefined, { sensitivity: "accent" }) !== 0,
   );
-  const brandColor = parseBrandColor(value.brandColor);
-  const historyRaw = Array.isArray(value.brandColorHistory)
-    ? value.brandColorHistory
-    : [];
-  const brandColorHistory = uniqueColors([
-    ...(brandColor ? [brandColor] : []),
-    ...historyRaw,
-  ]);
-  return { name, domains, aliases, brandColor, brandColorHistory };
-}
-
-function parseBrandColor(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const hex = value.trim().match(/^#([0-9a-fA-F]{6})$/)?.[1];
-  if (!hex) return null;
-  return `#${hex.toLowerCase()}`;
-}
-
-const MAX_BRAND_COLOR_HISTORY = 8;
-
-export function uniqueColors(values: unknown[]): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const value of values) {
-    const color = parseBrandColor(value);
-    if (!color || seen.has(color)) continue;
-    seen.add(color);
-    out.push(color);
-    if (out.length >= MAX_BRAND_COLOR_HISTORY) break;
-  }
-  return out;
+  return { name, domains, aliases };
 }
 
 function uniqueNames(names: string[]): string[] {

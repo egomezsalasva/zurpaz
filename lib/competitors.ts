@@ -116,32 +116,10 @@ export const COMPETITOR_COLORS = [
   "#be123c",
 ] as const;
 
-/** Palette slot for a name (no brand-color override). */
-export function paletteColorForName(name: string, names: string[]): string {
+export function colorForName(name: string, names: string[]): string {
   const index = names.indexOf(name);
   const slot = index < 0 ? 0 : index;
   return COMPETITOR_COLORS[slot % COMPETITOR_COLORS.length];
-}
-
-export function colorForName(
-  name: string,
-  names: string[],
-  brandColors?: Record<string, string>,
-): string {
-  const fromBrand = brandColors?.[name];
-  if (fromBrand) return fromBrand;
-  return paletteColorForName(name, names);
-}
-
-/** Map primary competitor names to cached brand colors. */
-export function brandColorsByName(
-  competitors: Array<{ name: string; brandColor: string | null }>,
-): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const competitor of competitors) {
-    if (competitor.brandColor) out[competitor.name] = competitor.brandColor;
-  }
-  return out;
 }
 
 function mentionsEntity(text: string, entity: LandscapeEntity): boolean {

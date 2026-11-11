@@ -7,15 +7,11 @@ import {
   addCompetitorAlias,
   addCompetitorDomain,
   addProductName,
-  ensureCompetitorBrandColor,
-  refetchCompetitorBrandColor,
   removeBrandDomain,
   removeCompetitor,
   removeCompetitorAlias,
-  removeCompetitorBrandColor,
   removeCompetitorDomain,
   removeProductName,
-  selectCompetitorBrandColor,
   setCompanyName,
 } from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
@@ -149,40 +145,6 @@ export async function removeCompetitorDomainAction(
   formData: FormData,
 ): Promise<void> {
   await removeCompetitorDomain(
-    String(formData.get("competitor") ?? ""),
-    String(formData.get("value") ?? ""),
-  );
-  revalidatePath("/");
-}
-
-export async function ensureCompetitorBrandColorAction(
-  competitorName: string,
-): Promise<void> {
-  await ensureCompetitorBrandColor(competitorName);
-  revalidatePath("/");
-}
-
-export async function refetchCompetitorBrandColorAction(
-  competitorName: string,
-): Promise<void> {
-  await refetchCompetitorBrandColor(competitorName);
-  revalidatePath("/");
-}
-
-export async function selectCompetitorBrandColorAction(
-  formData: FormData,
-): Promise<void> {
-  await selectCompetitorBrandColor(
-    String(formData.get("competitor") ?? ""),
-    String(formData.get("value") ?? ""),
-  );
-  revalidatePath("/");
-}
-
-export async function removeCompetitorBrandColorAction(
-  formData: FormData,
-): Promise<void> {
-  await removeCompetitorBrandColor(
     String(formData.get("competitor") ?? ""),
     String(formData.get("value") ?? ""),
   );

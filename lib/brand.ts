@@ -5,7 +5,6 @@ import {
   DEFAULT_BRAND,
   emptyCompetitor,
   normalizeCompetitors,
-  uniqueColors,
 } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
@@ -89,7 +88,6 @@ export async function addCompetitorDomain(
   competitorName: string,
   value: string,
 ): Promise<void> {
-  let fetchDomain: string | null = null;
   await updateBrand((brand) => {
     const competitor = requireCompetitor(brand, competitorName);
     const domain = requireDomain(value);
@@ -97,170 +95,17 @@ export async function addCompetitorDomain(
       throw new Error("That domain is already in the list.");
     }
     competitor.domains.push(domain);
-    if (!competitor.brandColor) {
-      fetchDomain = competitor.domains[0] ?? domain;
-    }
   });
-  if (fetchDomain) {
-    await resolveCompetitorBrandColor(competitorName, fetchDomain);
-  }
 }
 
 export async function removeCompetitorDomain(
   competitorName: string,
   value: string,
 ): Promise<void> {
-  let refetchDomain: string | null = null;
   await updateBrand((brand) => {
     const competitor = requireCompetitor(brand, competitorName);
     const domain = requireDomain(value);
-    const wasPrimary = competitor.domains[0] === domain;
     competitor.domains = competitor.domains.filter((item) => item !== domain);
-    if (competitor.domains.length === 0) {
-      competitor.brandColor = null;
-      competitor.brandColorHistory = [];
-      return;
-    }
-    if (wasPrimary) {
-      competitor.brandColor = null;
-      refetchDomain = competitor.domains[0] ?? null;
-    }
-  });
-  if (refetchDomain) {
-    await resolveCompetitorBrandColor(competitorName, refetchDomain);
-  }
-}
-
-/** Infer CTA color once when missing; no-op if a color is already chosen. */
-export async function ensureCompetitorBrandColor(
-  competitorName: string,
-): Promise<void> {
-  let fetchDomain: string | null = null;
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    if (competitor.brandColor || competitor.domains.length === 0) return;
-    fetchDomain = competitor.domains[0] ?? null;
-  });
-  if (fetchDomain) {
-    await resolveCompetitorBrandColor(competitorName, fetchDomain, {
-      clearIfMissing: true,
-    });
-  }
-}
-
-/** Force a new fetch from the primary domain and remember it in history. */
-export async function refetchCompetitorBrandColor(
-  competitorName: string,
-): Promise<void> {
-  let fetchDomain: string | null = null;
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    if (competitor.domains.length === 0) {
-      throw new Error("Add a website before refetching the color.");
-    }
-    fetchDomain = competitor.domains[0] ?? null;
-  });
-  if (fetchDomain) {
-    await resolveCompetitorBrandColor(competitorName, fetchDomain, {
-      clearIfMissing: false,
-      selectNew: true,
-    });
-  }
-}
-
-/** Pick an active color from the saved history (or any valid hex). */
-export async function selectCompetitorBrandColor(
-  competitorName: string,
-  value: string,
-): Promise<void> {
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    const color = uniqueColors([value])[0];
-    if (!color) throw new Error("Pick a valid color.");
-    competitor.brandColor = color;
-    competitor.brandColorHistory = uniqueColors([
-      color,
-      ...competitor.brandColorHistory,
-    ]);
-  });
-}
-
-/** Remove a color from the saved history. */
-export async function removeCompetitorBrandColor(
-  competitorName: string,
-  value: string,
-): Promise<void> {
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    const color = uniqueColors([value])[0];
-    if (!color) throw new Error("Pick a valid color.");
-    competitor.brandColorHistory = competitor.brandColorHistory.filter(
-      (item) => item !== color,
-    );
-    if (competitor.brandColor === color) {
-      competitor.brandColor = competitor.brandColorHistory[0] ?? null;
-    }
-  });
-}
-
-async function resolveCompetitorBrandColor(
-  competitorName: string,
-  domain: string,
-  options?: { clearIfMissing?: boolean; selectNew?: boolean },
-): Promise<void> {
-  const { fetchBrandColorsFromDomain, firstDistinctBrandColor } = await import(
-    "@/lib/brand-color"
-  );
-
-  let exclude: string[] = [];
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    exclude = [...competitor.brandColorHistory];
-  });
-
-  const fetched = await fetchBrandColorsFromDomain(domain, {
-    companyName: competitorName,
-    exclude: options?.selectNew ? exclude : [],
-  });
-
-  await updateBrand((brand) => {
-    const competitor = requireCompetitor(brand, competitorName);
-    if (competitor.domains.length === 0) {
-      competitor.brandColor = null;
-      competitor.brandColorHistory = [];
-      return;
-    }
-    if (fetched.length > 0) {
-      if (options?.selectNew) {
-        // Prefer a different hue first; only then fall back to another unused shade.
-        const known = new Set(competitor.brandColorHistory);
-        const next =
-          firstDistinctBrandColor(fetched, competitor.brandColorHistory) ??
-          fetched.find((color) => !known.has(color)) ??
-          null;
-        if (next) {
-          competitor.brandColorHistory = uniqueColors([
-            next,
-            ...competitor.brandColorHistory,
-          ]);
-          competitor.brandColor = next;
-        }
-        return;
-      }
-      const first = fetched[0] ?? null;
-      if (first) {
-        competitor.brandColorHistory = uniqueColors([
-          first,
-          ...competitor.brandColorHistory,
-        ]);
-        if (!competitor.brandColor) competitor.brandColor = first;
-      }
-      return;
-    }
-    // No inventing colors — charts keep using the fixed palette via colorForName.
-    if (options?.clearIfMissing && !competitor.brandColor) {
-      competitor.brandColor = null;
-    }
   });
 }
 

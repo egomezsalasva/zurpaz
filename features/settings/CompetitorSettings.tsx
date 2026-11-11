@@ -1,23 +1,18 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   addCompetitorAction,
   addCompetitorAliasAction,
   addCompetitorDomainAction,
-  ensureCompetitorBrandColorAction,
-  refetchCompetitorBrandColorAction,
   removeCompetitorAction,
   removeCompetitorAliasAction,
-  removeCompetitorBrandColorAction,
   removeCompetitorDomainAction,
-  selectCompetitorBrandColorAction,
 } from "@/app/actions";
 import styles from "@/app/page.module.css";
 import type { BrandSettings as Brand, Competitor } from "@/lib/brand-fields";
 
 const EDITING_STORAGE_KEY = "zurpaz.editingCompetitor";
-const COLOR_ATTEMPTED_KEY = "zurpaz.colorFetchAttempted";
 
 function readStoredEditingName(): string | null {
   if (typeof window === "undefined") return null;
@@ -37,35 +32,8 @@ function writeStoredEditingName(name: string | null): void {
   }
 }
 
-function readColorAttempted(): Set<string> {
-  if (typeof window === "undefined") return new Set();
-  try {
-    const raw = sessionStorage.getItem(COLOR_ATTEMPTED_KEY);
-    if (!raw) return new Set();
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(
-      parsed.filter((item): item is string => typeof item === "string"),
-    );
-  } catch {
-    return new Set();
-  }
-}
-
-function markColorAttempted(name: string): void {
-  try {
-    const next = readColorAttempted();
-    next.add(name);
-    sessionStorage.setItem(COLOR_ATTEMPTED_KEY, JSON.stringify([...next]));
-  } catch {
-    // ignore storage failures
-  }
-}
-
 export function SettingsCompetitors({ brand }: { brand: Brand }) {
   const [editingName, setEditingNameState] = useState<string | null>(null);
-  const [fetchingColorFor, setFetchingColorFor] = useState<string | null>(null);
-  const [, startColorTransition] = useTransition();
   const [addState, addAction, addPending] = useActionState(
     addCompetitorAction,
     null,
@@ -94,42 +62,6 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
     writeStoredEditingName(name);
   }
 
-  useEffect(() => {
-    if (!editingName) return;
-    const competitor = brand.competitors.find(
-      (item) => item.name === editingName,
-    );
-    // Auto-fetch at most once per competitor until the user clicks Fetch again.
-    if (!competitor || competitor.domains.length === 0 || competitor.brandColor)
-      return;
-    if (readColorAttempted().has(competitor.name)) return;
-    markColorAttempted(competitor.name);
-    setFetchingColorFor(competitor.name);
-    startColorTransition(async () => {
-      try {
-        await ensureCompetitorBrandColorAction(competitor.name);
-      } finally {
-        setFetchingColorFor((current) =>
-          current === competitor.name ? null : current,
-        );
-      }
-    });
-  }, [brand.competitors, editingName]);
-
-  function fetchColor(competitorName: string) {
-    markColorAttempted(competitorName);
-    setFetchingColorFor(competitorName);
-    startColorTransition(async () => {
-      try {
-        await refetchCompetitorBrandColorAction(competitorName);
-      } finally {
-        setFetchingColorFor((current) =>
-          current === competitorName ? null : current,
-        );
-      }
-    });
-  }
-
   return (
     <div className={styles.stack}>
       <p className={styles.summary}>
@@ -143,7 +75,6 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
         <ul className={styles.tagList}>
           {brand.competitors.map((competitor) => {
             const editing = editingName === competitor.name;
-            const fetchingColor = fetchingColorFor === competitor.name;
             return (
               <li key={competitor.name} className={styles.competitorCard}>
                 <div className={styles.competitorCardTop}>
@@ -154,16 +85,9 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                     <button
                       type="button"
                       className={styles.tagRemove}
-                      onClick={() => {
-                        if (editing) {
-                          setFetchingColorFor((current) =>
-                            current === competitor.name ? null : current,
-                          );
-                          setEditingName(null);
-                          return;
-                        }
-                        setEditingName(competitor.name);
-                      }}
+                      onClick={() =>
+                        setEditingName(editing ? null : competitor.name)
+                      }
                     >
                       {editing
                         ? "Done"
@@ -229,114 +153,6 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                       addAction={addCompetitorAliasAction}
                       removeAction={removeCompetitorAliasAction}
                     />
-                    <section className={styles.competitorField}>
-                      <h3 className={styles.competitorColorTitle}>
-                        Company color
-                        {competitor.brandColor ? (
-                          <span
-                            className={styles.competitorSwatch}
-                            style={{ background: competitor.brandColor }}
-                            aria-hidden
-                          />
-                        ) : null}
-                      </h3>
-                      {fetchingColor ? (
-                        <p
-                          className={styles.competitorColorStatus}
-                          aria-live="polite"
-                        >
-                          Website found · inferring branding color…
-                        </p>
-                      ) : null}
-                      {competitor.brandColorHistory.length > 0 ? (
-                        <div
-                          className={styles.competitorColorTabs}
-                          role="tablist"
-                          aria-label="Saved company colors"
-                        >
-                          {competitor.brandColorHistory.map((color) => {
-                            const selected = competitor.brandColor === color;
-                            return (
-                              <div
-                                key={color}
-                                className={
-                                  selected
-                                    ? styles.competitorColorTabActive
-                                    : styles.competitorColorTab
-                                }
-                              >
-                                <form action={selectCompetitorBrandColorAction}>
-                                  <input
-                                    type="hidden"
-                                    name="competitor"
-                                    value={competitor.name}
-                                  />
-                                  <input
-                                    type="hidden"
-                                    name="value"
-                                    value={color}
-                                  />
-                                  <button
-                                    type="submit"
-                                    className={styles.competitorColorTabPick}
-                                    title={color}
-                                    disabled={fetchingColor}
-                                  >
-                                    <span
-                                      className={styles.competitorSwatch}
-                                      style={{ background: color }}
-                                      aria-hidden
-                                    />
-                                    {color}
-                                  </button>
-                                </form>
-                                <form action={removeCompetitorBrandColorAction}>
-                                  <input
-                                    type="hidden"
-                                    name="competitor"
-                                    value={competitor.name}
-                                  />
-                                  <input
-                                    type="hidden"
-                                    name="value"
-                                    value={color}
-                                  />
-                                  <button
-                                    type="submit"
-                                    className={styles.competitorColorTabRemove}
-                                    aria-label={`Remove ${color}`}
-                                    title="Remove"
-                                    disabled={fetchingColor}
-                                  >
-                                    ×
-                                  </button>
-                                </form>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : !fetchingColor ? (
-                        <p className={styles.summary}>
-                          {competitor.domains.length > 0
-                            ? "No usable color found — charts use the default palette. Click Fetch to try again."
-                            : "Add a website to infer a color."}
-                        </p>
-                      ) : null}
-                      {competitor.domains.length > 0 ? (
-                        <button
-                          type="button"
-                          className={styles.tagRemove}
-                          disabled={fetchingColor}
-                          onClick={() => fetchColor(competitor.name)}
-                        >
-                          {fetchingColor
-                            ? "Fetching…"
-                            : competitor.brandColorHistory.length > 0
-                              ? "Fetch another"
-                              : "Fetch"}
-                        </button>
-                      ) : null}
-                    </section>
                   </div>
                 ) : null}
               </li>

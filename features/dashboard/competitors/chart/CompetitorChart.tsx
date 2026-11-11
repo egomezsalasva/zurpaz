@@ -42,7 +42,7 @@ export function CompetitorChart({
 
   return (
     <ChartFrame
-      ariaLabel="Competitor visibility by run"
+      ariaLabel="Competitor Visibility by run"
       height={280}
       fill
       padBottom={48}

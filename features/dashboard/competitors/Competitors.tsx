@@ -116,22 +116,24 @@ export function Competitors({
     <div className={comp.dashboardFill}>
       <div className={comp.leftColumn}>
         <section className={`${styles.card} ${comp.shareCard}`}>
-          <h2 className={styles.cardTitle}>Share of voice</h2>
+          <h2 className={styles.cardTitle}>Share of Voice</h2>
           <ShareOfVoiceTable
             shares={shares}
             names={names}
             colors={colors}
+            brandName={brandNames[0]}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
         </section>
 
         <section className={`${styles.card} ${comp.pieCard}`}>
-          <h2 className={styles.cardTitle}>Mention mix</h2>
+          <h2 className={styles.cardTitle}>Competitor Distribution</h2>
           <ShareOfVoicePie
             shares={shares}
             names={names}
             colors={colors}
+            brandName={brandNames[0]}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
@@ -143,7 +145,7 @@ export function Competitors({
           className={`${styles.card} ${comp.chartCard}`}
           style={stickyHeight ? { height: stickyHeight } : undefined}
         >
-          <h2 className={styles.cardTitle}>Competitor visibility</h2>
+          <h2 className={styles.cardTitle}>Competitor Visibility</h2>
           <div className={styles.legend}>
             {names.map((name) => (
               <button

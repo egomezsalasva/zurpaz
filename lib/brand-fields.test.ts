@@ -7,6 +7,7 @@ import {
   normalizeHexColor,
 } from "@/lib/brand-fields";
 import {
+  closestShareOfVoiceRows,
   colorForName,
   entityColorsByName,
   pickDistinctColor,
@@ -134,6 +135,26 @@ describe("pickDistinctColor", () => {
     const picked = pickDistinctColor(used, used);
     expect(used).not.toContain(picked);
     expect(picked).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe("closestShareOfVoiceRows", () => {
+  it("keeps brand and the closest competitors by share rate", () => {
+    const shares = [
+      { name: "FarAhead", mentioned: 10, total: 10 },
+      { name: "Brand", mentioned: 5, total: 10 },
+      { name: "Near", mentioned: 4, total: 10 },
+      { name: "AlsoNear", mentioned: 6, total: 10 },
+      { name: "Mid", mentioned: 2, total: 10 },
+      { name: "Far", mentioned: 0, total: 10 },
+    ];
+    const { preview, extra } = closestShareOfVoiceRows(shares, "Brand", 2);
+    expect(preview.map((item) => item.name)).toEqual([
+      "AlsoNear",
+      "Brand",
+      "Near",
+    ]);
+    expect(extra.map((item) => item.name)).toEqual(["FarAhead", "Mid", "Far"]);
   });
 });
 

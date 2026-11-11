@@ -105,6 +105,50 @@ export function formatNameShare(share: NameShare): string {
   return formatShare(share);
 }
 
+function shareRate(share: NameShare): number {
+  if (share.total === 0) return -1;
+  return share.mentioned / share.total;
+}
+
+/**
+ * Brand row plus the `limit` competitors closest to the brand's share rate.
+ * Rows keep overall share-of-voice order. `extra` is everyone else.
+ */
+export function closestShareOfVoiceRows(
+  shares: NameShare[],
+  brandName: string | undefined,
+  limit = 4,
+): { preview: NameShare[]; extra: NameShare[] } {
+  if (!brandName || shares.length <= limit + 1) {
+    return { preview: shares, extra: [] };
+  }
+  const brand = shares.find((share) => sameName(share.name, brandName));
+  if (!brand) {
+    return {
+      preview: shares.slice(0, limit + 1),
+      extra: shares.slice(limit + 1),
+    };
+  }
+  const brandRate = shareRate(brand);
+  const closestNames = new Set(
+    [...shares]
+      .filter((share) => !sameName(share.name, brandName))
+      .sort((left, right) => {
+        const leftDistance = Math.abs(shareRate(left) - brandRate);
+        const rightDistance = Math.abs(shareRate(right) - brandRate);
+        if (leftDistance !== rightDistance) return leftDistance - rightDistance;
+        return left.name.localeCompare(right.name);
+      })
+      .slice(0, limit)
+      .map((share) => share.name),
+  );
+  closestNames.add(brand.name);
+  return {
+    preview: shares.filter((share) => closestNames.has(share.name)),
+    extra: shares.filter((share) => !closestNames.has(share.name)),
+  };
+}
+
 export const COMPETITOR_COLORS = [
   "#0f8f78",
   "#2f6fed",

@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import styles from "@/features/dashboard/competitors/competitors.module.css";
 import {
+  closestShareOfVoiceRows,
   colorForName,
   formatNameShare,
   type NameShare,
@@ -11,48 +13,139 @@ export function ShareOfVoiceTable({
   shares,
   names,
   colors,
+  brandName,
   focusNames,
   onToggleFocus,
 }: {
   shares: NameShare[];
   names: string[];
   colors?: Record<string, string>;
+  brandName?: string;
   focusNames: string[];
   onToggleFocus: (name: string) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const { preview, extra } = closestShareOfVoiceRows(shares, brandName, 4);
+
   return (
-    <table className={styles.shareTable}>
-      <thead>
-        <tr>
-          <th scope="col">Company</th>
-          <th scope="col">Share of voice</th>
-        </tr>
-      </thead>
-      <tbody>
-        {shares.map((share) => {
-          const active = focusNames.includes(share.name);
-          return (
-            <tr
+    <div className={styles.shareAccordion}>
+      <table className={styles.shareTable}>
+        <thead>
+          <tr>
+            <th scope="col">Company</th>
+            <th scope="col">Share of Voice</th>
+          </tr>
+        </thead>
+        <tbody>
+          {preview.map((share) => (
+            <ShareRow
               key={share.name}
-              className={active ? styles.shareRowActive : styles.shareRow}
-              onClick={() => onToggleFocus(share.name)}
+              share={share}
+              names={names}
+              colors={colors}
+              active={focusNames.includes(share.name)}
+              onToggleFocus={onToggleFocus}
+            />
+          ))}
+        </tbody>
+      </table>
+
+      {extra.length > 0 ? (
+        <>
+          <div
+            className={
+              expanded ? styles.pieLegendPanelOpen : styles.pieLegendPanel
+            }
+            id="share-of-voice-extra"
+            aria-hidden={!expanded}
+          >
+            <div className={styles.pieLegendPanelInner}>
+              <table className={styles.shareTableExtra}>
+                <tbody>
+                  {extra.map((share) => (
+                    <ShareRow
+                      key={share.name}
+                      share={share}
+                      names={names}
+                      colors={colors}
+                      active={focusNames.includes(share.name)}
+                      onToggleFocus={onToggleFocus}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <button
+            type="button"
+            className={styles.pieLegendToggle}
+            aria-expanded={expanded}
+            aria-controls="share-of-voice-extra"
+            aria-label={
+              expanded ? "Hide other competitors" : "Show all competitors"
+            }
+            onClick={() => setExpanded((open) => !open)}
+          >
+            <span
+              className={
+                expanded ? styles.pieLegendChevronOpen : styles.pieLegendChevron
+              }
+              aria-hidden
             >
-              <td>
-                <span className={styles.shareCompany}>
-                  <span
-                    className={styles.shareSwatch}
-                    style={{
-                      background: colorForName(share.name, names, colors),
-                    }}
-                  />
-                  {share.name}
-                </span>
-              </td>
-              <td className={styles.shareValue}>{formatNameShare(share)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+              <ShareExpandChevron />
+            </span>
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ShareRow({
+  share,
+  names,
+  colors,
+  active,
+  onToggleFocus,
+}: {
+  share: NameShare;
+  names: string[];
+  colors?: Record<string, string>;
+  active: boolean;
+  onToggleFocus: (name: string) => void;
+}) {
+  return (
+    <tr
+      className={active ? styles.shareRowActive : styles.shareRow}
+      onClick={() => onToggleFocus(share.name)}
+    >
+      <td>
+        <span className={styles.shareCompany}>
+          <span
+            className={styles.shareSwatch}
+            style={{
+              background: colorForName(share.name, names, colors),
+            }}
+          />
+          {share.name}
+        </span>
+      </td>
+      <td className={styles.shareValue}>{formatNameShare(share)}</td>
+    </tr>
+  );
+}
+
+function ShareExpandChevron() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.5 5.25 7 8.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

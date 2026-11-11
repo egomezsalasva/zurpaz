@@ -544,6 +544,18 @@
   min-width: 0;
 }
 
+.tagForm .competitorColorTrigger {
+  height: 38px;
+  background: var(--background);
+  color: var(--text-secondary);
+}
+
+.tagForm .competitorColorTrigger:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+  background: var(--background);
+}
+
 .competitorColorTrigger {
   display: inline-flex;
   align-items: center;

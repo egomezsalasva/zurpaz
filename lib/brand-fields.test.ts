@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { normalizeBrand } from "@/lib/brand";
 import {
   competitorAliases,
   emptyCompetitor,
   normalizeCompetitors,
   normalizeHexColor,
 } from "@/lib/brand-fields";
-import { colorForName } from "@/lib/competitors";
+import { colorForName, entityColorsByName } from "@/lib/competitors";
 
 describe("normalizeCompetitors", () => {
   it("migrates legacy string entries", () => {
@@ -69,12 +70,57 @@ describe("normalizeHexColor", () => {
   });
 });
 
+describe("normalizeBrand", () => {
+  it("keeps a valid company color", () => {
+    expect(
+      normalizeBrand({
+        companyName: "Acme",
+        productNames: [],
+        domains: [],
+        competitors: [],
+        color: "#ABC",
+      }).color,
+    ).toBe("#aabbcc");
+  });
+
+  it("defaults missing company color to null", () => {
+    expect(normalizeBrand({ companyName: "Acme" }).color).toBeNull();
+  });
+});
+
 describe("colorForName", () => {
   it("prefers a custom override over the palette", () => {
     expect(colorForName("Acme", ["Brand", "Acme"], { Acme: "#112233" })).toBe(
       "#112233",
     );
     expect(colorForName("Acme", ["Brand", "Acme"])).toBe("#2f6fed");
+  });
+});
+
+describe("entityColorsByName", () => {
+  it("includes brand and competitor overrides by label", () => {
+    expect(
+      entityColorsByName(
+        {
+          companyName: "Zurpaz",
+          productNames: [],
+          domains: [],
+          competitors: [],
+          color: "#111111",
+        },
+        [
+          {
+            name: "Acme",
+            domains: [],
+            aliases: [],
+            color: "#222222",
+          },
+        ],
+      ),
+    ).toEqual({
+      Zurpaz: "#111111",
+      Acme: "#222222",
+    });
   });
 });
 

@@ -7,11 +7,11 @@ import comp from "@/features/dashboard/competitors/competitors.module.css";
 import { ShareOfVoicePie } from "@/features/dashboard/competitors/share/ShareOfVoicePie";
 import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareOfVoiceTable";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
-import type { Competitor } from "@/lib/brand-fields";
+import { type BrandSettings, brandAliases } from "@/lib/brand-fields";
 import {
   colorForName,
-  competitorColorsByName,
   competitorSamplesOf,
+  entityColorsByName,
   landscapeEntities,
   overallEntityShares,
 } from "@/lib/competitors";
@@ -19,18 +19,18 @@ import type { Run } from "@/lib/run-fields";
 
 export function Competitors({
   runs,
-  brandNames,
-  competitors,
+  brand,
   hasActivePrompts,
 }: {
   runs: Run[];
-  brandNames: string[];
-  competitors: Competitor[];
+  brand: BrandSettings;
   hasActivePrompts: boolean;
 }) {
+  const brandNames = brandAliases(brand);
+  const competitors = brand.competitors;
   const entities = landscapeEntities(brandNames, competitors);
   const names = entities.map((entity) => entity.label);
-  const colors = competitorColorsByName(competitors);
+  const colors = entityColorsByName(brand, competitors);
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);

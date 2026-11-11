@@ -3,7 +3,6 @@ import styles from "@/app/page.module.css";
 import { Competitors } from "@/features/dashboard/competitors/Competitors";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand";
-import { brandAliases } from "@/lib/brand-fields";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
 
@@ -25,8 +24,7 @@ async function CompetitorsContent() {
     return (
       <Competitors
         runs={runs}
-        brandNames={brandAliases(brand)}
-        competitors={brand.competitors}
+        brand={brand}
         hasActivePrompts={prompts.some((prompt) => prompt.active)}
       />
     );

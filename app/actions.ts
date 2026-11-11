@@ -12,6 +12,7 @@ import {
   removeCompetitorAlias,
   removeCompetitorDomain,
   removeProductName,
+  setBrandColor,
   setCompanyName,
   setCompetitorColor,
 } from "@/lib/brand";
@@ -187,6 +188,19 @@ export async function setCompetitorColorAction(
       String(formData.get("competitor") ?? ""),
       String(formData.get("value") ?? ""),
     );
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function setBrandColorAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await setBrandColor(String(formData.get("value") ?? ""));
   } catch (error) {
     return { error: messageFrom(error) };
   }

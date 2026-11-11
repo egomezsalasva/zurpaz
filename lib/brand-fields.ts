@@ -16,6 +16,8 @@ export type BrandSettings = {
   productNames: string[];
   domains: string[];
   competitors: Competitor[];
+  /** Optional company chart color (`#rrggbb`). Null uses the default palette. */
+  color: string | null;
 };
 
 /** Empty workspace defaults (no demo brand). */
@@ -24,6 +26,7 @@ export const DEFAULT_BRAND: BrandSettings = {
   productNames: [],
   domains: [],
   competitors: [],
+  color: null,
 };
 
 /** Company + product names for mention detection (deduped, order preserved). */

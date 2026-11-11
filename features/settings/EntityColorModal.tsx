@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import styles from "@/app/page.module.css";
+import { Modal } from "@/features/shared/modal/Modal";
+import shared from "@/features/shared/shared.module.css";
+import { normalizeHexColor } from "@/lib/brand-fields";
+
+export function EntityColorModal({
+  title,
+  titleId,
+  currentColor,
+  defaultColor,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  titleId: string;
+  currentColor: string | null;
+  defaultColor: string;
+  onSave: (value: string) => Promise<{ error: string } | null>;
+  onClose: () => void;
+}) {
+  const [hex, setHex] = useState(currentColor ?? defaultColor);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const normalized = normalizeHexColor(hex);
+  const canSave = normalized !== null;
+  useEffect(() => {
+    setHex(currentColor ?? defaultColor);
+    setError(null);
+  }, [currentColor, defaultColor]);
+
+  function saveColor(value: string) {
+    const next = normalizeHexColor(value);
+    if (!next) {
+      setError("Enter a color like #0f8f78.");
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const result = await onSave(next);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setHex(next);
+    });
+  }
+
+  function resetColor() {
+    setError(null);
+    startTransition(async () => {
+      const result = await onSave("");
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setHex(defaultColor);
+    });
+  }
+
+  return (
+    <Modal
+      title={title}
+      titleId={titleId}
+      onClose={onClose}
+      closeDisabled={pending}
+      actions={
+        <>
+          <button
+            type="button"
+            className={shared.modalSecondary}
+            disabled={pending || currentColor === null}
+            onClick={resetColor}
+          >
+            Reset to default
+          </button>
+          <button
+            type="button"
+            className={shared.modalPrimary}
+            disabled={pending || !canSave}
+            onClick={() => saveColor(hex)}
+          >
+            {pending ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <div className={styles.competitorColorModalRow}>
+        <label className={styles.competitorColorPickerWrap}>
+          <span className={styles.competitorColorPickerFace} aria-hidden>
+            <span
+              className={styles.competitorColorPickerSwatch}
+              style={{ background: normalized ?? defaultColor }}
+            />
+          </span>
+          <input
+            type="color"
+            className={styles.competitorColorPickerInput}
+            value={normalized ?? defaultColor}
+            disabled={pending}
+            aria-label="Color picker"
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setHex(next);
+              saveColor(next);
+            }}
+          />
+        </label>
+        <input
+          value={hex}
+          onChange={(event) => {
+            setHex(event.currentTarget.value);
+            setError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              saveColor(hex);
+            }
+          }}
+          placeholder="#0f8f78"
+          aria-label="Color hex"
+          className={styles.competitorColorHexInput}
+          disabled={pending}
+        />
+      </div>
+      {error || (hex.trim() && !normalized) ? (
+        <p className={styles.error}>
+          {error ?? "Enter a valid hex color like #0f8f78."}
+        </p>
+      ) : null}
+    </Modal>
+  );
+}

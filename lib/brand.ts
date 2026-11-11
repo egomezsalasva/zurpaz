@@ -145,14 +145,13 @@ export async function setCompetitorColor(
 ): Promise<void> {
   await updateBrand((brand) => {
     const competitor = requireCompetitor(brand, competitorName);
-    const trimmed = value.trim();
-    if (!trimmed) {
-      competitor.color = null;
-      return;
-    }
-    const color = normalizeHexColor(trimmed);
-    if (!color) throw new Error("Enter a color like #0f8f78.");
-    competitor.color = color;
+    competitor.color = requireColorOrNull(value);
+  });
+}
+
+export async function setBrandColor(value: string): Promise<void> {
+  await updateBrand((brand) => {
+    brand.color = requireColorOrNull(value);
   });
 }
 
@@ -197,6 +196,7 @@ export function normalizeBrand(value: unknown): BrandSettings {
       productNames: [...DEFAULT_BRAND.productNames],
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
+      color: DEFAULT_BRAND.color,
     };
   }
   const companyName =
@@ -215,6 +215,7 @@ export function normalizeBrand(value: unknown): BrandSettings {
       ? value.domains.map((item) => requireDomain(item))
       : [],
     competitors: normalizeCompetitors(value.competitors),
+    color: normalizeHexColor(value.color),
   };
 }
 
@@ -227,6 +228,14 @@ function requireCompetitor(
   );
   if (!competitor) throw new Error("That competitor was not found.");
   return competitor;
+}
+
+function requireColorOrNull(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const color = normalizeHexColor(trimmed);
+  if (!color) throw new Error("Enter a color like #0f8f78.");
+  return color;
 }
 
 function requireName(value: unknown): string {

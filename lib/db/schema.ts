@@ -8,11 +8,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
+import type { GitlabConnection } from "@/lib/gitlab-fields";
 import type {
   OverallRecommendationBoardMeta,
   TaskGitlabLink,
 } from "@/lib/overall-recommendation-fields";
-import type { GitlabConnection } from "@/lib/gitlab-fields";
 import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
 
 export const workspaces = pgTable("workspaces", {
@@ -39,6 +39,7 @@ export const workspaces = pgTable("workspaces", {
       productNames: [...DEFAULT_BRAND.productNames],
       domains: [...DEFAULT_BRAND.domains],
       competitors: [...DEFAULT_BRAND.competitors],
+      color: DEFAULT_BRAND.color,
     }),
   /** Daily AI prompt suggestion cache for this workspace. */
   suggestedPrompt: jsonb("suggested_prompt").$type<{

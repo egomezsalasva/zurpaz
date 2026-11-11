@@ -1,15 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   addBrandDomainAction,
   addProductNameAction,
   removeBrandDomainAction,
   removeProductNameAction,
+  setBrandColorAction,
   setCompanyNameAction,
 } from "@/app/actions";
 import styles from "@/app/page.module.css";
-import type { BrandSettings as Brand } from "@/lib/brand-fields";
+import { EntityColorModal } from "@/features/settings/EntityColorModal";
+import { type BrandSettings as Brand, brandAliases } from "@/lib/brand-fields";
+import { colorForName, landscapeEntities } from "@/lib/competitors";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
 
 export { SettingsCompetitors } from "@/features/settings/CompetitorSettings";
@@ -22,7 +25,7 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
         tracked in the answer and its sources. Changing the company name also
         updates your workspace name.
       </p>
-      <CompanyEditor value={brand.companyName} />
+      <CompanyEditor brand={brand} />
       <TagEditor
         title="Product names"
         placeholder="Your Product Name"
@@ -69,8 +72,18 @@ export function SettingsModels() {
   );
 }
 
-function CompanyEditor({ value }: { value: string }) {
+function CompanyEditor({ brand }: { brand: Brand }) {
   const [state, action, pending] = useActionState(setCompanyNameAction, null);
+  const [colorOpen, setColorOpen] = useState(false);
+  const landscapeNames = landscapeEntities(
+    brandAliases(brand),
+    brand.competitors,
+  ).map((entity) => entity.label);
+  const brandLabel =
+    brandAliases(brand)[0] ?? (brand.companyName.trim() || "Brand");
+  const defaultColor = colorForName(brandLabel, landscapeNames);
+  const swatch = brand.color ?? defaultColor;
+  const label = brand.color ?? "Default";
 
   return (
     <section className={styles.tagSection}>
@@ -79,15 +92,41 @@ function CompanyEditor({ value }: { value: string }) {
         <input
           name="value"
           required
-          defaultValue={value}
+          defaultValue={brand.companyName}
           placeholder="Your Company Name"
           aria-label="Company name"
         />
         <button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </button>
+        <button
+          type="button"
+          className={styles.competitorColorTrigger}
+          onClick={() => setColorOpen(true)}
+        >
+          <span
+            className={styles.competitorColorDot}
+            style={{ background: swatch }}
+            aria-hidden
+          />
+          <span>{label}</span>
+        </button>
         {state?.error ? <p className={styles.error}>{state.error}</p> : null}
       </form>
+      {colorOpen ? (
+        <EntityColorModal
+          title={`Color · ${brandLabel}`}
+          titleId="brand-color"
+          currentColor={brand.color}
+          defaultColor={defaultColor}
+          onSave={async (value) => {
+            const formData = new FormData();
+            formData.set("value", value);
+            return setBrandColorAction(null, formData);
+          }}
+          onClose={() => setColorOpen(false)}
+        />
+      ) : null}
     </section>
   );
 }

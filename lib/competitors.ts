@@ -1,4 +1,6 @@
 import {
+  type BrandSettings,
+  brandAliases,
   type Competitor,
   competitorAliases,
   emptyCompetitor,
@@ -123,6 +125,16 @@ export function competitorColorsByName(
   for (const competitor of competitors) {
     if (competitor.color) colors[competitor.name] = competitor.color;
   }
+  return colors;
+}
+
+export function entityColorsByName(
+  brand: BrandSettings,
+  competitors: Competitor[],
+): Record<string, string> {
+  const colors = competitorColorsByName(competitors);
+  const label = brandAliases(brand)[0];
+  if (label && brand.color) colors[label] = brand.color;
   return colors;
 }
 

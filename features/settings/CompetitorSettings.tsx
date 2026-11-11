@@ -18,7 +18,11 @@ import {
   brandAliases,
   type Competitor,
 } from "@/lib/brand-fields";
-import { colorForName, landscapeEntities } from "@/lib/competitors";
+import {
+  colorForName,
+  landscapeEntities,
+  otherEntityColors,
+} from "@/lib/competitors";
 
 const EDITING_STORAGE_KEY = "zurpaz.editingCompetitor";
 
@@ -234,6 +238,7 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
           titleId={`competitor-color-${colorTarget.name}`}
           currentColor={colorTarget.color}
           defaultColor={colorForName(colorTarget.name, landscapeNames)}
+          usedColors={otherEntityColors(brand, colorTarget.name)}
           onSave={async (value) => {
             const formData = new FormData();
             formData.set("competitor", colorTarget.name);

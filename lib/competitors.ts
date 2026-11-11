@@ -150,6 +150,108 @@ export function colorForName(
   return COMPETITOR_COLORS[slot % COMPETITOR_COLORS.length];
 }
 
+/** Effective chart colors for every landscape entity except `excludeName`. */
+export function otherEntityColors(
+  brand: BrandSettings,
+  excludeName?: string,
+): string[] {
+  const names = landscapeEntities(brandAliases(brand), brand.competitors).map(
+    (entity) => entity.label,
+  );
+  const overrides = entityColorsByName(brand, brand.competitors);
+  return names
+    .filter((name) => !excludeName || !sameName(name, excludeName))
+    .map((name) => colorForName(name, names, overrides));
+}
+
+/**
+ * Pick a saturated chart color that is as far as possible from `used` colors.
+ * Prefer unused palette slots, then scan the hue wheel.
+ */
+export function pickDistinctColor(
+  used: string[],
+  avoid: string[] = [],
+): string {
+  const blocked = [...used, ...avoid]
+    .map((value) => parseHexRgb(value))
+    .filter((value): value is Rgb => value !== null);
+
+  let best: string = COMPETITOR_COLORS[0];
+  let bestScore = -1;
+
+  for (const candidate of COMPETITOR_COLORS) {
+    const rgb = parseHexRgb(candidate);
+    if (!rgb) continue;
+    const score = minColorDistance(rgb, blocked);
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+
+  for (let hue = 0; hue < 360; hue += 12) {
+    const candidate = hslToHex(hue, 72, 42);
+    const rgb = parseHexRgb(candidate);
+    if (!rgb) continue;
+    const score = minColorDistance(rgb, blocked);
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+
+  return best;
+}
+
+type Rgb = { r: number; g: number; b: number };
+
+function parseHexRgb(value: string): Rgb | null {
+  const raw = value.trim();
+  const hex = raw.startsWith("#") ? raw.slice(1) : raw;
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+  return {
+    r: Number.parseInt(hex.slice(0, 2), 16),
+    g: Number.parseInt(hex.slice(2, 4), 16),
+    b: Number.parseInt(hex.slice(4, 6), 16),
+  };
+}
+
+function minColorDistance(color: Rgb, others: Rgb[]): number {
+  if (others.length === 0) return Number.POSITIVE_INFINITY;
+  let min = Number.POSITIVE_INFINITY;
+  for (const other of others) {
+    const distance = Math.hypot(
+      color.r - other.r,
+      color.g - other.g,
+      color.b - other.b,
+    );
+    if (distance < min) min = distance;
+  }
+  return min;
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const saturation = s / 100;
+  const lightness = l / 100;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = lightness - chroma / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (h < 60) [r, g, b] = [chroma, x, 0];
+  else if (h < 120) [r, g, b] = [x, chroma, 0];
+  else if (h < 180) [r, g, b] = [0, chroma, x];
+  else if (h < 240) [r, g, b] = [0, x, chroma];
+  else if (h < 300) [r, g, b] = [x, 0, chroma];
+  else [r, g, b] = [chroma, 0, x];
+  const toHex = (value: number) =>
+    Math.round((value + m) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
 function mentionsEntity(text: string, entity: LandscapeEntity): boolean {
   return entity.aliases.some((alias) => answerMentionsAlias(text, alias));
 }

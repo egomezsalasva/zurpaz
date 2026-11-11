@@ -639,6 +639,31 @@
   font-size: 14px;
 }
 
+.competitorColorSuggest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.competitorColorSuggest:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.competitorColorSuggest:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .competitorCardActions {
   display: flex;
   flex-wrap: wrap;

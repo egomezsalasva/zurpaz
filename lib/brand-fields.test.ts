@@ -6,7 +6,11 @@ import {
   normalizeCompetitors,
   normalizeHexColor,
 } from "@/lib/brand-fields";
-import { colorForName, entityColorsByName } from "@/lib/competitors";
+import {
+  colorForName,
+  entityColorsByName,
+  pickDistinctColor,
+} from "@/lib/competitors";
 
 describe("normalizeCompetitors", () => {
   it("migrates legacy string entries", () => {
@@ -121,6 +125,15 @@ describe("entityColorsByName", () => {
       Zurpaz: "#111111",
       Acme: "#222222",
     });
+  });
+});
+
+describe("pickDistinctColor", () => {
+  it("avoids colors already in use", () => {
+    const used = ["#0f8f78", "#2f6fed", "#7c3aed"];
+    const picked = pickDistinctColor(used, used);
+    expect(used).not.toContain(picked);
+    expect(picked).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 

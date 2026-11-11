@@ -2,15 +2,18 @@
 
 import { useRef, useState, useTransition } from "react";
 import styles from "@/app/page.module.css";
+import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
 import { normalizeHexColor } from "@/lib/brand-fields";
+import { pickDistinctColor } from "@/lib/competitors";
 
 export function EntityColorModal({
   title,
   titleId,
   currentColor,
   defaultColor,
+  usedColors,
   onSave,
   onClose,
 }: {
@@ -18,6 +21,8 @@ export function EntityColorModal({
   titleId: string;
   currentColor: string | null;
   defaultColor: string;
+  /** Colors already used by other entities on the chart. */
+  usedColors?: string[];
   onSave: (value: string) => Promise<{ error: string } | null>;
   onClose: () => void;
 }) {
@@ -66,6 +71,17 @@ export function EntityColorModal({
     });
   }
 
+  function suggestAnotherColor() {
+    const next = pickDistinctColor(usedColors ?? [], [
+      hex,
+      normalized ?? "",
+      defaultColor,
+      currentColor ?? "",
+    ]);
+    setHex(next);
+    setError(null);
+  }
+
   return (
     <Modal
       title={title}
@@ -80,7 +96,7 @@ export function EntityColorModal({
             disabled={pending || currentColor === null}
             onClick={resetColor}
           >
-            Reset to default
+            Reset
           </button>
           <button
             type="button"
@@ -136,6 +152,16 @@ export function EntityColorModal({
           className={styles.competitorColorHexInput}
           disabled={pending}
         />
+        <button
+          type="button"
+          className={styles.competitorColorSuggest}
+          disabled={pending}
+          onClick={suggestAnotherColor}
+          aria-label="Another color"
+          title="Another color"
+        >
+          <RecurringIcon />
+        </button>
       </div>
       {error || (hex.trim() && !normalized) ? (
         <p className={styles.error}>

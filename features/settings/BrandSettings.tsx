@@ -12,7 +12,11 @@ import {
 import styles from "@/app/page.module.css";
 import { EntityColorModal } from "@/features/settings/EntityColorModal";
 import { type BrandSettings as Brand, brandAliases } from "@/lib/brand-fields";
-import { colorForName, landscapeEntities } from "@/lib/competitors";
+import {
+  colorForName,
+  landscapeEntities,
+  otherEntityColors,
+} from "@/lib/competitors";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
 
 export { SettingsCompetitors } from "@/features/settings/CompetitorSettings";
@@ -119,6 +123,7 @@ function CompanyEditor({ brand }: { brand: Brand }) {
           titleId="brand-color"
           currentColor={brand.color}
           defaultColor={defaultColor}
+          usedColors={otherEntityColors(brand, brandLabel)}
           onSave={async (value) => {
             const formData = new FormData();
             formData.set("value", value);

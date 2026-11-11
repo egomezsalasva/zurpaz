@@ -662,11 +662,35 @@
 .competitorChip {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-line) 55%, transparent);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+  text-decoration: none;
+}
+
+a.competitorChip:hover {
+  color: var(--text-primary);
+}
+
+.competitorFieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.competitorDomainLink {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.competitorDomainLink:hover {
+  color: var(--text-primary);
 }
 
 .competitorEditBody {

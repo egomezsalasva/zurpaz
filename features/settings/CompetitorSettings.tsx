@@ -12,6 +12,7 @@ import {
 } from "@/app/actions";
 import styles from "@/app/page.module.css";
 import { EntityColorModal } from "@/features/settings/EntityColorModal";
+import { ExternalLinkIcon } from "@/features/shared/icons/ExternalLinkIcon";
 import {
   type BrandSettings as Brand,
   brandAliases,
@@ -144,12 +145,17 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                     {competitor.domains.length > 0 ? (
                       <div className={styles.competitorExtrasRow}>
                         {competitor.domains.map((domain) => (
-                          <span
+                          <a
                             key={`d-${domain}`}
+                            href={domainHref(domain)}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className={styles.competitorChip}
+                            aria-label={`Open ${domain}`}
                           >
                             {domain}
-                          </span>
+                            <ExternalLinkIcon size={12} />
+                          </a>
                         ))}
                       </div>
                     ) : null}
@@ -176,6 +182,7 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                       items={competitor.domains}
                       addAction={addCompetitorDomainAction}
                       removeAction={removeCompetitorDomainAction}
+                      externalLinks
                     />
                     <CompetitorFieldEditor
                       title="Also known as"
@@ -247,6 +254,7 @@ function CompetitorFieldEditor({
   items,
   addAction,
   removeAction,
+  externalLinks = false,
 }: {
   title: string;
   placeholder: string;
@@ -257,6 +265,7 @@ function CompetitorFieldEditor({
     formData: FormData,
   ) => Promise<{ error: string } | null>;
   removeAction: (formData: FormData) => Promise<void>;
+  externalLinks?: boolean;
 }) {
   const [state, action, pending] = useActionState(addAction, null);
 
@@ -269,7 +278,20 @@ function CompetitorFieldEditor({
         <ul className={styles.competitorFieldList}>
           {items.map((item) => (
             <li key={item} className={styles.competitorFieldRow}>
-              <span>{item}</span>
+              <span className={styles.competitorFieldLabel}>
+                {item}
+                {externalLinks ? (
+                  <a
+                    href={domainHref(item)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.competitorDomainLink}
+                    aria-label={`Open ${item}`}
+                  >
+                    <ExternalLinkIcon size={14} />
+                  </a>
+                ) : null}
+              </span>
               <form action={removeAction}>
                 <input type="hidden" name="competitor" value={competitorName} />
                 <input type="hidden" name="value" value={item} />
@@ -291,6 +313,10 @@ function CompetitorFieldEditor({
       </form>
     </section>
   );
+}
+
+function domainHref(domain: string): string {
+  return `https://${domain}`;
 }
 
 function hasExtras(competitor: Competitor): boolean {

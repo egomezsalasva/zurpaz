@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import styles from "@/app/page.module.css";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
@@ -24,12 +24,18 @@ export function EntityColorModal({
   const [hex, setHex] = useState(currentColor ?? defaultColor);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const ignoreBackdropCloseRef = useRef(false);
   const normalized = normalizeHexColor(hex);
   const canSave = normalized !== null;
-  useEffect(() => {
-    setHex(currentColor ?? defaultColor);
-    setError(null);
-  }, [currentColor, defaultColor]);
+
+  function handleClose() {
+    // Native color pickers can click-through onto the modal backdrop when they close.
+    if (ignoreBackdropCloseRef.current) {
+      ignoreBackdropCloseRef.current = false;
+      return;
+    }
+    onClose();
+  }
 
   function saveColor(value: string) {
     const next = normalizeHexColor(value);
@@ -64,7 +70,7 @@ export function EntityColorModal({
     <Modal
       title={title}
       titleId={titleId}
-      onClose={onClose}
+      onClose={handleClose}
       closeDisabled={pending}
       actions={
         <>
@@ -101,10 +107,15 @@ export function EntityColorModal({
             value={normalized ?? defaultColor}
             disabled={pending}
             aria-label="Color picker"
+            onInput={(event) => {
+              setHex(event.currentTarget.value);
+              setError(null);
+            }}
             onChange={(event) => {
-              const next = event.currentTarget.value;
-              setHex(next);
-              saveColor(next);
+              // Closing the system picker often click-throughs onto the backdrop.
+              ignoreBackdropCloseRef.current = true;
+              setHex(event.currentTarget.value);
+              setError(null);
             }}
           />
         </label>

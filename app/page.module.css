@@ -162,7 +162,8 @@
   min-height: 0;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  /* clip (not hidden) so sticky inside the panel can use the panel scrollport */
+  overflow: clip;
   background: var(--color-surface);
 }
 

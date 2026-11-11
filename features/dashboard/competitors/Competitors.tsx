@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import styles from "@/app/page.module.css";
 import { CompetitorChart } from "@/features/dashboard/competitors/chart/CompetitorChart";
+import competitors from "@/features/dashboard/competitors/competitors.module.css";
+import { ShareOfVoicePie } from "@/features/dashboard/competitors/share/ShareOfVoicePie";
 import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareOfVoiceTable";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
@@ -11,8 +14,6 @@ import {
   overallEntityShares,
 } from "@/lib/competitors";
 import type { Run } from "@/lib/run-fields";
-import styles from "@/app/page.module.css";
-import competitors from "@/features/dashboard/competitors/competitors.module.css";
 
 export function Competitors({
   runs,
@@ -30,6 +31,38 @@ export function Competitors({
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);
+  const [stickyHeight, setStickyHeight] = useState<number | undefined>(
+    undefined,
+  );
+
+  useLayoutEffect(() => {
+    const panel = document.querySelector("[data-app-panel]");
+    if (!(panel instanceof HTMLElement)) return;
+    const mobile = window.matchMedia("(max-width: 720px)");
+
+    const update = () => {
+      if (mobile.matches) {
+        setStickyHeight(undefined);
+        return;
+      }
+      const computed = getComputedStyle(panel);
+      const pad =
+        (Number.parseFloat(computed.paddingTop) || 0) +
+        (Number.parseFloat(computed.paddingBottom) || 0);
+      setStickyHeight(Math.max(240, Math.round(panel.clientHeight - pad)));
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    mobile.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   const setupRequirements = [
     {
       label: "Set your brand name",
@@ -77,58 +110,74 @@ export function Competitors({
   }
 
   return (
-    <div className={styles.dashboard}>
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Share of voice</h2>
-        <p className={styles.summary}>
-          Share of answers that name each company.
-        </p>
-        <ShareOfVoiceTable
-          shares={shares}
-          names={names}
-          focusNames={focusNames}
-          onToggleFocus={toggleFocus}
-        />
-      </section>
-
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Competitor visibility</h2>
-        <div className={styles.legend}>
-          {names.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className={
-                focusNames.includes(name)
-                  ? `${styles.legendItem} ${styles.legendItemActive}`
-                  : styles.legendItem
-              }
-              onClick={() => toggleFocus(name)}
-            >
-              <span
-                className={competitors.shareSwatch}
-                style={{ background: colorForName(name, names) }}
-              />
-              {name}
-            </button>
-          ))}
-        </div>
-        {samples.length === 0 ? (
-          <div className={competitors.emptyStepsCard}>
-            <ActionRequirementsGuide
-              action="see the chart"
-              requirements={chartRequirements}
-              tone="onLight"
-            />
-          </div>
-        ) : (
-          <CompetitorChart
-            samples={samples}
+    <div className={competitors.dashboardFill}>
+      <div className={competitors.leftColumn}>
+        <section className={`${styles.card} ${competitors.shareCard}`}>
+          <h2 className={styles.cardTitle}>Share of voice</h2>
+          <ShareOfVoiceTable
+            shares={shares}
             names={names}
             focusNames={focusNames}
+            onToggleFocus={toggleFocus}
           />
-        )}
-      </section>
+        </section>
+
+        <section className={`${styles.card} ${competitors.pieCard}`}>
+          <h2 className={styles.cardTitle}>Mention mix</h2>
+          <ShareOfVoicePie
+            shares={shares}
+            names={names}
+            focusNames={focusNames}
+            onToggleFocus={toggleFocus}
+          />
+        </section>
+      </div>
+
+      <div className={competitors.chartSlot}>
+        <section
+          className={`${styles.card} ${competitors.chartCard}`}
+          style={stickyHeight ? { height: stickyHeight } : undefined}
+        >
+          <h2 className={styles.cardTitle}>Competitor visibility</h2>
+          <div className={styles.legend}>
+            {names.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={
+                  focusNames.includes(name)
+                    ? `${styles.legendItem} ${styles.legendItemActive}`
+                    : styles.legendItem
+                }
+                onClick={() => toggleFocus(name)}
+              >
+                <span
+                  className={competitors.shareSwatch}
+                  style={{ background: colorForName(name, names) }}
+                />
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className={competitors.chartBody}>
+            {samples.length === 0 ? (
+              <div className={competitors.emptyStepsCard}>
+                <ActionRequirementsGuide
+                  action="see the chart"
+                  requirements={chartRequirements}
+                  tone="onLight"
+                />
+              </div>
+            ) : (
+              <CompetitorChart
+                samples={samples}
+                names={names}
+                focusNames={focusNames}
+              />
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

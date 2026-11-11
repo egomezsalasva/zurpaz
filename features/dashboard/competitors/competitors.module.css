@@ -1,7 +1,73 @@
+/* Panel scrolls; chart sticks. Slot stretches to left-column height so sticky
+   has a tall containing block; the card itself is viewport-tall. */
+.dashboardFill {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-4);
+  width: 100%;
+  align-items: start;
+}
+
+.leftColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.shareCard,
+.pieCard {
+  width: 100%;
+}
+
+.chartSlot {
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chartCard {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.chartBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (max-width: 720px) {
+  .dashboardFill {
+    grid-template-columns: 1fr;
+  }
+
+  .chartSlot {
+    align-self: start;
+  }
+
+  .chartCard {
+    position: static;
+    overflow: visible;
+  }
+
+  .chartBody {
+    min-height: 280px;
+  }
+}
+
 .emptyStepsCard {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
   min-height: 236px;
   padding: 24px 20px;
   border: 1px solid var(--color-line);
@@ -14,6 +80,130 @@
   margin-top: var(--space-4);
   border-collapse: collapse;
   font-size: var(--text-md);
+}
+
+.pieLayout {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.pieVisual {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.pieSvg {
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+}
+
+.pieEmpty {
+  fill: color-mix(in srgb, var(--color-line) 45%, var(--color-bg));
+}
+
+.pieHole {
+  fill: var(--color-bg);
+  pointer-events: none;
+}
+
+.pieTip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  margin: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--text-primary);
+  color: var(--background);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.pieTip p {
+  margin: 0;
+}
+
+.pieSlice {
+  cursor: pointer;
+  transform-origin: center;
+  transition:
+    opacity 0.2s ease,
+    filter 0.2s ease;
+}
+
+.pieSlice:hover {
+  filter: brightness(1.06);
+}
+
+.pieSliceActive {
+  cursor: pointer;
+  filter: brightness(0.94);
+}
+
+.pieLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.pieLegendItem,
+.pieLegendItemActive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pieLegendItem:hover,
+.pieLegendItemHover,
+.pieLegendItemActive {
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
+}
+
+.pieLegendItemActive {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.pieLegendName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.pieLegendValue {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.pieLegendItemActive .pieLegendValue {
+  color: var(--color-text);
 }
 
 .shareTable th {

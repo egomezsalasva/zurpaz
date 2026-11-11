@@ -1,14 +1,14 @@
-import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { type ReactNode, Suspense } from "react";
 import { ActivateOrg } from "@/app/activate-org";
 import { CreditsProvider } from "@/app/credits-provider";
+import styles from "@/app/page.module.css";
 import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
 import { roundUsd } from "@/lib/cost";
-import { DEFAULT_CREDITS, type Credits } from "@/lib/credit-fields";
+import { type Credits, DEFAULT_CREDITS } from "@/lib/credit-fields";
 import type { Workspace } from "@/lib/db/schema";
 import { withWorkspace } from "@/lib/workspace";
-import styles from "@/app/page.module.css";
 
 /** Auth/workspace/credits are request-time — no useful static shell above pages. */
 export const instant = false;
@@ -78,7 +78,9 @@ function MainShell({
       <div className={styles.main}>
         <Topbar />
         <div className={styles.content}>
-          <div className={styles.panel}>{children}</div>
+          <div className={styles.panel} data-app-panel>
+            {children}
+          </div>
         </div>
       </div>
     </CreditsProvider>

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import chart from "@/features/shared/chart/chart.module.css";
 import {
   DOT_RADIUS,
   formatTick,
@@ -15,7 +16,6 @@ import {
   SAME_RATE_OVERLAP_PX,
   yTicks,
 } from "@/features/shared/chart/chart-math";
-import chart from "@/features/shared/chart/chart.module.css";
 
 export type ChartTipAlign = "start" | "center" | "end";
 
@@ -57,7 +57,8 @@ export function tipAlignClass(align: ChartTipAlign): string {
 
 export function ChartFrame({
   ariaLabel,
-  height,
+  height: heightProp,
+  fill = false,
   padBottom = 48,
   width = DEFAULT_WIDTH,
   yMin: targetYMin,
@@ -67,6 +68,8 @@ export function ChartFrame({
 }: {
   ariaLabel: string;
   height: number;
+  /** Stretch to parent height; `height` is the minimum viewBox height. */
+  fill?: boolean;
   padBottom?: number;
   width?: number;
   yMin: number;
@@ -75,7 +78,7 @@ export function ChartFrame({
   children: (layout: ChartLayout) => ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [chartWidth, setChartWidth] = useState(0);
+  const [box, setBox] = useState({ width: 0, height: 0 });
   const targetRange = { yMin: targetYMin, yMax: targetYMax };
   const rangeRef = useRef(targetRange);
   const [range, setRange] = useState(targetRange);
@@ -83,13 +86,18 @@ export function ChartFrame({
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    const update = () => setChartWidth(wrap.getBoundingClientRect().width);
+    const update = () => {
+      const rect = wrap.getBoundingClientRect();
+      setBox({ width: rect.width, height: rect.height });
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(wrap);
     return () => observer.disconnect();
   }, []);
 
+  // Animate toward the latest target range; depend on yMin/yMax primitives only.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: targetRange object identity changes every render
   useEffect(() => {
     let frame = 0;
     const animate = () => {
@@ -109,6 +117,11 @@ export function ChartFrame({
     return () => cancelAnimationFrame(frame);
   }, [targetRange.yMin, targetRange.yMax]);
 
+  const chartWidth = box.width;
+  const height =
+    fill && box.width > 0 && box.height > 0
+      ? Math.max(heightProp, Math.round(width * (box.height / box.width)))
+      : heightProp;
   const padLeft = DEFAULT_PAD_LEFT;
   const padRight = DEFAULT_PAD_RIGHT;
   const padTop = DEFAULT_PAD_TOP;
@@ -152,9 +165,14 @@ export function ChartFrame({
   };
 
   return (
-    <div className={chart.chartWrap} ref={wrapRef}>
+    <div
+      className={
+        fill ? `${chart.chartWrap} ${chart.chartWrapFill}` : chart.chartWrap
+      }
+      ref={wrapRef}
+    >
       <svg
-        className={chart.chart}
+        className={fill ? `${chart.chart} ${chart.chartFill}` : chart.chart}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={ariaLabel}

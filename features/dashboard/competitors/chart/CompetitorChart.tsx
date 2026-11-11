@@ -1,6 +1,7 @@
 "use client";
 
 import { type MouseEvent, useEffect, useState } from "react";
+import styles from "@/features/dashboard/competitors/competitors.module.css";
 import {
   ChartFrame,
   type ChartTipPlacement,
@@ -12,12 +13,11 @@ import {
   timeLabel,
 } from "@/features/shared/dates/date-format";
 import {
+  type CompetitorSample,
   colorForName,
   formatNameShare,
   ratePercent,
-  type CompetitorSample,
 } from "@/lib/competitors";
-import styles from "@/features/dashboard/competitors/competitors.module.css";
 
 export function CompetitorChart({
   samples,
@@ -42,6 +42,7 @@ export function CompetitorChart({
     <ChartFrame
       ariaLabel="Competitor visibility by run"
       height={280}
+      fill
       padBottom={48}
       yMin={targetRange.yMin}
       yMax={targetRange.yMax}

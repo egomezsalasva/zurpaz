@@ -1,0 +1,240 @@
+"use client";
+
+import { type MouseEvent, useRef, useState } from "react";
+import styles from "@/features/dashboard/competitors/competitors.module.css";
+import { colorForName, type NameShare } from "@/lib/competitors";
+
+const SIZE = 260;
+const CENTER = SIZE / 2;
+const OUTER = 104;
+const INNER = 58;
+const GAP = 0.03;
+
+type PieTip = {
+  name: string;
+  percent: number;
+  left: number;
+  top: number;
+};
+
+export function ShareOfVoicePie({
+  shares,
+  names,
+  focusNames,
+  onToggleFocus,
+}: {
+  shares: NameShare[];
+  names: string[];
+  focusNames: string[];
+  onToggleFocus: (name: string) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<PieTip | null>(null);
+  const totalMentions = shares.reduce((sum, share) => sum + share.mentioned, 0);
+  const slices = totalMentions > 0 ? pieSlices(shares) : [];
+
+  if (shares.length === 0) return null;
+
+  function tipFromEvent(event: MouseEvent<SVGElement>): {
+    left: number;
+    top: number;
+  } {
+    const bounds = wrapRef.current?.getBoundingClientRect();
+    if (!bounds) return { left: 0, top: 0 };
+    return {
+      left: event.clientX - bounds.left,
+      top: event.clientY - bounds.top,
+    };
+  }
+
+  function showTip(event: MouseEvent<SVGElement>, slice: PieSlice) {
+    setTip({
+      name: slice.name,
+      percent: slice.percent,
+      ...tipFromEvent(event),
+    });
+  }
+
+  return (
+    <div className={styles.pieLayout}>
+      <div className={styles.pieVisual} ref={wrapRef}>
+        <svg
+          className={styles.pieSvg}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          role="img"
+          aria-label="Mention mix"
+        >
+          {totalMentions === 0 ? (
+            <>
+              <circle
+                className={styles.pieEmpty}
+                cx={CENTER}
+                cy={CENTER}
+                r={OUTER}
+              />
+              <circle
+                className={styles.pieHole}
+                cx={CENTER}
+                cy={CENTER}
+                r={INNER}
+              />
+            </>
+          ) : (
+            <>
+              {slices.map((slice) => {
+                if (slice.percent <= 0) return null;
+                const dimmed =
+                  focusNames.length > 0 && !focusNames.includes(slice.name);
+                const active = focusNames.includes(slice.name);
+                return (
+                  // biome-ignore lint/a11y/noStaticElementInteractions: pie slices mirror table row click-to-focus
+                  <path
+                    key={slice.name}
+                    className={active ? styles.pieSliceActive : styles.pieSlice}
+                    d={slice.path}
+                    fill={colorForName(slice.name, names)}
+                    opacity={dimmed ? 0.2 : 1}
+                    aria-label={`${slice.name}: ${formatPercent(slice.percent)} of mentions`}
+                    onClick={() => onToggleFocus(slice.name)}
+                    onMouseEnter={(event) => showTip(event, slice)}
+                    onMouseMove={(event) => showTip(event, slice)}
+                    onMouseLeave={() => setTip(null)}
+                  />
+                );
+              })}
+              <circle
+                className={styles.pieHole}
+                cx={CENTER}
+                cy={CENTER}
+                r={INNER}
+              />
+            </>
+          )}
+        </svg>
+        {tip ? (
+          <div
+            className={styles.pieTip}
+            style={{ left: tip.left, top: tip.top }}
+            role="tooltip"
+          >
+            <p>{tip.name}</p>
+            <p>{formatPercent(tip.percent)}</p>
+          </div>
+        ) : null}
+      </div>
+
+      <ul className={styles.pieLegend}>
+        {shares.map((share) => {
+          const slice = slices.find((item) => item.name === share.name);
+          const percent = slice?.percent ?? 0;
+          const active = focusNames.includes(share.name);
+          const hovered = tip?.name === share.name;
+          const dimmed =
+            focusNames.length > 0 && !focusNames.includes(share.name);
+          const itemClass = active
+            ? styles.pieLegendItemActive
+            : hovered
+              ? `${styles.pieLegendItem} ${styles.pieLegendItemHover}`
+              : styles.pieLegendItem;
+          return (
+            <li key={share.name}>
+              <button
+                type="button"
+                className={itemClass}
+                style={{ opacity: dimmed ? 0.35 : 1 }}
+                onClick={() => onToggleFocus(share.name)}
+              >
+                <span
+                  className={styles.shareSwatch}
+                  style={{ background: colorForName(share.name, names) }}
+                />
+                <span className={styles.pieLegendName}>{share.name}</span>
+                <span className={styles.pieLegendValue}>
+                  {totalMentions === 0 ? "—" : formatPercent(percent)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+type PieSlice = NameShare & {
+  percent: number;
+  path: string;
+};
+
+function formatPercent(value: number): string {
+  if (value > 0 && value < 1) return "<1%";
+  return `${Math.round(value)}%`;
+}
+
+function pieSlices(shares: NameShare[]): PieSlice[] {
+  const totalMentions = shares.reduce((sum, share) => sum + share.mentioned, 0);
+  const weights = shares.map((share) =>
+    totalMentions > 0 ? share.mentioned / totalMentions : 0,
+  );
+  const gapTotal =
+    GAP * shares.filter((_, index) => (weights[index] ?? 0) > 0).length;
+  const usable = Math.max(0, Math.PI * 2 - gapTotal);
+
+  let angle = -Math.PI / 2;
+  return shares.map((share, index) => {
+    const weight = weights[index] ?? 0;
+    if (weight <= 0) {
+      return { ...share, percent: 0, path: `M ${CENTER} ${CENTER}` };
+    }
+    const sweep = weight * usable;
+    const start = angle + GAP / 2;
+    const end = start + sweep;
+    angle = end + GAP / 2;
+    return {
+      ...share,
+      percent: weight * 100,
+      path: donutPath(CENTER, CENTER, OUTER, INNER, start, end),
+    };
+  });
+}
+
+function donutPath(
+  cx: number,
+  cy: number,
+  outer: number,
+  inner: number,
+  start: number,
+  end: number,
+): string {
+  const sweep = end - start;
+  if (sweep <= 0) return `M ${cx} ${cy}`;
+
+  if (sweep >= Math.PI * 2 - 1e-6) {
+    return [
+      `M ${cx + outer} ${cy}`,
+      `A ${outer} ${outer} 0 1 1 ${cx - outer} ${cy}`,
+      `A ${outer} ${outer} 0 1 1 ${cx + outer} ${cy}`,
+      `M ${cx + inner} ${cy}`,
+      `A ${inner} ${inner} 0 1 0 ${cx - inner} ${cy}`,
+      `A ${inner} ${inner} 0 1 0 ${cx + inner} ${cy}`,
+    ].join(" ");
+  }
+
+  const ox0 = cx + outer * Math.cos(start);
+  const oy0 = cy + outer * Math.sin(start);
+  const ox1 = cx + outer * Math.cos(end);
+  const oy1 = cy + outer * Math.sin(end);
+  const ix0 = cx + inner * Math.cos(end);
+  const iy0 = cy + inner * Math.sin(end);
+  const ix1 = cx + inner * Math.cos(start);
+  const iy1 = cy + inner * Math.sin(start);
+  const large = sweep > Math.PI ? 1 : 0;
+
+  return [
+    `M ${ox0} ${oy0}`,
+    `A ${outer} ${outer} 0 ${large} 1 ${ox1} ${oy1}`,
+    `L ${ix0} ${iy0}`,
+    `A ${inner} ${inner} 0 ${large} 0 ${ix1} ${iy1}`,
+    "Z",
+  ].join(" ");
+}

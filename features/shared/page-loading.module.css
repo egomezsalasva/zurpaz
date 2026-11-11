@@ -17,7 +17,7 @@
 .spin {
   display: inline-flex;
   line-height: 0;
-  animation: logo-flip 1.6s linear infinite;
+  animation: logo-flip 2.8s ease-in-out infinite;
   transform-origin: center;
 }
 
@@ -38,17 +38,17 @@
   -webkit-background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: label-shimmer 1.6s ease-in-out infinite;
+  animation: label-shimmer 2.8s ease-in-out infinite;
 }
 
-/* 0.4s stay → 0.4s to 180° → 0.4s stay → 0.4s to 360° */
+/* 0.8s stay → 0.6s to 180° → 0.8s stay → 0.6s to 360° */
 @keyframes logo-flip {
   0%,
-  25% {
+  28.571% {
     transform: rotate(0deg);
   }
   50%,
-  75% {
+  78.571% {
     transform: rotate(180deg);
   }
   100% {

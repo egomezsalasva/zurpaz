@@ -91,6 +91,22 @@ describe("normalizeBrand", () => {
   it("defaults missing company color to null", () => {
     expect(normalizeBrand({ companyName: "Acme" }).color).toBeNull();
   });
+
+  it("skips invalid product names and domains on read", () => {
+    expect(
+      normalizeBrand({
+        companyName: "Acme",
+        productNames: ["Pay", "", "  ", null, "Pay", "Docs"],
+        domains: ["acme.com", "", "not a domain", "https://www.acme.com/path"],
+      }),
+    ).toEqual({
+      companyName: "Acme",
+      productNames: ["Pay", "Docs"],
+      domains: ["acme.com"],
+      competitors: [],
+      color: null,
+    });
+  });
 });
 
 describe("colorForName", () => {

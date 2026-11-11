@@ -210,10 +210,9 @@ export function normalizeBrand(value: unknown): BrandSettings {
       : [];
   return {
     companyName,
-    productNames: rawProducts.map((item) => requireName(item)),
-    domains: Array.isArray(value.domains)
-      ? value.domains.map((item) => requireDomain(item))
-      : [],
+    // Skip invalid entries on read so bad persisted data can't take down pages.
+    productNames: softNames(rawProducts),
+    domains: Array.isArray(value.domains) ? softDomains(value.domains) : [],
     competitors: normalizeCompetitors(value.competitors),
     color: normalizeHexColor(value.color),
   };
@@ -249,6 +248,47 @@ function requireName(value: unknown): string {
 
 function requireDomain(value: unknown): string {
   if (typeof value !== "string") throw new Error("A domain is required.");
+  const domain = softDomain(value);
+  if (!domain) throw new Error("Enter a domain like yourdomain.com.");
+  return domain;
+}
+
+function softNames(values: unknown[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const name = softName(value);
+    if (!name) continue;
+    const key = name.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+function softName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim().replace(/\s+/g, " ");
+  if (name.length === 0 || name.length > 80) return null;
+  return name;
+}
+
+function softDomains(values: unknown[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const domain = softDomain(value);
+    if (!domain) continue;
+    if (seen.has(domain)) continue;
+    seen.add(domain);
+    out.push(domain);
+  }
+  return out;
+}
+
+function softDomain(value: unknown): string | null {
+  if (typeof value !== "string") return null;
   let domain = value.trim().toLowerCase();
   domain = domain.replace(/^https?:\/\//, "");
   domain = domain.replace(/^www\./, "");
@@ -257,9 +297,7 @@ function requireDomain(value: unknown): string {
   domain = domain.split("#")[0] ?? "";
   domain = domain.replace(/:\d+$/, "");
   domain = domain.replace(/\.$/, "");
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) {
-    throw new Error("Enter a domain like yourdomain.com.");
-  }
+  if (!domain || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) return null;
   return domain;
 }
 

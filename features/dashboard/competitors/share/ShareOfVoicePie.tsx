@@ -4,11 +4,11 @@ import { useState } from "react";
 import styles from "@/features/dashboard/competitors/competitors.module.css";
 import { colorForName, type NameShare } from "@/lib/competitors";
 
-const SIZE = 260;
+const OUTER = 120;
+const OUTER_BRAND = 124;
+const INNER = 66;
+const SIZE = OUTER_BRAND * 2 + 4;
 const CENTER = SIZE / 2;
-const OUTER = 104;
-const OUTER_BRAND = 108;
-const INNER = 58;
 const GAP = 0.03;
 
 type PieTip = {

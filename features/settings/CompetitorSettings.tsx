@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   addCompetitorAction,
   addCompetitorAliasAction,
@@ -8,9 +8,18 @@ import {
   removeCompetitorAction,
   removeCompetitorAliasAction,
   removeCompetitorDomainAction,
+  setCompetitorColorAction,
 } from "@/app/actions";
 import styles from "@/app/page.module.css";
-import type { BrandSettings as Brand, Competitor } from "@/lib/brand-fields";
+import { Modal } from "@/features/shared/modal/Modal";
+import shared from "@/features/shared/shared.module.css";
+import {
+  type BrandSettings as Brand,
+  brandAliases,
+  type Competitor,
+  normalizeHexColor,
+} from "@/lib/brand-fields";
+import { colorForName, landscapeEntities } from "@/lib/competitors";
 
 const EDITING_STORAGE_KEY = "zurpaz.editingCompetitor";
 
@@ -34,10 +43,15 @@ function writeStoredEditingName(name: string | null): void {
 
 export function SettingsCompetitors({ brand }: { brand: Brand }) {
   const [editingName, setEditingNameState] = useState<string | null>(null);
+  const [colorTarget, setColorTarget] = useState<Competitor | null>(null);
   const [addState, addAction, addPending] = useActionState(
     addCompetitorAction,
     null,
   );
+  const landscapeNames = landscapeEntities(
+    brandAliases(brand),
+    brand.competitors,
+  ).map((entity) => entity.label);
 
   useEffect(() => {
     const stored = readStoredEditingName();
@@ -45,6 +59,18 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
       setEditingNameState(stored);
     }
   }, [brand.competitors]);
+
+  useEffect(() => {
+    if (!colorTarget) return;
+    const next = brand.competitors.find(
+      (item) => item.name === colorTarget.name,
+    );
+    if (!next) {
+      setColorTarget(null);
+      return;
+    }
+    if (next !== colorTarget) setColorTarget(next);
+  }, [brand.competitors, colorTarget]);
 
   const editingExists =
     editingName !== null &&
@@ -75,10 +101,18 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
         <ul className={styles.tagList}>
           {brand.competitors.map((competitor) => {
             const editing = editingName === competitor.name;
+            const defaultColor = colorForName(competitor.name, landscapeNames);
+            const swatch = competitor.color ?? defaultColor;
+            const label = competitor.color ?? "Default";
             return (
               <li key={competitor.name} className={styles.competitorCard}>
                 <div className={styles.competitorCardTop}>
                   <span className={styles.competitorName}>
+                    <span
+                      className={styles.competitorColorDot}
+                      style={{ background: swatch }}
+                      aria-hidden
+                    />
                     {competitor.name}
                   </span>
                   <div className={styles.competitorCardActions}>
@@ -153,6 +187,18 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                       addAction={addCompetitorAliasAction}
                       removeAction={removeCompetitorAliasAction}
                     />
+                    <button
+                      type="button"
+                      className={styles.competitorColorTrigger}
+                      onClick={() => setColorTarget(competitor)}
+                    >
+                      <span
+                        className={styles.competitorColorDot}
+                        style={{ background: swatch }}
+                        aria-hidden
+                      />
+                      <span>{label}</span>
+                    </button>
                   </div>
                 ) : null}
               </li>
@@ -175,7 +221,147 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
           <p className={styles.error}>{addState.error}</p>
         ) : null}
       </form>
+
+      {colorTarget ? (
+        <CompetitorColorModal
+          key={colorTarget.name}
+          competitor={colorTarget}
+          defaultColor={colorForName(colorTarget.name, landscapeNames)}
+          onClose={() => setColorTarget(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function CompetitorColorModal({
+  competitor,
+  defaultColor,
+  onClose,
+}: {
+  competitor: Competitor;
+  defaultColor: string;
+  onClose: () => void;
+}) {
+  const [hex, setHex] = useState(competitor.color ?? defaultColor);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const normalized = normalizeHexColor(hex);
+  const canSave =
+    normalized !== null && normalized !== (competitor.color ?? defaultColor);
+
+  useEffect(() => {
+    setHex(competitor.color ?? defaultColor);
+    setError(null);
+  }, [competitor.color, defaultColor]);
+
+  function saveColor(value: string) {
+    const next = normalizeHexColor(value);
+    if (!next) {
+      setError("Enter a color like #0f8f78.");
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("competitor", competitor.name);
+      formData.set("value", next);
+      const result = await setCompetitorColorAction(null, formData);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setHex(next);
+    });
+  }
+
+  function resetColor() {
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("competitor", competitor.name);
+      formData.set("value", "");
+      const result = await setCompetitorColorAction(null, formData);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setHex(defaultColor);
+    });
+  }
+
+  return (
+    <Modal
+      title={`Color · ${competitor.name}`}
+      titleId={`competitor-color-${competitor.name}`}
+      onClose={onClose}
+      closeDisabled={pending}
+      actions={
+        <>
+          <button
+            type="button"
+            className={shared.modalSecondary}
+            disabled={pending || competitor.color === null}
+            onClick={resetColor}
+          >
+            Reset to default
+          </button>
+          <button
+            type="button"
+            className={shared.modalPrimary}
+            disabled={pending || !canSave}
+            onClick={() => saveColor(hex)}
+          >
+            {pending ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <div className={styles.competitorColorModalRow}>
+        <label className={styles.competitorColorPickerWrap}>
+          <span className={styles.competitorColorPickerFace} aria-hidden>
+            <span
+              className={styles.competitorColorPickerSwatch}
+              style={{ background: normalized ?? defaultColor }}
+            />
+          </span>
+          <input
+            type="color"
+            className={styles.competitorColorPickerInput}
+            value={normalized ?? defaultColor}
+            disabled={pending}
+            aria-label="Color picker"
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setHex(next);
+              saveColor(next);
+            }}
+          />
+        </label>
+        <input
+          value={hex}
+          onChange={(event) => {
+            setHex(event.currentTarget.value);
+            setError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              saveColor(hex);
+            }
+          }}
+          placeholder="#0f8f78"
+          aria-label="Color hex"
+          className={styles.competitorColorHexInput}
+          disabled={pending}
+        />
+      </div>
+      {error || (hex.trim() && !normalized) ? (
+        <p className={styles.error}>
+          {error ?? "Enter a valid hex color like #0f8f78."}
+        </p>
+      ) : null}
+    </Modal>
   );
 }
 

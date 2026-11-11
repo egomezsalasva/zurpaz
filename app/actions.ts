@@ -13,6 +13,7 @@ import {
   removeCompetitorDomain,
   removeProductName,
   setCompanyName,
+  setCompetitorColor,
 } from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
 
@@ -175,6 +176,22 @@ export async function removeCompetitorAliasAction(
     String(formData.get("value") ?? ""),
   );
   revalidatePath("/");
+}
+
+export async function setCompetitorColorAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await setCompetitorColor(
+      String(formData.get("competitor") ?? ""),
+      String(formData.get("value") ?? ""),
+    );
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
 }
 
 export async function setPromptActiveAction(formData: FormData): Promise<void> {

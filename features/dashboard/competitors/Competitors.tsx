@@ -10,6 +10,7 @@ import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGui
 import type { Competitor } from "@/lib/brand-fields";
 import {
   colorForName,
+  competitorColorsByName,
   competitorSamplesOf,
   landscapeEntities,
   overallEntityShares,
@@ -29,6 +30,7 @@ export function Competitors({
 }) {
   const entities = landscapeEntities(brandNames, competitors);
   const names = entities.map((entity) => entity.label);
+  const colors = competitorColorsByName(competitors);
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
   const [focusNames, setFocusNames] = useState<string[]>([]);
@@ -118,6 +120,7 @@ export function Competitors({
           <ShareOfVoiceTable
             shares={shares}
             names={names}
+            colors={colors}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
@@ -128,6 +131,7 @@ export function Competitors({
           <ShareOfVoicePie
             shares={shares}
             names={names}
+            colors={colors}
             focusNames={focusNames}
             onToggleFocus={toggleFocus}
           />
@@ -155,7 +159,7 @@ export function Competitors({
                 <span
                   className={comp.shareSwatch}
                   style={{
-                    background: colorForName(name, names),
+                    background: colorForName(name, names, colors),
                   }}
                 />
                 {name}
@@ -175,6 +179,7 @@ export function Competitors({
               <CompetitorChart
                 samples={samples}
                 names={names}
+                colors={colors}
                 focusNames={focusNames}
               />
             )}

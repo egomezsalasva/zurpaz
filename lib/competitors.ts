@@ -116,7 +116,23 @@ export const COMPETITOR_COLORS = [
   "#be123c",
 ] as const;
 
-export function colorForName(name: string, names: string[]): string {
+export function competitorColorsByName(
+  competitors: Competitor[],
+): Record<string, string> {
+  const colors: Record<string, string> = {};
+  for (const competitor of competitors) {
+    if (competitor.color) colors[competitor.name] = competitor.color;
+  }
+  return colors;
+}
+
+export function colorForName(
+  name: string,
+  names: string[],
+  colors?: Record<string, string>,
+): string {
+  const override = colors?.[name];
+  if (override) return override;
   const index = names.indexOf(name);
   const slot = index < 0 ? 0 : index;
   return COMPETITOR_COLORS[slot % COMPETITOR_COLORS.length];

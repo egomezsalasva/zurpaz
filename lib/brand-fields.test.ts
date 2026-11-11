@@ -3,7 +3,9 @@ import {
   competitorAliases,
   emptyCompetitor,
   normalizeCompetitors,
+  normalizeHexColor,
 } from "@/lib/brand-fields";
+import { colorForName } from "@/lib/competitors";
 
 describe("normalizeCompetitors", () => {
   it("migrates legacy string entries", () => {
@@ -28,6 +30,22 @@ describe("normalizeCompetitors", () => {
         name: "Acme",
         domains: ["acme.com"],
         aliases: ["Acme Pay", "Acme Inc"],
+        color: null,
+      },
+    ]);
+  });
+
+  it("keeps a valid manual color", () => {
+    expect(
+      normalizeCompetitors([
+        { name: "Acme", domains: [], aliases: [], color: "#ABC" },
+      ]),
+    ).toEqual([
+      {
+        name: "Acme",
+        domains: [],
+        aliases: [],
+        color: "#aabbcc",
       },
     ]);
   });
@@ -39,6 +57,27 @@ describe("normalizeCompetitors", () => {
   });
 });
 
+describe("normalizeHexColor", () => {
+  it("normalizes 3 and 6 digit hex", () => {
+    expect(normalizeHexColor("#AbC")).toBe("#aabbcc");
+    expect(normalizeHexColor("112233")).toBe("#112233");
+  });
+
+  it("rejects invalid colors", () => {
+    expect(normalizeHexColor("red")).toBeNull();
+    expect(normalizeHexColor("")).toBeNull();
+  });
+});
+
+describe("colorForName", () => {
+  it("prefers a custom override over the palette", () => {
+    expect(colorForName("Acme", ["Brand", "Acme"], { Acme: "#112233" })).toBe(
+      "#112233",
+    );
+    expect(colorForName("Acme", ["Brand", "Acme"])).toBe("#2f6fed");
+  });
+});
+
 describe("competitorAliases", () => {
   it("includes primary name and aliases without duplicates", () => {
     expect(
@@ -46,6 +85,7 @@ describe("competitorAliases", () => {
         name: "Acme",
         domains: [],
         aliases: ["Acme Pay", "acme", "Acme Inc"],
+        color: null,
       }),
     ).toEqual(["Acme", "Acme Pay", "Acme Inc"]);
   });

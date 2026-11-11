@@ -5,6 +5,7 @@ import {
   DEFAULT_BRAND,
   emptyCompetitor,
   normalizeCompetitors,
+  normalizeHexColor,
 } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
@@ -138,6 +139,23 @@ export async function removeCompetitorAlias(
   });
 }
 
+export async function setCompetitorColor(
+  competitorName: string,
+  value: string,
+): Promise<void> {
+  await updateBrand((brand) => {
+    const competitor = requireCompetitor(brand, competitorName);
+    const trimmed = value.trim();
+    if (!trimmed) {
+      competitor.color = null;
+      return;
+    }
+    const color = normalizeHexColor(trimmed);
+    if (!color) throw new Error("Enter a color like #0f8f78.");
+    competitor.color = color;
+  });
+}
+
 async function updateBrand(
   change: (brand: BrandSettings) => void,
 ): Promise<void> {
@@ -147,7 +165,23 @@ async function updateBrand(
       brand.companyName = workspace.name.trim();
     }
     change(brand);
+    await persistBrand(brand, workspace.clerkOrgId);
+  });
+}
 
+async function persistBrand(
+  brand: BrandSettings,
+  clerkOrgId?: string,
+): Promise<void> {
+  if (clerkOrgId) {
+    const db = getDb();
+    await db
+      .update(workspaces)
+      .set({ brand })
+      .where(eq(workspaces.clerkOrgId, clerkOrgId));
+    return;
+  }
+  await withWorkspace(async ({ workspace }) => {
     const db = getDb();
     await db
       .update(workspaces)

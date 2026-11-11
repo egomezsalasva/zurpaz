@@ -5,6 +5,8 @@ export type Competitor = {
   domains: string[];
   /** Product names, other company names, etc. searched in answers. */
   aliases: string[];
+  /** Optional chart color (`#rrggbb`). Null uses the default palette. */
+  color: string | null;
 };
 
 export type BrandSettings = {
@@ -51,7 +53,23 @@ export function allCompetitorAliases(brand: BrandSettings): string[] {
 }
 
 export function emptyCompetitor(name: string): Competitor {
-  return { name, domains: [], aliases: [] };
+  return { name, domains: [], aliases: [], color: null };
+}
+
+/** Normalize a hex color to `#rrggbb`, or null if empty/invalid. */
+export function normalizeHexColor(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!raw) return null;
+  const hex = raw.startsWith("#") ? raw.slice(1) : raw;
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    const [r, g, b] = hex;
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+    return `#${hex.toLowerCase()}`;
+  }
+  return null;
 }
 
 /** Migrate legacy `string[]` (and older split fields) into Competitor objects. */
@@ -107,7 +125,7 @@ function normalizeCompetitor(value: unknown): Competitor | null {
     (alias) =>
       alias.localeCompare(name, undefined, { sensitivity: "accent" }) !== 0,
   );
-  return { name, domains, aliases };
+  return { name, domains, aliases, color: normalizeHexColor(value.color) };
 }
 
 function uniqueNames(names: string[]): string[] {

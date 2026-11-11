@@ -537,8 +537,94 @@
 }
 
 .competitorName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
   min-width: 0;
+}
+
+.competitorColorTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.competitorColorTrigger:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.competitorColorDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.competitorColorModalRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.competitorColorPickerWrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  cursor: pointer;
+}
+
+.competitorColorPickerFace {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.competitorColorPickerSwatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.competitorColorPickerInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.competitorColorHexInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
 }
 
 .competitorCardActions {

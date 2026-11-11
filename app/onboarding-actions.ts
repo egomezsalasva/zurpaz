@@ -122,6 +122,7 @@ export async function saveOnboardingCompetitorsAction(
         name,
         domains: [],
         aliases: [],
+        color: null,
       });
     }
     return { ok: true };

@@ -10,11 +10,13 @@ import {
 export function ShareOfVoiceTable({
   shares,
   names,
+  colors,
   focusNames,
   onToggleFocus,
 }: {
   shares: NameShare[];
   names: string[];
+  colors?: Record<string, string>;
   focusNames: string[];
   onToggleFocus: (name: string) => void;
 }) {
@@ -40,7 +42,7 @@ export function ShareOfVoiceTable({
                   <span
                     className={styles.shareSwatch}
                     style={{
-                      background: colorForName(share.name, names),
+                      background: colorForName(share.name, names, colors),
                     }}
                   />
                   {share.name}

@@ -3,7 +3,7 @@ import { requireCronAuth } from "@/lib/cron-auth";
 import { publicRunError } from "@/lib/execute-run";
 import { runVisibilityAutorunForWorkspace } from "@/lib/visibility-autorun-job";
 
-/** One org per invocation — own timeout budget. */
+/** Manual/single-org trigger (e.g. curl to production domain). */
 export const maxDuration = 300;
 
 const UUID_RE =

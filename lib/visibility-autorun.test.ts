@@ -3,6 +3,7 @@ import {
   cadenceIntervalMs,
   isAutorunDue,
   isScheduleCadence,
+  isWorkspaceAutorunDue,
   nextAutorunAt,
 } from "@/lib/visibility-autorun";
 
@@ -36,5 +37,29 @@ describe("visibility-autorun", () => {
     expect(isAutorunDue(undefined, now)).toBe(true);
     expect(isAutorunDue(new Date("2026-11-10T11:00:00.000Z"), now)).toBe(true);
     expect(isAutorunDue(new Date("2026-11-10T13:00:00.000Z"), now)).toBe(false);
+  });
+
+  it("heals overdue workspaces when nextAt was wrongly pushed forward", () => {
+    const now = new Date("2026-11-11T12:00:00.000Z");
+    expect(
+      isWorkspaceAutorunDue(
+        {
+          visibilitySchedule: "daily",
+          visibilityAutorunNextAt: new Date("2026-11-12T12:00:00.000Z"),
+          visibilityAutorunLastAt: new Date("2026-11-10T12:00:00.000Z"),
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isWorkspaceAutorunDue(
+        {
+          visibilitySchedule: "daily",
+          visibilityAutorunNextAt: new Date("2026-11-12T12:00:00.000Z"),
+          visibilityAutorunLastAt: new Date("2026-11-11T11:00:00.000Z"),
+        },
+        now,
+      ),
+    ).toBe(false);
   });
 });

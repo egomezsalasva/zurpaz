@@ -27,3 +27,23 @@ export function isAutorunDue(
   if (!nextAt) return true;
   return nextAt.getTime() <= now.getTime();
 }
+
+/** Due by next_at, never-succeeded, or overdue vs last successful sample. */
+export function isWorkspaceAutorunDue(
+  workspace: {
+    visibilityAutorunNextAt: Date | null | undefined;
+    visibilityAutorunLastAt: Date | null | undefined;
+    visibilitySchedule: unknown;
+  },
+  now: Date = new Date(),
+): boolean {
+  if (isAutorunDue(workspace.visibilityAutorunNextAt, now)) return true;
+  if (workspace.visibilityAutorunLastAt == null) return true;
+  const cadence = isScheduleCadence(workspace.visibilitySchedule)
+    ? workspace.visibilitySchedule
+    : "daily";
+  return (
+    workspace.visibilityAutorunLastAt.getTime() + cadenceIntervalMs(cadence) <=
+    now.getTime()
+  );
+}

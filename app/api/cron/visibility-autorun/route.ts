@@ -1,10 +1,16 @@
 import { after, connection } from "next/server";
 import { requireCronAuth } from "@/lib/cron-auth";
-import { listDueVisibilityAutorunWorkspaces } from "@/lib/visibility-autorun-job";
+import {
+  listDueVisibilityAutorunWorkspaces,
+  runVisibilityAutorunForWorkspace,
+} from "@/lib/visibility-autorun-job";
 
 /**
- * Dispatcher lists due orgs and fans out; workers do the heavy lifting.
- * maxDuration must cover awaiting parallel worker fetches inside `after`.
+ * Lists due orgs, returns immediately, then runs each sample in `after()`.
+ *
+ * Workers run in-process (not via self-HTTP). Schedule invocations use
+ * protected deploy URLs; fetching those URLs from after() was blocked by
+ * Deployment Protection and never wrote runs.
  */
 export const maxDuration = 300;
 
@@ -14,29 +20,23 @@ export async function GET(request: Request) {
   const denied = requireCronAuth(request);
   if (denied) return denied;
 
-  const secret = process.env.CRON_SECRET!.trim();
-
   try {
     const due = await listDueVisibilityAutorunWorkspaces();
-    const origin = new URL(request.url).origin;
     const workspaceIds = due.map((item) => item.id);
 
     after(async () => {
       await Promise.allSettled(
         workspaceIds.map(async (workspaceId) => {
-          const url = new URL("/api/cron/visibility-autorun/run", origin);
-          url.searchParams.set("workspaceId", workspaceId);
-          const response = await fetch(url, {
-            method: "POST",
-            headers: {
-              authorization: `Bearer ${secret}`,
-            },
-            cache: "no-store",
-          });
-          if (!response.ok) {
-            const text = await response.text().catch(() => "");
+          try {
+            const result = await runVisibilityAutorunForWorkspace(workspaceId);
+            console.info(
+              `[visibility-autorun] ${workspaceId}: ${JSON.stringify(result)}`,
+            );
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : "Autorun failed.";
             console.error(
-              `[visibility-autorun] worker ${workspaceId} failed: ${response.status} ${text.slice(0, 200)}`,
+              `[visibility-autorun] ${workspaceId} error: ${message}`,
             );
           }
         }),

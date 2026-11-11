@@ -209,6 +209,7 @@ export function Competitors({
                 samples={samples}
                 names={names}
                 colors={colors}
+                brandName={brandLabel}
                 focusNames={focusNames}
                 mutedNames={mutedChartNames}
               />

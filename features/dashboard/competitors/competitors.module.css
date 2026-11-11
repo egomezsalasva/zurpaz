@@ -360,8 +360,23 @@
   transition: opacity 0.25s ease;
 }
 
+.competitorLineGlow {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.18;
+  filter: blur(2px);
+  pointer-events: none;
+}
+
 .competitorDot {
   stroke: var(--color-bg);
   stroke-width: 1;
+  transition: opacity 0.25s ease;
+}
+
+.competitorDotBrand {
+  stroke: none;
   transition: opacity 0.25s ease;
 }

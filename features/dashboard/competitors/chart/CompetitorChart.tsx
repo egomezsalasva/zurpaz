@@ -23,12 +23,14 @@ export function CompetitorChart({
   samples,
   names,
   colors,
+  brandName,
   focusNames,
   mutedNames = [],
 }: {
   samples: CompetitorSample[];
   names: string[];
   colors?: Record<string, string>;
+  brandName?: string;
   focusNames: string[];
   mutedNames?: string[];
 }) {
@@ -37,6 +39,9 @@ export function CompetitorChart({
   const scopedNames = focusNames.length > 0 ? focusNames : names;
   const targetRange = scaleRange(rateBounds(samples, scopedNames));
   const drawOrder = [...names].sort((left, right) => {
+    const leftBrand = brandName && left === brandName ? 1 : 0;
+    const rightBrand = brandName && right === brandName ? 1 : 0;
+    if (leftBrand !== rightBrand) return leftBrand - rightBrand;
     const leftMuted = mutedSet.has(left) ? 0 : 1;
     const rightMuted = mutedSet.has(right) ? 0 : 1;
     return leftMuted - rightMuted;
@@ -120,27 +125,43 @@ export function CompetitorChart({
             {drawOrder.map((name) => {
               const d = linePath(samples, name, xAt, yAt);
               if (!d) return null;
+              const isBrand = Boolean(brandName && name === brandName);
+              const stroke = seriesColor(name);
               return (
-                <path
-                  key={`${name}-line`}
-                  className={styles.competitorLine}
-                  d={d}
-                  stroke={seriesColor(name)}
-                />
+                <g key={`${name}-line`}>
+                  {isBrand ? (
+                    <path
+                      className={styles.competitorLineGlow}
+                      d={d}
+                      stroke={colorForName(name, names, colors)}
+                    />
+                  ) : null}
+                  <path
+                    className={styles.competitorLine}
+                    d={d}
+                    stroke={stroke}
+                  />
+                </g>
               );
             })}
             {samples.flatMap((sample, index) =>
               drawOrder.map((name) => {
                 const share = sample.rates[name];
                 if (!share || share.total === 0) return null;
+                const isBrand = Boolean(brandName && name === brandName);
                 return (
                   <circle
                     key={`${sample.sampleId}-${name}`}
-                    className={styles.competitorDot}
+                    className={
+                      isBrand ? styles.competitorDotBrand : styles.competitorDot
+                    }
                     cx={xAt(sample, index, name)}
                     cy={yAt(ratePercent(share))}
                     r={DOT_RADIUS}
                     fill={seriesColor(name)}
+                    style={
+                      isBrand ? brandGlowStyle(name, names, colors) : undefined
+                    }
                   />
                 );
               }),
@@ -164,7 +185,7 @@ export function CompetitorChart({
                 ))
               : null}
             {samples.flatMap((sample, index) =>
-              names.map((name) => {
+              drawOrder.map((name) => {
                 const share = sample.rates[name];
                 if (!share || share.total === 0) return null;
                 const inactive =
@@ -200,6 +221,17 @@ export function CompetitorChart({
 /** Mix toward the chart background so faded series stay opaque (dots cover lines). */
 function fadedSolid(color: string, amount: number): string {
   return `color-mix(in srgb, ${color} ${Math.round(amount * 100)}%, var(--color-bg))`;
+}
+
+function brandGlowStyle(
+  name: string,
+  names: string[],
+  colors?: Record<string, string>,
+): { filter: string } {
+  const color = colorForName(name, names, colors);
+  return {
+    filter: `drop-shadow(0 0 3px color-mix(in srgb, ${color} 70%, transparent))`,
+  };
 }
 
 function rateBounds(

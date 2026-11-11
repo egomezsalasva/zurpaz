@@ -21,6 +21,7 @@ describe("normalizeCompetitors", () => {
           domains: ["acme.com"],
           productNames: ["Acme Pay"],
           otherNames: ["Acme Inc"],
+          brandColor: "#2F6FED",
         },
       ]),
     ).toEqual([
@@ -28,6 +29,30 @@ describe("normalizeCompetitors", () => {
         name: "Acme",
         domains: ["acme.com"],
         aliases: ["Acme Pay", "Acme Inc"],
+        brandColor: "#2f6fed",
+        brandColorHistory: ["#2f6fed"],
+      },
+    ]);
+  });
+
+  it("keeps brandColorHistory order and dedupes", () => {
+    expect(
+      normalizeCompetitors([
+        {
+          name: "Acme",
+          domains: [],
+          aliases: [],
+          brandColor: "#2f6fed",
+          brandColorHistory: ["#2F6FED", "#db2777", "#2f6fed"],
+        },
+      ]),
+    ).toEqual([
+      {
+        name: "Acme",
+        domains: [],
+        aliases: [],
+        brandColor: "#2f6fed",
+        brandColorHistory: ["#2f6fed", "#db2777"],
       },
     ]);
   });
@@ -46,6 +71,8 @@ describe("competitorAliases", () => {
         name: "Acme",
         domains: [],
         aliases: ["Acme Pay", "acme", "Acme Inc"],
+        brandColor: null,
+        brandColorHistory: [],
       }),
     ).toEqual(["Acme", "Acme Pay", "Acme Inc"]);
   });

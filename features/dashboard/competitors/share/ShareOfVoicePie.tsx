@@ -20,11 +20,13 @@ type PieTip = {
 export function ShareOfVoicePie({
   shares,
   names,
+  brandColors,
   focusNames,
   onToggleFocus,
 }: {
   shares: NameShare[];
   names: string[];
+  brandColors?: Record<string, string>;
   focusNames: string[];
   onToggleFocus: (name: string) => void;
 }) {
@@ -92,7 +94,7 @@ export function ShareOfVoicePie({
                     key={slice.name}
                     className={active ? styles.pieSliceActive : styles.pieSlice}
                     d={slice.path}
-                    fill={colorForName(slice.name, names)}
+                    fill={colorForName(slice.name, names, brandColors)}
                     opacity={dimmed ? 0.2 : 1}
                     aria-label={`${slice.name}: ${formatPercent(slice.percent)} of mentions`}
                     onClick={() => onToggleFocus(slice.name)}
@@ -146,7 +148,9 @@ export function ShareOfVoicePie({
               >
                 <span
                   className={styles.shareSwatch}
-                  style={{ background: colorForName(share.name, names) }}
+                  style={{
+                    background: colorForName(share.name, names, brandColors),
+                  }}
                 />
                 <span className={styles.pieLegendName}>{share.name}</span>
                 <span className={styles.pieLegendValue}>

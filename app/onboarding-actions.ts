@@ -118,7 +118,13 @@ export async function saveOnboardingCompetitorsAction(
       if (!name) continue;
       if (brand.competitors.some((item) => sameText(item.name, name))) continue;
       await addCompetitor(name);
-      brand.competitors.push({ name, domains: [], aliases: [] });
+      brand.competitors.push({
+        name,
+        domains: [],
+        aliases: [],
+        brandColor: null,
+        brandColorHistory: [],
+      });
     }
     return { ok: true };
   } catch (error) {

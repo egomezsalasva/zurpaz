@@ -1,20 +1,22 @@
 "use client";
 
+import styles from "@/features/dashboard/competitors/competitors.module.css";
 import {
   colorForName,
   formatNameShare,
   type NameShare,
 } from "@/lib/competitors";
-import styles from "@/features/dashboard/competitors/competitors.module.css";
 
 export function ShareOfVoiceTable({
   shares,
   names,
+  brandColors,
   focusNames,
   onToggleFocus,
 }: {
   shares: NameShare[];
   names: string[];
+  brandColors?: Record<string, string>;
   focusNames: string[];
   onToggleFocus: (name: string) => void;
 }) {
@@ -40,7 +42,7 @@ export function ShareOfVoiceTable({
                   <span
                     className={styles.shareSwatch}
                     style={{
-                      background: colorForName(share.name, names),
+                      background: colorForName(share.name, names, brandColors),
                     }}
                   />
                   {share.name}

@@ -22,10 +22,12 @@ import {
 export function CompetitorChart({
   samples,
   names,
+  brandColors,
   focusNames,
 }: {
   samples: CompetitorSample[];
   names: string[];
+  brandColors?: Record<string, string>;
   focusNames: string[];
 }) {
   const [tip, setTip] = useState<CompetitorTip | null>(null);
@@ -108,7 +110,7 @@ export function CompetitorChart({
                   key={`${name}-line`}
                   className={styles.competitorLine}
                   d={d}
-                  stroke={colorForName(name, names)}
+                  stroke={colorForName(name, names, brandColors)}
                   opacity={dimmed ? 0.18 : 1}
                 />
               );
@@ -126,7 +128,7 @@ export function CompetitorChart({
                     cx={xAt(sample, index, name)}
                     cy={yAt(ratePercent(share))}
                     r={DOT_RADIUS}
-                    fill={colorForName(name, names)}
+                    fill={colorForName(name, names, brandColors)}
                     opacity={dimmed ? 0.18 : 1}
                   />
                 );

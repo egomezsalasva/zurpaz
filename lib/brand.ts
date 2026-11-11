@@ -9,6 +9,7 @@ import {
 } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
+import { isTemporaryOrgName } from "@/lib/org-name";
 import {
   ensureWorkspace,
   renameWorkspaceToCompany,
@@ -18,8 +19,13 @@ import {
 export async function readBrand(): Promise<BrandSettings> {
   const { workspace } = await ensureWorkspace();
   const brand = normalizeBrand(workspace.brand);
-  if (!brand.companyName.trim() && workspace.name?.trim()) {
-    return { ...brand, companyName: workspace.name.trim() };
+  const workspaceName = workspace.name?.trim() ?? "";
+  if (
+    !brand.companyName.trim() &&
+    workspaceName &&
+    !isTemporaryOrgName(workspaceName)
+  ) {
+    return { ...brand, companyName: workspaceName };
   }
   return brand;
 }
@@ -160,8 +166,13 @@ async function updateBrand(
 ): Promise<void> {
   await withWorkspace(async ({ workspace }) => {
     const brand = normalizeBrand(workspace.brand);
-    if (!brand.companyName.trim() && workspace.name?.trim()) {
-      brand.companyName = workspace.name.trim();
+    const workspaceName = workspace.name?.trim() ?? "";
+    if (
+      !brand.companyName.trim() &&
+      workspaceName &&
+      !isTemporaryOrgName(workspaceName)
+    ) {
+      brand.companyName = workspaceName;
     }
     change(brand);
     await persistBrand(brand, workspace.clerkOrgId);
@@ -199,10 +210,12 @@ export function normalizeBrand(value: unknown): BrandSettings {
       color: DEFAULT_BRAND.color,
     };
   }
-  const companyName =
+  const rawCompanyName =
     typeof value.companyName === "string"
       ? value.companyName.trim().replace(/\s+/g, " ")
       : "";
+  // Never treat Clerk placeholder org labels as a real company name.
+  const companyName = isTemporaryOrgName(rawCompanyName) ? "" : rawCompanyName;
   const rawProducts = Array.isArray(value.productNames)
     ? value.productNames
     : Array.isArray(value.names)

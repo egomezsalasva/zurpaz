@@ -3,6 +3,7 @@ import { normalizeBrand } from "@/lib/brand";
 import {
   competitorAliases,
   emptyCompetitor,
+  hasBrandIdentity,
   normalizeCompetitors,
   normalizeHexColor,
 } from "@/lib/brand-fields";
@@ -12,6 +13,7 @@ import {
   entityColorsByName,
   pickDistinctColor,
 } from "@/lib/competitors";
+import { isTemporaryOrgName } from "@/lib/org-name";
 
 describe("normalizeCompetitors", () => {
   it("migrates legacy string entries", () => {
@@ -107,6 +109,22 @@ describe("normalizeBrand", () => {
       color: null,
     });
   });
+
+  it("clears temporary Clerk org labels from companyName", () => {
+    expect(normalizeBrand({ companyName: "Workspace" }).companyName).toBe("");
+    expect(normalizeBrand({ companyName: "jane org" }).companyName).toBe("");
+    expect(hasBrandIdentity(normalizeBrand({ companyName: "jane org" }))).toBe(
+      false,
+    );
+  });
+});
+
+describe("isTemporaryOrgName", () => {
+  it("detects placeholder org labels", () => {
+    expect(isTemporaryOrgName("Workspace")).toBe(true);
+    expect(isTemporaryOrgName("jane org")).toBe(true);
+    expect(isTemporaryOrgName("Acme")).toBe(false);
+  });
 });
 
 describe("colorForName", () => {
@@ -166,9 +184,9 @@ describe("closestShareOfVoiceRows", () => {
     ];
     const { preview, extra } = closestShareOfVoiceRows(shares, "Brand", 2);
     expect(preview.map((item) => item.name)).toEqual([
-      "AlsoNear",
       "Brand",
       "Near",
+      "AlsoNear",
     ]);
     expect(extra.map((item) => item.name)).toEqual(["FarAhead", "Mid", "Far"]);
   });

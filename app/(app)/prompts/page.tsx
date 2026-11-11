@@ -6,6 +6,8 @@ import { readPrompts } from "@/lib/prompts";
 import { readTodaysSuggestion } from "@/lib/suggested-prompt";
 import styles from "@/app/page.module.css";
 
+export const instant = false;
+
 export default function PromptsPage() {
   return (
     <Suspense fallback={<PageLoading />}>

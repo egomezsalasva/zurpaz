@@ -6,6 +6,8 @@ import { readBrand } from "@/lib/brand";
 import { readPrompts } from "@/lib/prompts";
 import { readRuns } from "@/lib/runs";
 
+export const instant = false;
+
 export default function DashboardCompetitorsPage() {
   return (
     <Suspense fallback={<PageLoading />}>

@@ -1,5 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
+import { connection } from "next/server";
 import { getDb, withClerkOrgRls } from "@/lib/db";
 import { workspaces, type Workspace } from "@/lib/db/schema";
 import { temporaryOrgName } from "@/lib/org-name";
@@ -90,6 +91,9 @@ async function upsertWorkspace(
 export async function withWorkspace<T>(
   fn: (result: EnsureWorkspaceResult) => Promise<T>,
 ): Promise<T> {
+  // Cache Components: never share workspace-scoped data across users/requests.
+  await connection();
+
   const { userId, orgId } = await auth();
   if (!userId) {
     throw new Error("Not signed in.");

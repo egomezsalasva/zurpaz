@@ -97,6 +97,30 @@ export function Recommendations({
   const [discovered, setDiscovered] = useState(initialDiscovered);
   const [lastDiscoveredAt, setLastDiscoveredAt] = useState(discoveredAt);
   const [sourceStatuses, setSourceStatuses] = useState(initialSourceStatuses);
+  // Soft nav / org switch can reuse this client tree with another workspace's data.
+  const [serverSnapshot, setServerSnapshot] = useState({
+    board: initialBoard,
+    discovered: initialDiscovered,
+    discoveredAt,
+    sourceStatuses: initialSourceStatuses,
+  });
+  if (
+    initialBoard !== serverSnapshot.board ||
+    initialDiscovered !== serverSnapshot.discovered ||
+    discoveredAt !== serverSnapshot.discoveredAt ||
+    initialSourceStatuses !== serverSnapshot.sourceStatuses
+  ) {
+    setServerSnapshot({
+      board: initialBoard,
+      discovered: initialDiscovered,
+      discoveredAt,
+      sourceStatuses: initialSourceStatuses,
+    });
+    setBoard(initialBoard);
+    setDiscovered(initialDiscovered);
+    setLastDiscoveredAt(discoveredAt);
+    setSourceStatuses(initialSourceStatuses);
+  }
   const [busy, setBusy] = useState<"expand" | "strategy" | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [discoverStatus, setDiscoverStatus] = useState("");

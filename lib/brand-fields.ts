@@ -1,3 +1,5 @@
+import { isTemporaryOrgName } from "@/lib/org-name";
+
 export type Competitor = {
   /** Primary display name; also searched in answers. */
   name: string;
@@ -31,7 +33,9 @@ export const DEFAULT_BRAND: BrandSettings = {
 
 /** Company + product names for mention detection (deduped, order preserved). */
 export function brandAliases(brand: BrandSettings): string[] {
-  return uniqueNames([brand.companyName, ...brand.productNames]);
+  return uniqueNames([brand.companyName, ...brand.productNames]).filter(
+    (name) => !isTemporaryOrgName(name),
+  );
 }
 
 export function hasBrandIdentity(brand: BrandSettings): boolean {

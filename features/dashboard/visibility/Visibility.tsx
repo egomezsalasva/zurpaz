@@ -86,6 +86,13 @@ export function Visibility({
   brand: BrandSettings;
 }) {
   const [runs, setRuns] = useState(initialRuns);
+  // Soft nav / org switch can reuse this client tree; never keep another
+  // workspace's runs after the server sends a fresh initialRuns.
+  const [runsFromServer, setRunsFromServer] = useState(initialRuns);
+  if (initialRuns !== runsFromServer) {
+    setRunsFromServer(initialRuns);
+    setRuns(initialRuns);
+  }
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState("");
   const [fetchPromptText, setFetchPromptText] = useState("");

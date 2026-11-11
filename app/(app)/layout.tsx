@@ -5,9 +5,11 @@ import { CreditsProvider } from "@/app/credits-provider";
 import styles from "@/app/page.module.css";
 import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
+import { PageLoading } from "@/features/shared/PageLoading";
 import { roundUsd } from "@/lib/cost";
 import { type Credits, DEFAULT_CREDITS } from "@/lib/credit-fields";
 import type { Workspace } from "@/lib/db/schema";
+import { isTemporaryOrgName } from "@/lib/org-name";
 import { withWorkspace } from "@/lib/workspace";
 
 /** Auth/workspace/credits are request-time — no useful static shell above pages. */
@@ -18,7 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <Suspense
       fallback={
         <AppShell companyName="" credits={DEFAULT_CREDITS}>
-          {children}
+          <PageLoading />
         </AppShell>
       }
     >
@@ -93,11 +95,13 @@ function companyNameFromWorkspace(workspace: Workspace): string {
     brand &&
     typeof brand === "object" &&
     typeof brand.companyName === "string" &&
-    brand.companyName.trim()
+    brand.companyName.trim() &&
+    !isTemporaryOrgName(brand.companyName)
   ) {
     return brand.companyName.trim();
   }
-  return workspace.name?.trim() ?? "";
+  const workspaceName = workspace.name?.trim() ?? "";
+  return isTemporaryOrgName(workspaceName) ? "" : workspaceName;
 }
 
 function creditsFromWorkspace(workspace: Workspace): Credits {

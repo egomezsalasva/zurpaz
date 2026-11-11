@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCredits } from "@/app/credits-provider";
+import styles from "@/app/page.module.css";
 import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
 import { FilterModal } from "@/features/dashboard/visibility/filter/FilterModal";
@@ -26,18 +27,19 @@ import {
   remainingJobsForSample,
   sampleAttemptsComplete,
 } from "@/features/dashboard/visibility/sample/run-sample";
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import {
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
-import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import {
+  type BrandSettings,
   brandAliases,
   hasBrandIdentity,
-  type BrandSettings,
 } from "@/lib/brand-fields";
 import type { Credits } from "@/lib/credit-fields";
 import { answerMentionsAlias } from "@/lib/mentions";
@@ -50,16 +52,14 @@ import {
   isRun,
   type Run,
 } from "@/lib/run-fields";
-import { isScheduleCadence } from "@/lib/visibility-autorun";
 import {
   type EngineSample,
   formatShare,
+  type SamplePoint,
   samplesOf,
   shareOf,
-  type SamplePoint,
 } from "@/lib/visibility";
-import styles from "@/app/page.module.css";
-import vis from "@/features/dashboard/visibility/visibility.module.css";
+import { isScheduleCadence } from "@/lib/visibility-autorun";
 
 const EMPTY_ENGINE_SAMPLE: EngineSample = {
   calls: 0,
@@ -317,6 +317,32 @@ export function Visibility({
       markEngineFetch(engine, "failed");
       return null;
     }
+  }
+
+  async function retryFailedRun(failed: Run): Promise<void> {
+    if (failed.status !== "failed" || !failed.sampleId) {
+      throw new Error("That run cannot be retried.");
+    }
+    const response = await fetch("/api/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        promptId: failed.promptId,
+        engine: failed.engine,
+        sampleId: failed.sampleId,
+        replaceRunId: failed.id,
+      }),
+    });
+    const payload: unknown = await response.json();
+    const credits = readCreditsPayload(payload);
+    if (credits) setCredits(credits);
+    if (!response.ok || !isRun(payload)) {
+      throw new Error(readError(payload));
+    }
+    setRuns((current) => [
+      ...current.filter((run) => run.id !== failed.id),
+      payload,
+    ]);
   }
 
   return (
@@ -625,6 +651,7 @@ export function Visibility({
           fetchPromptText={fetchPromptText}
           fetchEngines={fetchEngines}
           onRunRemaining={runRemaining}
+          onRetryFailedRun={retryFailedRun}
           onPotentialCompetitorsSaved={(runId, cache) => {
             setRuns((current) =>
               current.map((run) =>

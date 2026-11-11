@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import styles from "@/app/page.module.css";
 import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,
   sampleCostEstimated,
 } from "@/features/dashboard/visibility/chart/sample-cost";
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 import {
   clockLabel,
   dateLabel,
   timeLabel,
 } from "@/features/shared/dates/date-format";
 import { Modal } from "@/features/shared/modal/Modal";
+import shared from "@/features/shared/shared.module.css";
 import { formatCost } from "@/lib/cost";
-import { mentionRankOf, type MentionRank } from "@/lib/mention-rank";
+import { type MentionRank, mentionRankOf } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import { knownNamesKey } from "@/lib/potential-competitors";
@@ -24,10 +27,7 @@ import {
   type PotentialCompetitorsCache,
   type Run,
 } from "@/lib/run-fields";
-import { formatShare, shareOf, type SamplePoint } from "@/lib/visibility";
-import styles from "@/app/page.module.css";
-import shared from "@/features/shared/shared.module.css";
-import vis from "@/features/dashboard/visibility/visibility.module.css";
+import { formatShare, type SamplePoint, shareOf } from "@/lib/visibility";
 
 type RankModalState = {
   runId: string;
@@ -58,6 +58,7 @@ export function AnswersPanel({
   fetchPromptText,
   fetchEngines,
   onRunRemaining,
+  onRetryFailedRun,
   onPotentialCompetitorsSaved,
 }: {
   brandNames: string[];
@@ -76,12 +77,18 @@ export function AnswersPanel({
   fetchPromptText: string;
   fetchEngines: Partial<Record<Engine, "pending" | "ok" | "failed">>;
   onRunRemaining: () => void;
+  onRetryFailedRun: (run: Run) => Promise<void>;
   onPotentialCompetitorsSaved: (
     runId: string,
     cache: PotentialCompetitorsCache,
   ) => void;
 }) {
   const [rankModal, setRankModal] = useState<RankModalState | null>(null);
+  const [retryingRunId, setRetryingRunId] = useState<string | null>(null);
+  const [retryError, setRetryError] = useState<{
+    runId: string;
+    message: string;
+  } | null>(null);
   const engineRuns = newestFirst.filter(
     (run) =>
       run.engine === answerEngine && runInSample(run, activeSample, samples),
@@ -312,7 +319,50 @@ export function AnswersPanel({
                 </p>
                 <p className={vis.promptText}>{run.promptText}</p>
                 {run.status === "failed" ? (
-                  <p className={styles.error}>{run.error}</p>
+                  <div className={vis.retryFailedRow}>
+                    <p className={`${styles.error} ${vis.retryFailedError}`}>
+                      {run.error}
+                    </p>
+                    {run.sampleId ? (
+                      <button
+                        type="button"
+                        className={vis.retryFailedButton}
+                        disabled={running || retryingRunId !== null}
+                        aria-busy={retryingRunId === run.id}
+                        onClick={() => {
+                          void (async () => {
+                            setRetryError(null);
+                            setRetryingRunId(run.id);
+                            try {
+                              await onRetryFailedRun(run);
+                            } catch (error) {
+                              setRetryError({
+                                runId: run.id,
+                                message:
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Retry failed.",
+                              });
+                            } finally {
+                              setRetryingRunId(null);
+                            }
+                          })();
+                        }}
+                      >
+                        {retryingRunId === run.id ? (
+                          <>
+                            <span className={vis.spinner} aria-hidden />
+                            Retrying…
+                          </>
+                        ) : (
+                          "Retry"
+                        )}
+                      </button>
+                    ) : null}
+                    {retryError?.runId === run.id ? (
+                      <p className={styles.error}>{retryError.message}</p>
+                    ) : null}
+                  </div>
                 ) : (
                   <details className={vis.answerBlock}>
                     <summary className={vis.answerToggle}>

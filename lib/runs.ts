@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { platformFeeUsd } from "@/lib/cost";
 import { getDb } from "@/lib/db";
-import { runs, type RunRow } from "@/lib/db/schema";
+import { type RunRow, runs } from "@/lib/db/schema";
 import { isLanguage } from "@/lib/prompt-fields";
 import {
   type Citation,
@@ -28,28 +28,36 @@ export async function appendRun(run: Run): Promise<void> {
   const parsed = normalizeRun(run);
   await withWorkspace(async ({ workspace }) => {
     const db = getDb();
-    await db.insert(runs).values({
-      id: parsed.id,
-      workspaceId: workspace.id,
-      promptId: parsed.promptId,
-      promptText: parsed.promptText,
-      country: parsed.country,
-      language: parsed.language,
-      engine: parsed.engine,
-      status: parsed.status,
-      answer: parsed.answer,
-      citations: parsed.citations,
-      mentioned: parsed.mentioned,
-      searched: parsed.searched,
-      model: parsed.model,
-      createdAt: new Date(parsed.createdAt),
-      error: parsed.error,
-      costUsd: parsed.costUsd === null ? null : parsed.costUsd.toFixed(6),
-      costSource: parsed.costSource,
-      feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
-      sampleId: parsed.sampleId,
-      potentialCompetitors: parsed.potentialCompetitors,
-    });
+    await insertRunRow(db, workspace.id, parsed);
+  });
+}
+
+async function insertRunRow(
+  db: ReturnType<typeof getDb>,
+  workspaceId: string,
+  parsed: Run,
+): Promise<void> {
+  await db.insert(runs).values({
+    id: parsed.id,
+    workspaceId,
+    promptId: parsed.promptId,
+    promptText: parsed.promptText,
+    country: parsed.country,
+    language: parsed.language,
+    engine: parsed.engine,
+    status: parsed.status,
+    answer: parsed.answer,
+    citations: parsed.citations,
+    mentioned: parsed.mentioned,
+    searched: parsed.searched,
+    model: parsed.model,
+    createdAt: new Date(parsed.createdAt),
+    error: parsed.error,
+    costUsd: parsed.costUsd === null ? null : parsed.costUsd.toFixed(6),
+    costSource: parsed.costSource,
+    feeUsd: parsed.feeUsd === null ? null : parsed.feeUsd.toFixed(6),
+    sampleId: parsed.sampleId,
+    potentialCompetitors: parsed.potentialCompetitors,
   });
 }
 

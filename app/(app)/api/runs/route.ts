@@ -3,6 +3,7 @@ import { readBrand } from "@/lib/brand";
 import { debitCredits } from "@/lib/credits";
 import { executeEngineRun, publicRunError } from "@/lib/execute-run";
 import { readPrompts } from "@/lib/prompts";
+import { replaceFailedRun } from "@/lib/replace-failed-run";
 import { type Engine, isEngine } from "@/lib/run-fields";
 import { appendRun } from "@/lib/runs";
 
@@ -49,12 +50,22 @@ export async function POST(request: Request) {
       engine: job.engine,
       sampleId: job.sampleId,
       brand,
-      persist: appendRun,
+      persist: async (next) => {
+        if (job.replaceRunId) {
+          await replaceFailedRun(job.replaceRunId, next);
+        } else {
+          await appendRun(next);
+        }
+      },
       onCharge: async (amountUsd) => {
         credits = await debitCredits(amountUsd);
       },
     });
-    return Response.json({ ...run, credits });
+    return Response.json({
+      ...run,
+      credits,
+      ...(job.replaceRunId ? { replacedRunId: job.replaceRunId } : {}),
+    });
   } catch (error) {
     return Response.json({ error: publicRunError(error) }, { status: 500 });
   }
@@ -64,6 +75,7 @@ function readJob(payload: unknown): {
   promptId: string;
   engine: Engine;
   sampleId: string;
+  replaceRunId: string | null;
 } | null {
   if (typeof payload !== "object" || payload === null) return null;
   const record = payload as Record<string, unknown>;
@@ -76,9 +88,21 @@ function readJob(payload: unknown): {
     return null;
   }
   if (record.sampleId.length > 80) return null;
+  let replaceRunId: string | null = null;
+  if (record.replaceRunId !== undefined && record.replaceRunId !== null) {
+    if (
+      typeof record.replaceRunId !== "string" ||
+      record.replaceRunId.length === 0 ||
+      record.replaceRunId.length > 80
+    ) {
+      return null;
+    }
+    replaceRunId = record.replaceRunId;
+  }
   return {
     promptId: record.promptId,
     engine: record.engine,
     sampleId: record.sampleId,
+    replaceRunId,
   };
 }

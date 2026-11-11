@@ -380,6 +380,48 @@
   cursor: wait;
 }
 
+.retryFailedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.retryFailedButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.retryFailedButton:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+
+.retryFailedButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.retryFailedError {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+}
+
 .runList {
   display: flex;
   flex-direction: column;

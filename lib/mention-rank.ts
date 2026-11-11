@@ -1,3 +1,4 @@
+import type { Competitor } from "@/lib/brand-fields";
 import { landscapeEntities } from "@/lib/competitors";
 import { firstAliasIndex } from "@/lib/mentions";
 
@@ -20,9 +21,9 @@ export const EMPTY_MENTION_RANK: MentionRank = {
 export function mentionRankOf(
   text: string,
   brandNames: readonly string[],
-  competitorNames: readonly string[],
+  competitors: readonly (Competitor | string)[],
 ): MentionRank {
-  const entities = landscapeEntities([...brandNames], [...competitorNames]);
+  const entities = landscapeEntities([...brandNames], [...competitors]);
   if (entities.length === 0 || !text.trim()) return EMPTY_MENTION_RANK;
 
   const found = entities

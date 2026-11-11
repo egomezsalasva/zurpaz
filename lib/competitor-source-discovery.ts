@@ -1,14 +1,18 @@
 import { eq } from "drizzle-orm";
 import { webSearchCitations } from "@/lib/ask";
-import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
+import {
+  type BrandSettings,
+  brandAliases,
+  competitorNames,
+} from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompt-fields";
 import {
   buildRecommendationSnapshot,
-  emptyOpportunityContacts,
   type DiscoveredSourcesStore,
+  emptyOpportunityContacts,
   type OpportunityContact,
   type OpportunitySource,
   type OpportunitySourceStatuses,
@@ -49,7 +53,7 @@ export async function discoverCompetitorSources(input: {
   prompts: Prompt[];
   onProgress?: (progress: DiscoveryProgress) => void;
 }): Promise<DiscoveredSourcesStore> {
-  const allCompetitors = uniqueNames(input.brand.competitors);
+  const allCompetitors = competitorNames(input.brand);
   if (allCompetitors.length === 0) {
     throw new Error("Add competitors in Settings before discovering sources.");
   }
@@ -294,7 +298,8 @@ export function discoveredSourcesForBrand(
   brand: BrandSettings,
 ): OpportunitySource[] {
   if (!store) return [];
-  if (store.competitorKey !== competitorKeyOf(brand.competitors)) return [];
+  if (store.competitorKey !== competitorKeyOf(competitorNames(brand)))
+    return [];
   return store.sources;
 }
 
@@ -348,20 +353,6 @@ function hostnameOf(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-function uniqueNames(names: string[]): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const name of names) {
-    const trimmed = name.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLocaleLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push(trimmed);
-  }
-  return result;
 }
 
 async function saveStore(store: DiscoveredSourcesStore): Promise<void> {

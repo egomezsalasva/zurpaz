@@ -3,16 +3,16 @@
 import { useActionState } from "react";
 import {
   addBrandDomainAction,
-  addCompetitorAction,
   addProductNameAction,
   removeBrandDomainAction,
-  removeCompetitorAction,
   removeProductNameAction,
   setCompanyNameAction,
 } from "@/app/actions";
+import styles from "@/app/page.module.css";
 import type { BrandSettings as Brand } from "@/lib/brand-fields";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
-import styles from "@/app/page.module.css";
+
+export { SettingsCompetitors } from "@/features/settings/CompetitorSettings";
 
 export function SettingsBrand({ brand }: { brand: Brand }) {
   return (
@@ -66,20 +66,6 @@ export function SettingsModels() {
         ))}
       </ul>
     </section>
-  );
-}
-
-export function SettingsCompetitors({ brand }: { brand: Brand }) {
-  return (
-    <div className={styles.stack}>
-      <p className={styles.summary}>Competitors are searched in each answer.</p>
-      <TagEditor
-        placeholder="Your Competitor Name"
-        items={brand.competitors}
-        addAction={addCompetitorAction}
-        removeAction={removeCompetitorAction}
-      />
-    </div>
   );
 }
 

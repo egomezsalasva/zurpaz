@@ -3,10 +3,11 @@
 import { useLayoutEffect, useState } from "react";
 import styles from "@/app/page.module.css";
 import { CompetitorChart } from "@/features/dashboard/competitors/chart/CompetitorChart";
-import competitors from "@/features/dashboard/competitors/competitors.module.css";
+import comp from "@/features/dashboard/competitors/competitors.module.css";
 import { ShareOfVoicePie } from "@/features/dashboard/competitors/share/ShareOfVoicePie";
 import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareOfVoiceTable";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
+import type { Competitor } from "@/lib/brand-fields";
 import {
   colorForName,
   competitorSamplesOf,
@@ -18,15 +19,15 @@ import type { Run } from "@/lib/run-fields";
 export function Competitors({
   runs,
   brandNames,
-  competitorNames,
+  competitors,
   hasActivePrompts,
 }: {
   runs: Run[];
   brandNames: string[];
-  competitorNames: string[];
+  competitors: Competitor[];
   hasActivePrompts: boolean;
 }) {
-  const entities = landscapeEntities(brandNames, competitorNames);
+  const entities = landscapeEntities(brandNames, competitors);
   const names = entities.map((entity) => entity.label);
   const shares = overallEntityShares(runs, entities);
   const samples = competitorSamplesOf(runs, entities);
@@ -81,7 +82,7 @@ export function Competitors({
     },
     {
       label: "Add competitors",
-      done: competitorNames.length > 0,
+      done: competitors.length > 0,
       href: "/settings/competitors",
     },
   ];
@@ -98,7 +99,7 @@ export function Competitors({
   if (names.length === 0) {
     return (
       <section className={styles.card}>
-        <div className={competitors.emptyStepsCard}>
+        <div className={comp.emptyStepsCard}>
           <ActionRequirementsGuide
             action="see competitors"
             requirements={setupRequirements}
@@ -110,9 +111,9 @@ export function Competitors({
   }
 
   return (
-    <div className={competitors.dashboardFill}>
-      <div className={competitors.leftColumn}>
-        <section className={`${styles.card} ${competitors.shareCard}`}>
+    <div className={comp.dashboardFill}>
+      <div className={comp.leftColumn}>
+        <section className={`${styles.card} ${comp.shareCard}`}>
           <h2 className={styles.cardTitle}>Share of voice</h2>
           <ShareOfVoiceTable
             shares={shares}
@@ -122,7 +123,7 @@ export function Competitors({
           />
         </section>
 
-        <section className={`${styles.card} ${competitors.pieCard}`}>
+        <section className={`${styles.card} ${comp.pieCard}`}>
           <h2 className={styles.cardTitle}>Mention mix</h2>
           <ShareOfVoicePie
             shares={shares}
@@ -133,9 +134,9 @@ export function Competitors({
         </section>
       </div>
 
-      <div className={competitors.chartSlot}>
+      <div className={comp.chartSlot}>
         <section
-          className={`${styles.card} ${competitors.chartCard}`}
+          className={`${styles.card} ${comp.chartCard}`}
           style={stickyHeight ? { height: stickyHeight } : undefined}
         >
           <h2 className={styles.cardTitle}>Competitor visibility</h2>
@@ -152,16 +153,16 @@ export function Competitors({
                 onClick={() => toggleFocus(name)}
               >
                 <span
-                  className={competitors.shareSwatch}
+                  className={comp.shareSwatch}
                   style={{ background: colorForName(name, names) }}
                 />
                 {name}
               </button>
             ))}
           </div>
-          <div className={competitors.chartBody}>
+          <div className={comp.chartBody}>
             {samples.length === 0 ? (
-              <div className={competitors.emptyStepsCard}>
+              <div className={comp.emptyStepsCard}>
                 <ActionRequirementsGuide
                   action="see the chart"
                   requirements={chartRequirements}

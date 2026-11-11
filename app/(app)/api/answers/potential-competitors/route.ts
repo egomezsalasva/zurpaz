@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { readBrand } from "@/lib/brand";
-import { brandAliases } from "@/lib/brand-fields";
+import { allCompetitorAliases, brandAliases } from "@/lib/brand-fields";
 import {
   extractPotentialCompetitors,
   knownNamesKey,
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   }
 
   const brand = await readBrand();
-  const knownNames = [...brandAliases(brand), ...brand.competitors];
+  const knownNames = [...brandAliases(brand), ...allCompetitorAliases(brand)];
   const knownKey = knownNamesKey(knownNames);
 
   if (

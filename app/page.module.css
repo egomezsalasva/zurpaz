@@ -519,6 +519,58 @@
   margin-bottom: 12px;
 }
 
+.competitorCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px 12px;
+}
+
+.competitorCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.competitorName {
+  font-weight: 600;
+  min-width: 0;
+}
+
+.competitorCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.competitorExtras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.competitorChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-line) 55%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.competitorModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .tagSection {
   display: flex;
   flex-direction: column;

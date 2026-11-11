@@ -1,5 +1,11 @@
 import { eq } from "drizzle-orm";
-import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
+import {
+  type BrandSettings,
+  type Competitor,
+  DEFAULT_BRAND,
+  emptyCompetitor,
+  normalizeCompetitors,
+} from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import {
@@ -63,16 +69,71 @@ export async function removeBrandDomain(value: string): Promise<void> {
 export async function addCompetitor(value: string): Promise<void> {
   await updateBrand((brand) => {
     const name = requireName(value);
-    if (brand.competitors.some((item) => sameText(item, name))) {
+    if (brand.competitors.some((item) => sameText(item.name, name))) {
       throw new Error("That name is already in the list.");
     }
-    brand.competitors.push(name);
+    brand.competitors.push(emptyCompetitor(name));
   });
 }
 
 export async function removeCompetitor(value: string): Promise<void> {
   await updateBrand((brand) => {
-    brand.competitors = brand.competitors.filter((item) => item !== value);
+    brand.competitors = brand.competitors.filter(
+      (item) => !sameText(item.name, value),
+    );
+  });
+}
+
+export async function addCompetitorDomain(
+  competitorName: string,
+  value: string,
+): Promise<void> {
+  await updateBrand((brand) => {
+    const competitor = requireCompetitor(brand, competitorName);
+    const domain = requireDomain(value);
+    if (competitor.domains.includes(domain)) {
+      throw new Error("That domain is already in the list.");
+    }
+    competitor.domains.push(domain);
+  });
+}
+
+export async function removeCompetitorDomain(
+  competitorName: string,
+  value: string,
+): Promise<void> {
+  await updateBrand((brand) => {
+    const competitor = requireCompetitor(brand, competitorName);
+    competitor.domains = competitor.domains.filter((item) => item !== value);
+  });
+}
+
+export async function addCompetitorAlias(
+  competitorName: string,
+  value: string,
+): Promise<void> {
+  await updateBrand((brand) => {
+    const competitor = requireCompetitor(brand, competitorName);
+    const alias = requireName(value);
+    if (sameText(competitor.name, alias)) {
+      throw new Error("That matches the competitor name.");
+    }
+    if (competitor.aliases.some((item) => sameText(item, alias))) {
+      throw new Error("That name is already in the list.");
+    }
+    competitor.aliases.push(alias);
+  });
+}
+
+export async function removeCompetitorAlias(
+  competitorName: string,
+  value: string,
+): Promise<void> {
+  await updateBrand((brand) => {
+    const competitor = requireCompetitor(brand, competitorName);
+    competitor.aliases = competitor.aliases.filter(
+      (item) => !sameText(item, value),
+    );
   });
 }
 
@@ -94,7 +155,7 @@ async function updateBrand(
   });
 }
 
-function normalizeBrand(value: unknown): BrandSettings {
+export function normalizeBrand(value: unknown): BrandSettings {
   if (!isRecord(value)) {
     return {
       companyName: DEFAULT_BRAND.companyName,
@@ -118,10 +179,19 @@ function normalizeBrand(value: unknown): BrandSettings {
     domains: Array.isArray(value.domains)
       ? value.domains.map((item) => requireDomain(item))
       : [],
-    competitors: Array.isArray(value.competitors)
-      ? value.competitors.map((item) => requireName(item))
-      : [],
+    competitors: normalizeCompetitors(value.competitors),
   };
+}
+
+function requireCompetitor(
+  brand: BrandSettings,
+  competitorName: string,
+): Competitor {
+  const competitor = brand.competitors.find((item) =>
+    sameText(item.name, competitorName),
+  );
+  if (!competitor) throw new Error("That competitor was not found.");
+  return competitor;
 }
 
 function requireName(value: unknown): string {

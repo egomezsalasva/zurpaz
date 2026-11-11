@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
-import type { BrandSettings } from "@/lib/brand-fields";
+import { type BrandSettings, competitorNames } from "@/lib/brand-fields";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
 } from "@/lib/competitor-source-discovery";
 import { getDb } from "@/lib/db";
 import {
-  recommendationTasks,
   type RecommendationTaskRow,
+  recommendationTasks,
   workspaces,
 } from "@/lib/db/schema";
 import { closeGitlabIssue } from "@/lib/gitlab";
@@ -454,7 +454,7 @@ function evidenceBlock(input: {
     `Company name: ${input.brand.companyName.trim() || "unknown"}`,
     `Product names: ${input.brand.productNames.join(", ") || "none"}`,
     `Brand domains: ${input.brand.domains.join(", ") || "unknown"}`,
-    `Competitors: ${input.brand.competitors.join(", ") || "unknown"}`,
+    `Competitors: ${competitorNames(input.brand).join(", ") || "unknown"}`,
     `Sample id: ${input.snapshot.sampleId}`,
     `Overall visibility: ${formatShare(input.snapshot.overall)} (${input.snapshot.overall.mentioned}/${input.snapshot.overall.total})`,
     `By engine: ${ENGINES.map((engine) => `${engineLabel(engine)} ${formatShare(input.snapshot.byEngine[engine])}`).join("; ")}`,

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
-import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
+import { normalizeBrand } from "@/lib/brand";
+import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
 import { getAdminDb } from "@/lib/db/admin";
 import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
@@ -228,29 +229,5 @@ function toPrompt(row: {
 }
 
 function brandFromWorkspace(workspace: Workspace): BrandSettings {
-  const value = workspace.brand;
-  if (!value || typeof value !== "object") {
-    return {
-      companyName: DEFAULT_BRAND.companyName,
-      productNames: [...DEFAULT_BRAND.productNames],
-      domains: [...DEFAULT_BRAND.domains],
-      competitors: [...DEFAULT_BRAND.competitors],
-    };
-  }
-  return {
-    companyName: typeof value.companyName === "string" ? value.companyName : "",
-    productNames: Array.isArray(value.productNames)
-      ? value.productNames.filter(
-          (item): item is string => typeof item === "string",
-        )
-      : [],
-    domains: Array.isArray(value.domains)
-      ? value.domains.filter((item): item is string => typeof item === "string")
-      : [],
-    competitors: Array.isArray(value.competitors)
-      ? value.competitors.filter(
-          (item): item is string => typeof item === "string",
-        )
-      : [],
-  };
+  return normalizeBrand(workspace.brand);
 }

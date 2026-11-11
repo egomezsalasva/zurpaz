@@ -4,9 +4,13 @@ import { revalidatePath } from "next/cache";
 import {
   addBrandDomain,
   addCompetitor,
+  addCompetitorAlias,
+  addCompetitorDomain,
   addProductName,
   removeBrandDomain,
   removeCompetitor,
+  removeCompetitorAlias,
+  removeCompetitorDomain,
   removeProductName,
   setCompanyName,
 } from "@/lib/brand";
@@ -118,6 +122,58 @@ export async function removeCompetitorAction(
   formData: FormData,
 ): Promise<void> {
   await removeCompetitor(String(formData.get("value") ?? ""));
+  revalidatePath("/");
+}
+
+export async function addCompetitorDomainAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await addCompetitorDomain(
+      String(formData.get("competitor") ?? ""),
+      String(formData.get("value") ?? ""),
+    );
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function removeCompetitorDomainAction(
+  formData: FormData,
+): Promise<void> {
+  await removeCompetitorDomain(
+    String(formData.get("competitor") ?? ""),
+    String(formData.get("value") ?? ""),
+  );
+  revalidatePath("/");
+}
+
+export async function addCompetitorAliasAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await addCompetitorAlias(
+      String(formData.get("competitor") ?? ""),
+      String(formData.get("value") ?? ""),
+    );
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
+export async function removeCompetitorAliasAction(
+  formData: FormData,
+): Promise<void> {
+  await removeCompetitorAlias(
+    String(formData.get("competitor") ?? ""),
+    String(formData.get("value") ?? ""),
+  );
   revalidatePath("/");
 }
 

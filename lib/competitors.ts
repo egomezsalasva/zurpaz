@@ -1,6 +1,11 @@
+import {
+  type Competitor,
+  competitorAliases,
+  emptyCompetitor,
+} from "@/lib/brand-fields";
 import { answerMentionsAlias } from "@/lib/mentions";
 import type { Run } from "@/lib/run-fields";
-import { formatShare, runGroupsOf, type EngineShare } from "@/lib/visibility";
+import { type EngineShare, formatShare, runGroupsOf } from "@/lib/visibility";
 
 export type LandscapeEntity = {
   label: string;
@@ -20,19 +25,24 @@ export type CompetitorSample = {
 
 export function landscapeEntities(
   brandNames: string[],
-  competitorNames: string[],
+  competitors: Array<Competitor | string>,
 ): LandscapeEntity[] {
   const entities: LandscapeEntity[] = [];
-  const brandAliases = uniqueNames(brandNames);
-  if (brandAliases.length > 0) {
+  const brandAliasList = uniqueNames(brandNames);
+  if (brandAliasList.length > 0) {
     entities.push({
-      label: brandAliases[0] ?? "Brand",
-      aliases: brandAliases,
+      label: brandAliasList[0] ?? "Brand",
+      aliases: brandAliasList,
     });
   }
-  for (const name of uniqueNames(competitorNames)) {
-    if (brandAliases.some((alias) => sameName(alias, name))) continue;
-    entities.push({ label: name, aliases: [name] });
+  for (const item of competitors) {
+    const competitor = typeof item === "string" ? emptyCompetitor(item) : item;
+    const aliases = competitorAliases(competitor);
+    if (aliases.length === 0) continue;
+    const label = competitor.name.trim() || aliases[0] || "";
+    if (!label) continue;
+    if (brandAliasList.some((alias) => sameName(alias, label))) continue;
+    entities.push({ label, aliases });
   }
   return entities;
 }

@@ -11,13 +11,13 @@ import {
   setCompanyName,
 } from "@/lib/brand";
 import { markOnboardingComplete } from "@/lib/onboarding";
-import { addPrompt } from "@/lib/prompts";
 import {
   DEFAULT_COUNTRY,
   inferPromptLanguage,
   isCountry,
   isLanguage,
 } from "@/lib/prompt-fields";
+import { addPrompt } from "@/lib/prompts";
 
 export type OnboardingActionState = { error: string } | { ok: true } | null;
 
@@ -116,9 +116,9 @@ export async function saveOnboardingCompetitorsAction(
     for (const raw of names) {
       const name = raw.trim();
       if (!name) continue;
-      if (brand.competitors.some((item) => sameText(item, name))) continue;
+      if (brand.competitors.some((item) => sameText(item.name, name))) continue;
       await addCompetitor(name);
-      brand.competitors.push(name);
+      brand.competitors.push({ name, domains: [], aliases: [] });
     }
     return { ok: true };
   } catch (error) {

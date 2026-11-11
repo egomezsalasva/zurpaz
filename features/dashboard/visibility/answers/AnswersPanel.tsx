@@ -15,6 +15,7 @@ import {
 } from "@/features/shared/dates/date-format";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
+import { type Competitor, competitorAliases } from "@/lib/brand-fields";
 import { formatCost } from "@/lib/cost";
 import { type MentionRank, mentionRankOf } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
@@ -63,7 +64,7 @@ export function AnswersPanel({
 }: {
   brandNames: string[];
   brandDomains: string[];
-  competitors: string[];
+  competitors: Competitor[];
   runs: Run[];
   samples: SamplePoint[];
   activeSample: SamplePoint;
@@ -100,7 +101,10 @@ export function AnswersPanel({
     (engine) => fetchEngines[engine] === "pending",
   ).length;
   const brandLabel = brandNames[0] ?? "";
-  const knownKey = knownNamesKey([...brandNames, ...competitors]);
+  const knownKey = knownNamesKey([
+    ...brandNames,
+    ...competitors.flatMap((item) => competitorAliases(item)),
+  ]);
   const modalRun = rankModal
     ? runs.find((item) => item.id === rankModal.runId)
     : undefined;

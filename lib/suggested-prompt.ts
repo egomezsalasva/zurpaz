@@ -1,5 +1,9 @@
 import { eq } from "drizzle-orm";
-import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
+import {
+  type BrandSettings,
+  brandAliases,
+  competitorNames,
+} from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { CHATGPT_MODEL } from "@/lib/models";
@@ -75,9 +79,7 @@ async function generateSuggestion(input: {
   const domains = input.brand.domains.filter(
     (domain) => domain.trim().length > 0,
   );
-  const competitors = input.brand.competitors.filter(
-    (name) => name.trim().length > 0,
-  );
+  const competitors = competitorNames(input.brand);
   const existing = input.prompts
     .map((prompt) => prompt.text.trim())
     .filter(Boolean)

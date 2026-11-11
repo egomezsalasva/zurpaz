@@ -1,10 +1,19 @@
+export type Competitor = {
+  /** Primary display name; also searched in answers. */
+  name: string;
+  /** Websites / domains (metadata; not used for mention detection). */
+  domains: string[];
+  /** Product names, other company names, etc. searched in answers. */
+  aliases: string[];
+};
+
 export type BrandSettings = {
   /** Company / workspace display name; also searched in answers. */
   companyName: string;
   /** Product names / aliases searched in answers. */
   productNames: string[];
   domains: string[];
-  competitors: string[];
+  competitors: Competitor[];
 };
 
 /** Empty workspace defaults (no demo brand). */
@@ -17,9 +26,94 @@ export const DEFAULT_BRAND: BrandSettings = {
 
 /** Company + product names for mention detection (deduped, order preserved). */
 export function brandAliases(brand: BrandSettings): string[] {
+  return uniqueNames([brand.companyName, ...brand.productNames]);
+}
+
+export function hasBrandIdentity(brand: BrandSettings): boolean {
+  return brandAliases(brand).length > 0;
+}
+
+/** Primary competitor labels for UI / SoV columns. */
+export function competitorNames(brand: BrandSettings): string[] {
+  return brand.competitors.map((item) => item.name);
+}
+
+/** Primary name + aliases for mention detection (deduped). */
+export function competitorAliases(competitor: Competitor): string[] {
+  return uniqueNames([competitor.name, ...competitor.aliases]);
+}
+
+/** All competitor mention strings across the brand. */
+export function allCompetitorAliases(brand: BrandSettings): string[] {
+  return uniqueNames(
+    brand.competitors.flatMap((competitor) => competitorAliases(competitor)),
+  );
+}
+
+export function emptyCompetitor(name: string): Competitor {
+  return { name, domains: [], aliases: [] };
+}
+
+/** Migrate legacy `string[]` (and older split fields) into Competitor objects. */
+export function normalizeCompetitors(value: unknown): Competitor[] {
+  if (!Array.isArray(value)) return [];
+  const out: Competitor[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const competitor = normalizeCompetitor(item);
+    if (!competitor) continue;
+    const key = competitor.name.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(competitor);
+  }
+  return out;
+}
+
+function normalizeCompetitor(value: unknown): Competitor | null {
+  if (typeof value === "string") {
+    const name = value.trim().replace(/\s+/g, " ");
+    if (!name) return null;
+    return emptyCompetitor(name);
+  }
+  if (!isRecord(value) || typeof value.name !== "string") return null;
+  const name = value.name.trim().replace(/\s+/g, " ");
+  if (!name) return null;
+  const domains = Array.isArray(value.domains)
+    ? uniqueStrings(
+        value.domains.filter(
+          (item): item is string => typeof item === "string",
+        ),
+      )
+    : [];
+  const fromAliases = Array.isArray(value.aliases)
+    ? value.aliases.filter((item): item is string => typeof item === "string")
+    : [];
+  const fromProducts = Array.isArray(value.productNames)
+    ? value.productNames.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+  const fromOther = Array.isArray(value.otherNames)
+    ? value.otherNames.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+  const aliases = uniqueNames([
+    ...fromAliases,
+    ...fromProducts,
+    ...fromOther,
+  ]).filter(
+    (alias) =>
+      alias.localeCompare(name, undefined, { sensitivity: "accent" }) !== 0,
+  );
+  return { name, domains, aliases };
+}
+
+function uniqueNames(names: string[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const raw of [brand.companyName, ...brand.productNames]) {
+  for (const raw of names) {
     const name = raw.trim().replace(/\s+/g, " ");
     if (!name) continue;
     const key = name.toLocaleLowerCase();
@@ -30,6 +124,19 @@ export function brandAliases(brand: BrandSettings): string[] {
   return out;
 }
 
-export function hasBrandIdentity(brand: BrandSettings): boolean {
-  return brandAliases(brand).length > 0;
+function uniqueStrings(values: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!value) continue;
+    if (seen.has(value)) continue;
+    seen.add(value);
+    out.push(value);
+  }
+  return out;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }

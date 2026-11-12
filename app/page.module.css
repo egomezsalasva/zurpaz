@@ -35,13 +35,6 @@
   line-height: 1.2;
 }
 
-.brandTag {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
 .nav {
   display: flex;
   flex-direction: column;
@@ -301,13 +294,6 @@
   flex-direction: column;
   gap: 40px;
   margin-top: 32px;
-}
-
-.sectionTitle {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  margin-bottom: 16px;
 }
 
 .stack {

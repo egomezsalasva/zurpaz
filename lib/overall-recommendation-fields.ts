@@ -46,6 +46,3 @@ export type OverallRecommendationBoardMeta = {
 export type OverallRecommendationBoard = OverallRecommendationBoardMeta & {
   tasks: RecommendationTask[];
 };
-
-/** @deprecated Prefer OverallRecommendationBoard */
-export type OverallRecommendationPlan = OverallRecommendationBoard;

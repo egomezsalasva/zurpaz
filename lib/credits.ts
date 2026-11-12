@@ -3,7 +3,7 @@ import { roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credit-fields";
 import { getDb } from "@/lib/db";
 import { workspaces, type Workspace } from "@/lib/db/schema";
-import { ensureWorkspace, withWorkspace } from "@/lib/workspace";
+import { withWorkspace } from "@/lib/workspace";
 
 export type { Credits } from "@/lib/credit-fields";
 
@@ -12,11 +12,6 @@ function creditsFromWorkspace(workspace: Workspace): Credits {
     balanceUsd: roundUsd(Number(workspace.creditsBalanceUsd)),
     startingBalanceUsd: roundUsd(Number(workspace.startingBalanceUsd)),
   };
-}
-
-export async function readCredits(): Promise<Credits> {
-  const { workspace } = await ensureWorkspace();
-  return creditsFromWorkspace(workspace);
 }
 
 export async function debitCredits(amountUsd: number): Promise<Credits> {

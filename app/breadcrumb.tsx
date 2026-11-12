@@ -22,10 +22,6 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
     { href: "/recommendations/action-plan", label: "Recommendations" },
     { label: "Sources" },
   ],
-  // "/recommendations/prompts": [
-  //   { href: "/recommendations/action-plan", label: "Recommendations" },
-  //   { label: "Prompts" },
-  // ],
   "/settings/brand": [
     { href: "/settings/brand", label: "Settings" },
     { label: "Brand" },
@@ -42,14 +38,6 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
     { href: "/settings/brand", label: "Settings" },
     { label: "Integrations" },
   ],
-  // "/account/usage": [
-  //   { href: "/account/usage", label: "Account" },
-  //   { label: "Usage & plan" },
-  // ],
-  // "/account/organization": [
-  //   { href: "/account/usage", label: "Account" },
-  //   { label: "Organization" },
-  // ],
 };
 
 export function Breadcrumb() {

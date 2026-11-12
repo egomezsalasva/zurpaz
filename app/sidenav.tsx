@@ -19,7 +19,6 @@ const DASHBOARD_CHILDREN = [
 
 const RECOMMENDATIONS_CHILDREN = [
   { href: "/recommendations/action-plan", label: "Action Plan" },
-  // { href: "/recommendations/prompts", label: "Prompts" },
   { href: "/recommendations/sources", label: "Sources" },
 ] as const;
 
@@ -30,18 +29,12 @@ const SETTINGS_CHILDREN = [
   { href: "/settings/integrations", label: "Integrations" },
 ] as const;
 
-// const ACCOUNT_CHILDREN = [
-//   { href: "/account/usage", label: "Usage & plan" },
-//   { href: "/account/organization", label: "Organization" },
-// ] as const;
-
-type AccordionId = "dashboard" | "recommendations" | "settings"; // | "account";
+type AccordionId = "dashboard" | "recommendations" | "settings";
 
 function sectionFromPath(pathname: string): AccordionId | null {
   if (pathname.startsWith("/dashboard")) return "dashboard";
   if (pathname.startsWith("/recommendations")) return "recommendations";
   if (pathname.startsWith("/settings")) return "settings";
-  // if (pathname.startsWith("/account")) return "account";
   return null;
 }
 
@@ -190,40 +183,6 @@ export function Sidenav({ companyName }: { companyName: string }) {
             </NavChildren>
           ) : null}
         </div>
-
-        {/* <div className={styles.navGroup}>
-          <button
-            type="button"
-            className={styles.navParent}
-            aria-expanded={isOpen("account")}
-            aria-current={activeSection === "account" ? "page" : undefined}
-            onClick={() => toggleAccordion("account")}
-          >
-            <span>Account</span>
-            <span
-              className={
-                isOpen("account") ? styles.chevronOpen : styles.chevron
-              }
-              aria-hidden
-            >
-              ▾
-            </span>
-          </button>
-          {isOpen("account") ? (
-            <NavChildren>
-              {ACCOUNT_CHILDREN.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={styles.navChild}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </NavChildren>
-          ) : null}
-        </div> */}
       </nav>
 
       <div className={styles.navBottom}>

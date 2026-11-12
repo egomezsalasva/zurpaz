@@ -182,17 +182,6 @@
   filter: brightness(1.06);
 }
 
-.pieSliceActive {
-  cursor: pointer;
-  transform-box: view-box;
-  transform-origin: center;
-  filter: brightness(0.94);
-  transition:
-    opacity 0.2s ease,
-    filter 0.2s ease,
-    transform 0.28s ease;
-}
-
 .pieLegendAccordion {
   display: flex;
   flex-direction: column;
@@ -264,8 +253,7 @@
   min-width: 0;
 }
 
-.pieLegendItem,
-.pieLegendItemActive {
+.pieLegendItem {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -281,14 +269,8 @@
   cursor: default;
 }
 
-.pieLegendItemHover,
-.pieLegendItemActive {
+.pieLegendItemHover {
   background: color-mix(in srgb, var(--color-line) 35%, transparent);
-}
-
-.pieLegendItemActive {
-  color: var(--color-text);
-  font-weight: 600;
 }
 
 .pieLegendName {
@@ -303,10 +285,6 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
-}
-
-.pieLegendItemActive .pieLegendValue {
-  color: var(--color-text);
 }
 
 .shareAccordion {

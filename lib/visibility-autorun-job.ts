@@ -253,40 +253,6 @@ export async function finalizeVisibilityAutorun(input: {
   return { workspaceId: input.workspaceId, status: "ran" };
 }
 
-/** Run one org's visibility sample in a single invocation (cron / manual). */
-export async function runVisibilityAutorunForWorkspace(
-  workspaceId: string,
-  now: Date = new Date(),
-): Promise<AutorunWorkspaceResult> {
-  const prepared = await prepareVisibilityAutorun(workspaceId, now);
-  if (!prepared.ok) {
-    return {
-      workspaceId,
-      status: prepared.status,
-      reason: prepared.reason,
-    };
-  }
-
-  let completedRuns = 0;
-  for (const prompt of prepared.prompts) {
-    const result = await runVisibilityAutorunPrompt({
-      workspaceId: prepared.workspaceId,
-      sampleId: prepared.sampleId,
-      prompt,
-      brand: prepared.brand,
-    });
-    completedRuns += result.completedRuns;
-    if (result.completedRuns === 0) break;
-  }
-
-  return finalizeVisibilityAutorun({
-    workspaceId: prepared.workspaceId,
-    cadence: prepared.cadence,
-    nowIso: prepared.nowIso,
-    completedRuns,
-  });
-}
-
 async function insertAdminRun(workspaceId: string, run: Run): Promise<void> {
   const db = getAdminDb();
   await db.insert(runs).values({

@@ -41,7 +41,6 @@ import { withWorkspace } from "@/lib/workspace";
 
 export type {
   OverallRecommendationBoard,
-  OverallRecommendationPlan,
   RecommendationTask,
   TaskCategory,
   TaskGitlabLink,
@@ -61,13 +60,6 @@ export async function readOverallBoard(): Promise<OverallRecommendationBoard | n
   const board = await readStore();
   if (board.tasks.length === 0 && !board.summary.trim()) return null;
   return board;
-}
-
-/** @deprecated use readOverallBoard */
-export async function readOverallPlan(
-  _sampleId?: string,
-): Promise<OverallRecommendationBoard | null> {
-  return readOverallBoard();
 }
 
 export async function generateOverallPlan(input: {

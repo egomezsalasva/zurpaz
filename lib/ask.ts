@@ -10,8 +10,6 @@ import {
   engineLabel,
 } from "@/lib/run-fields";
 
-export { RateLimitError } from "@/lib/rate-limit";
-
 const REQUEST_TIMEOUT_MS = 120_000;
 
 export type RunCost = {

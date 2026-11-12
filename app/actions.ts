@@ -16,7 +16,7 @@ import {
   setCompanyName,
   setCompetitorColor,
 } from "@/lib/brand";
-import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
+import { addPrompt, setPromptActive } from "@/lib/prompts";
 import { markTodaysSuggestionUsedIfMatches } from "@/lib/suggested-prompt";
 
 export type ActionState = { error: string } | null;
@@ -51,23 +51,6 @@ export async function addPromptAction(
   }
   revalidatePath("/");
   revalidatePath("/prompts");
-  return null;
-}
-
-export async function updatePromptAction(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    await updatePrompt(String(formData.get("id") ?? ""), {
-      text: String(formData.get("text") ?? ""),
-      country: String(formData.get("country") ?? ""),
-      language: String(formData.get("language") ?? ""),
-    });
-  } catch (error) {
-    return { error: messageFrom(error) };
-  }
-  revalidatePath("/");
   return null;
 }
 

@@ -570,19 +570,6 @@
   color: var(--text-secondary);
 }
 
-.recoActions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.recoActionRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .recoSecondaryButton {
   flex: 0 0 auto;
   width: auto;
@@ -624,100 +611,11 @@
   gap: 10px;
 }
 
-.recoPlanLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
-  gap: 16px;
-  align-items: start;
-}
-
 .recoPlanTasks {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-}
-
-.recoPlanNarrative {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  position: sticky;
-  top: 12px;
-}
-
-.recoPlanParagraph {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.recoStrategyEdit {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.recoStrategyEditLabel {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.recoStrategyComposer {
-  position: relative;
-}
-
-.recoStrategyInput {
-  width: 100%;
-  min-height: 72px;
-  resize: vertical;
-  padding: 10px 44px 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--color-bg);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.recoStrategyInput:focus {
-  outline: 2px solid color-mix(in srgb, var(--text-primary) 25%, transparent);
-  outline-offset: 1px;
-}
-
-.recoStrategyInput:disabled {
-  opacity: 0.7;
-}
-
-.recoStrategySend {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: var(--text-primary);
-  color: var(--background);
-  cursor: pointer;
-}
-
-.recoStrategySend:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .emptyStepsCard {
@@ -752,28 +650,4 @@
   border: 1px solid var(--text-primary);
   background: var(--text-primary);
   color: var(--background);
-}
-
-.recoArchive {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.recoHeading {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-@media (max-width: 900px) {
-  .recoPlanLayout {
-    grid-template-columns: 1fr;
-  }
-
-  .recoPlanNarrative {
-    position: static;
-  }
 }

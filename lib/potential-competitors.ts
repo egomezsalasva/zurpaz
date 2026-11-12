@@ -1,25 +1,7 @@
 import { CHATGPT_MODEL } from "@/lib/models";
 
 const MAX_ANSWER_CHARS = 12_000;
-const MAX_KNOWN_NAMES = 80;
 const MAX_RESULT_NAMES = 20;
-
-export function normalizeKnownNames(names: unknown): string[] | null {
-  if (!Array.isArray(names)) return null;
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const item of names) {
-    if (typeof item !== "string") return null;
-    const name = item.trim().replace(/\s+/g, " ");
-    if (!name) continue;
-    const key = name.toLocaleLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(name);
-    if (out.length >= MAX_KNOWN_NAMES) break;
-  }
-  return out;
-}
 
 export function normalizeAnswer(answer: unknown): string | null {
   if (typeof answer !== "string") return null;

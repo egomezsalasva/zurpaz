@@ -42,27 +42,6 @@ export async function addPrompt(input: {
   });
 }
 
-export async function updatePrompt(
-  id: string,
-  input: { text: string; country: string; language: string },
-): Promise<void> {
-  await withWorkspace(async ({ workspace }) => {
-    const db = getDb();
-    const updated = await db
-      .update(prompts)
-      .set({
-        text: requireText(input.text),
-        country: requireCountry(input.country),
-        language: requireLanguage(input.language),
-      })
-      .where(and(eq(prompts.id, id), eq(prompts.workspaceId, workspace.id)))
-      .returning({ id: prompts.id });
-    if (!updated[0]) {
-      throw new Error("That prompt is no longer in the list.");
-    }
-  });
-}
-
 export async function setPromptActive(
   id: string,
   active: boolean,

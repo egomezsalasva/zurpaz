@@ -8,7 +8,8 @@ import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
 import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
-import { ENGINES, type Run } from "@/lib/run-fields";
+import { isRateLimitError, RateLimitError } from "@/lib/rate-limit";
+import { ENGINES, type Engine, type Run } from "@/lib/run-fields";
 import {
   isScheduleCadence,
   isWorkspaceAutorunDue,
@@ -153,6 +154,12 @@ export async function runVisibilityAutorunPrompt(input: {
     return { completedRuns: 0 };
   }
 
+  const pendingEngines = await enginesStillNeeded(input);
+  const alreadyDone = ENGINES.length - pendingEngines.length;
+  if (pendingEngines.length === 0) {
+    return { completedRuns: alreadyDone };
+  }
+
   let completedRuns = 0;
   let chargeChain: Promise<void> = Promise.resolve();
   const enqueueCharge = (amountUsd: number): Promise<void> => {
@@ -166,8 +173,8 @@ export async function runVisibilityAutorunPrompt(input: {
     return chargeChain;
   };
 
-  await Promise.all(
-    ENGINES.map((engine) =>
+  const results = await Promise.allSettled(
+    pendingEngines.map((engine) =>
       executeEngineRun({
         prompt: input.prompt,
         engine,
@@ -182,7 +189,39 @@ export async function runVisibilityAutorunPrompt(input: {
     ),
   );
   await chargeChain;
-  return { completedRuns };
+
+  let rateLimit: RateLimitError | null = null;
+  for (const result of results) {
+    if (result.status !== "rejected") continue;
+    if (!isRateLimitError(result.reason)) throw result.reason;
+    if (!rateLimit || result.reason.retryAfterMs > rateLimit.retryAfterMs) {
+      rateLimit = result.reason;
+    }
+  }
+  if (rateLimit) throw rateLimit;
+
+  return { completedRuns: alreadyDone + completedRuns };
+}
+
+/** Engines with no row yet for this sample+prompt (safe for Inngest step retry). */
+async function enginesStillNeeded(input: {
+  workspaceId: string;
+  sampleId: string;
+  prompt: Prompt;
+}): Promise<Engine[]> {
+  const db = getAdminDb();
+  const existing = await db
+    .select({ engine: runs.engine })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.workspaceId, input.workspaceId),
+        eq(runs.sampleId, input.sampleId),
+        eq(runs.promptId, input.prompt.id),
+      ),
+    );
+  const done = new Set(existing.map((row) => row.engine));
+  return ENGINES.filter((engine) => !done.has(engine));
 }
 
 /** Advance schedule after at least one run persisted. */

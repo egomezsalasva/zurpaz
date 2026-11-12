@@ -4,6 +4,7 @@ import { brandAliases, type BrandSettings } from "@/lib/brand-fields";
 import { chargeUsd, platformFeeUsd } from "@/lib/cost";
 import { answerMentionsBrand } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompt-fields";
+import { isRateLimitError } from "@/lib/rate-limit";
 import { type Engine, type Run } from "@/lib/run-fields";
 
 export async function executeEngineRun(input: {
@@ -49,6 +50,9 @@ export async function executeEngineRun(input: {
     }
     return run;
   } catch (error) {
+    // Let callers (Inngest / API) retry without writing a failed tombstone.
+    if (isRateLimitError(error)) throw error;
+
     const run: Run = {
       ...base,
       status: "failed",

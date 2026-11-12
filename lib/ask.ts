@@ -2,12 +2,15 @@ import { connection } from "next/server";
 import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
 import { CHATGPT_MODEL, GEMINI_MODEL, PERPLEXITY_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
+import { parseRetryAfterMs, RateLimitError } from "@/lib/rate-limit";
 import {
   type Citation,
   type CostSource,
   type Engine,
   engineLabel,
 } from "@/lib/run-fields";
+
+export { RateLimitError } from "@/lib/rate-limit";
 
 const REQUEST_TIMEOUT_MS = 120_000;
 
@@ -176,7 +179,16 @@ async function postJson(
   }
 
   const raw = await response.text();
-  if (!response.ok) throw new Error(apiError(label, response.status, raw));
+  if (!response.ok) {
+    const message = apiError(label, response.status, raw);
+    if (response.status === 429) {
+      throw new RateLimitError(
+        message,
+        parseRetryAfterMs(response.headers.get("retry-after")),
+      );
+    }
+    throw new Error(message);
+  }
 
   let parsed: unknown;
   try {

@@ -1,4 +1,6 @@
+import { RetryAfterError } from "inngest";
 import { inngest } from "@/lib/inngest/client";
+import { isRateLimitError } from "@/lib/rate-limit";
 import {
   finalizeVisibilityAutorun,
   listDueVisibilityAutorunWorkspaces,
@@ -50,7 +52,7 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
     name: "Visibility autorun workspace",
     triggers: [{ event: VISIBILITY_AUTORUN_WORKSPACE_EVENT }],
     concurrency: [{ key: "event.data.workspaceId", limit: 1 }],
-    retries: 3,
+    retries: 5,
   },
   async ({ event, step }) => {
     const workspaceId =
@@ -73,14 +75,23 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
 
     let completedRuns = 0;
     for (const prompt of prepared.prompts) {
-      const result = await step.run(`prompt:${prompt.id}`, async () =>
-        runVisibilityAutorunPrompt({
-          workspaceId: prepared.workspaceId,
-          sampleId: prepared.sampleId,
-          prompt,
-          brand: prepared.brand,
-        }),
-      );
+      const result = await step.run(`prompt:${prompt.id}`, async () => {
+        try {
+          return await runVisibilityAutorunPrompt({
+            workspaceId: prepared.workspaceId,
+            sampleId: prepared.sampleId,
+            prompt,
+            brand: prepared.brand,
+          });
+        } catch (error) {
+          if (isRateLimitError(error)) {
+            throw new RetryAfterError(error.message, error.retryAfterMs, {
+              cause: error,
+            });
+          }
+          throw error;
+        }
+      });
       completedRuns += result.completedRuns;
     }
 

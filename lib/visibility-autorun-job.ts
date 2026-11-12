@@ -6,6 +6,7 @@ import { roundUsd } from "@/lib/cost";
 import { getAdminDb } from "@/lib/db/admin";
 import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
+import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
 import { ENGINES, type Run } from "@/lib/run-fields";
 import {
@@ -28,7 +29,19 @@ export type AutorunWorkspaceResult = {
   reason?: string;
 };
 
-type SampleOutcome = { ok: true } | { ok: false; reason: string };
+export type AutorunPrepareOk = {
+  ok: true;
+  workspaceId: string;
+  sampleId: string;
+  cadence: ScheduleCadence;
+  brand: BrandSettings;
+  prompts: Prompt[];
+  nowIso: string;
+};
+
+export type AutorunPrepareResult =
+  | AutorunPrepareOk
+  | { ok: false; status: "skipped" | "not_due"; reason: string };
 
 /** Due workspaces for the dispatcher (IDs only). */
 export async function listDueVisibilityAutorunWorkspaces(
@@ -52,11 +65,11 @@ export async function listDueVisibilityAutorunWorkspaces(
     .map((row) => ({ id: row.id, clerkOrgId: row.clerkOrgId }));
 }
 
-/** Run one org's visibility sample in its own invocation. */
-export async function runVisibilityAutorunForWorkspace(
+/** Load due/credits/prompts for a durable autorun (Inngest prepare step). */
+export async function prepareVisibilityAutorun(
   workspaceId: string,
   now: Date = new Date(),
-): Promise<AutorunWorkspaceResult> {
+): Promise<AutorunPrepareResult> {
   const db = getAdminDb();
   const rows = await db
     .select()
@@ -66,7 +79,7 @@ export async function runVisibilityAutorunForWorkspace(
   const workspace = rows[0];
   if (!workspace) {
     return {
-      workspaceId,
+      ok: false,
       status: "skipped",
       reason: "Workspace not found.",
     };
@@ -74,36 +87,17 @@ export async function runVisibilityAutorunForWorkspace(
 
   if (!isWorkspaceAutorunDue(workspace, now)) {
     return {
-      workspaceId,
+      ok: false,
       status: "not_due",
       reason: `nextAt=${workspace.visibilityAutorunNextAt?.toISOString() ?? "null"} lastAt=${workspace.visibilityAutorunLastAt?.toISOString() ?? "null"}`,
     };
   }
 
-  const outcome = await autorunWorkspaceSample(workspace, now);
-  if (outcome.ok) {
-    return { workspaceId, status: "ran" };
-  }
-  return {
-    workspaceId,
-    status: "skipped",
-    reason: outcome.reason,
-  };
-}
-
-async function autorunWorkspaceSample(
-  workspace: Workspace,
-  now: Date,
-): Promise<SampleOutcome> {
-  const db = getAdminDb();
-  const cadence = isScheduleCadence(workspace.visibilitySchedule)
-    ? workspace.visibilitySchedule
-    : "daily";
-
   const balance = roundUsd(Number(workspace.creditsBalanceUsd));
   if (!Number.isFinite(balance) || balance <= 0) {
     return {
       ok: false,
+      status: "skipped",
       reason: `No credits (balance=${workspace.creditsBalanceUsd}).`,
     };
   }
@@ -121,67 +115,137 @@ async function autorunWorkspaceSample(
   if (activePrompts.length === 0) {
     return {
       ok: false,
+      status: "skipped",
       reason: `No runnable prompts (active=${promptRows.length}, validLanguage=${activePrompts.length}).`,
     };
   }
 
-  const brand = brandFromWorkspace(workspace);
-  const sampleId = randomUUID();
-  let creditsBalance = balance;
+  const cadence = isScheduleCadence(workspace.visibilitySchedule)
+    ? workspace.visibilitySchedule
+    : "daily";
+
+  return {
+    ok: true,
+    workspaceId: workspace.id,
+    sampleId: randomUUID(),
+    cadence,
+    brand: brandFromWorkspace(workspace),
+    prompts: activePrompts,
+    nowIso: now.toISOString(),
+  };
+}
+
+/** Run all engines for one prompt (one Inngest step / Vercel budget). */
+export async function runVisibilityAutorunPrompt(input: {
+  workspaceId: string;
+  sampleId: string;
+  prompt: Prompt;
+  brand: BrandSettings;
+}): Promise<{ completedRuns: number }> {
+  const db = getAdminDb();
+  const rows = await db
+    .select({ creditsBalanceUsd: workspaces.creditsBalanceUsd })
+    .from(workspaces)
+    .where(eq(workspaces.id, input.workspaceId))
+    .limit(1);
+  let creditsBalance = roundUsd(Number(rows[0]?.creditsBalanceUsd));
+  if (!Number.isFinite(creditsBalance) || creditsBalance <= 0) {
+    return { completedRuns: 0 };
+  }
+
   let completedRuns = 0;
   let chargeChain: Promise<void> = Promise.resolve();
-
   const enqueueCharge = (amountUsd: number): Promise<void> => {
     chargeChain = chargeChain.then(async () => {
       creditsBalance = roundUsd(creditsBalance - amountUsd);
       await db
         .update(workspaces)
         .set({ creditsBalanceUsd: creditsBalance.toFixed(6) })
-        .where(eq(workspaces.id, workspace.id));
+        .where(eq(workspaces.id, input.workspaceId));
     });
     return chargeChain;
   };
 
-  for (const prompt of activePrompts) {
-    if (creditsBalance <= 0) break;
-    // Run all engines for this prompt together so a full sample fits in
-    // the worker maxDuration (sequential engines often exceed 5 minutes).
-    await Promise.all(
-      ENGINES.map((engine) =>
-        executeEngineRun({
-          prompt,
-          engine,
-          sampleId,
-          brand,
-          persist: async (run) => {
-            await insertAdminRun(workspace.id, run);
-            completedRuns += 1;
-          },
-          onCharge: enqueueCharge,
-        }),
-      ),
-    );
-  }
-
+  await Promise.all(
+    ENGINES.map((engine) =>
+      executeEngineRun({
+        prompt: input.prompt,
+        engine,
+        sampleId: input.sampleId,
+        brand: input.brand,
+        persist: async (run) => {
+          await insertAdminRun(input.workspaceId, run);
+          completedRuns += 1;
+        },
+        onCharge: enqueueCharge,
+      }),
+    ),
+  );
   await chargeChain;
+  return { completedRuns };
+}
 
-  if (completedRuns === 0) {
+/** Advance schedule after at least one run persisted. */
+export async function finalizeVisibilityAutorun(input: {
+  workspaceId: string;
+  cadence: ScheduleCadence;
+  nowIso: string;
+  completedRuns: number;
+}): Promise<AutorunWorkspaceResult> {
+  if (input.completedRuns === 0) {
     return {
-      ok: false,
-      reason: `No runs persisted (prompts=${activePrompts.length}, balance=${balance}).`,
+      workspaceId: input.workspaceId,
+      status: "skipped",
+      reason: "No runs persisted.",
     };
   }
 
-  const { lastAt, nextAt } = scheduleAfterAutorun(cadence, now);
+  const now = new Date(input.nowIso);
+  const { lastAt, nextAt } = scheduleAfterAutorun(input.cadence, now);
+  const db = getAdminDb();
   await db
     .update(workspaces)
     .set({
       visibilityAutorunLastAt: lastAt,
       visibilityAutorunNextAt: nextAt,
     })
-    .where(eq(workspaces.id, workspace.id));
+    .where(eq(workspaces.id, input.workspaceId));
 
-  return { ok: true };
+  return { workspaceId: input.workspaceId, status: "ran" };
+}
+
+/** Run one org's visibility sample in a single invocation (cron / manual). */
+export async function runVisibilityAutorunForWorkspace(
+  workspaceId: string,
+  now: Date = new Date(),
+): Promise<AutorunWorkspaceResult> {
+  const prepared = await prepareVisibilityAutorun(workspaceId, now);
+  if (!prepared.ok) {
+    return {
+      workspaceId,
+      status: prepared.status,
+      reason: prepared.reason,
+    };
+  }
+
+  let completedRuns = 0;
+  for (const prompt of prepared.prompts) {
+    const result = await runVisibilityAutorunPrompt({
+      workspaceId: prepared.workspaceId,
+      sampleId: prepared.sampleId,
+      prompt,
+      brand: prepared.brand,
+    });
+    completedRuns += result.completedRuns;
+    if (result.completedRuns === 0) break;
+  }
+
+  return finalizeVisibilityAutorun({
+    workspaceId: prepared.workspaceId,
+    cadence: prepared.cadence,
+    nowIso: prepared.nowIso,
+    completedRuns,
+  });
 }
 
 async function insertAdminRun(workspaceId: string, run: Run): Promise<void> {

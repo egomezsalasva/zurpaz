@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
+import { inngest } from "@/lib/inngest/client";
+import { VISIBILITY_AUTORUN_WORKSPACE_EVENT } from "@/lib/inngest/functions/visibility-autorun";
 import { isScheduleCadence, nextAutorunAt } from "@/lib/visibility-autorun";
 import { withWorkspace } from "@/lib/workspace";
 
@@ -40,6 +42,11 @@ export async function updateVisibilitySchedule(
       .where(eq(workspaces.id, workspace.id))
       .returning();
     const row = updated[0]!;
+    // Kick Inngest so the org does not wait for the next hourly tick.
+    await inngest.send({
+      name: VISIBILITY_AUTORUN_WORKSPACE_EVENT,
+      data: { workspaceId: workspace.id },
+    });
     return {
       cadence: isScheduleCadence(row.visibilitySchedule)
         ? row.visibilitySchedule

@@ -8,6 +8,8 @@ const isPublicRoute = createRouteMatcher([
   "/session-tasks(.*)",
   // Vercel Cron authenticates with CRON_SECRET, not Clerk.
   "/api/cron(.*)",
+  // Inngest authenticates with INNGEST_SIGNING_KEY, not Clerk.
+  "/api/inngest",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

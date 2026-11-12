@@ -112,7 +112,11 @@ export function Sidenav({ companyName }: { companyName: string }) {
 
       <div className={styles.navBottom}>
         <SignOutButton>
-          <button type="button" className={styles.navLeaf}>
+          <button
+            type="button"
+            className={`${styles.navLeaf} ${styles.navSignOut}`}
+          >
+            <SignOutIcon />
             Sign out
           </button>
         </SignOutButton>
@@ -245,6 +249,29 @@ function NavChevron() {
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
       <path
         d="M3.5 5.25 7 8.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M8.5 2.5h1.75A1.25 1.25 0 0 1 11.5 3.75v6.5A1.25 1.25 0 0 1 10.25 11.5H8.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 7H2.5M4.75 4.75 2.5 7l2.25 2.25"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.5"

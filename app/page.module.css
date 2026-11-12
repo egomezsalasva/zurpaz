@@ -141,6 +141,11 @@
   font-weight: 600;
 }
 
+.navSignOut {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
 .navChildren {
   position: relative;
   display: flex;

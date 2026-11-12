@@ -6,8 +6,6 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   // Pending org sessions are treated as signed-out; task UI must stay public.
   "/session-tasks(.*)",
-  // Vercel Cron authenticates with CRON_SECRET, not Clerk.
-  "/api/cron(.*)",
   // Inngest authenticates with INNGEST_SIGNING_KEY, not Clerk.
   "/api/inngest",
 ]);

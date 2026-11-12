@@ -24,12 +24,14 @@ const RECOMMENDATIONS_CHILDREN = [
 
 const SETTINGS_CHILDREN = [
   { href: "/settings/brand", label: "Brand" },
-  { href: "/settings/models", label: "Models" },
   { href: "/settings/competitors", label: "Competitors" },
+  { href: "/settings/models", label: "Models" },
   { href: "/settings/integrations", label: "Integrations" },
 ] as const;
 
 type AccordionId = "dashboard" | "recommendations" | "settings";
+
+type NavItem = { href: string; label: string };
 
 function sectionFromPath(pathname: string): AccordionId | null {
   if (pathname.startsWith("/dashboard")) return "dashboard";
@@ -47,10 +49,7 @@ export function Sidenav({ companyName }: { companyName: string }) {
   const label = companyName.trim() || "Zurpaz";
 
   useEffect(() => {
-    if (!activeSection) return;
-    setOpenSections((current) =>
-      current.includes(activeSection) ? current : [...current, activeSection],
-    );
+    setOpenSections(activeSection ? [activeSection] : []);
   }, [activeSection]);
 
   function toggleAccordion(id: AccordionId) {
@@ -72,39 +71,15 @@ export function Sidenav({ companyName }: { companyName: string }) {
       </div>
 
       <nav className={styles.nav} aria-label="Main">
-        <div className={styles.navGroup}>
-          <button
-            type="button"
-            className={styles.navParent}
-            aria-expanded={isOpen("dashboard")}
-            aria-current={activeSection === "dashboard" ? "page" : undefined}
-            onClick={() => toggleAccordion("dashboard")}
-          >
-            <span>Dashboard</span>
-            <span
-              className={
-                isOpen("dashboard") ? styles.chevronOpen : styles.chevron
-              }
-              aria-hidden
-            >
-              ▾
-            </span>
-          </button>
-          {isOpen("dashboard") ? (
-            <NavChildren>
-              {DASHBOARD_CHILDREN.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={styles.navChild}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </NavChildren>
-          ) : null}
-        </div>
+        <NavSection
+          id="dashboard"
+          label="Dashboard"
+          items={DASHBOARD_CHILDREN}
+          open={isOpen("dashboard")}
+          active={activeSection === "dashboard"}
+          pathname={pathname}
+          onToggle={() => toggleAccordion("dashboard")}
+        />
 
         <Link
           href="/prompts"
@@ -114,75 +89,25 @@ export function Sidenav({ companyName }: { companyName: string }) {
           Prompts
         </Link>
 
-        <div className={styles.navGroup}>
-          <button
-            type="button"
-            className={styles.navParent}
-            aria-expanded={isOpen("recommendations")}
-            aria-current={
-              activeSection === "recommendations" ? "page" : undefined
-            }
-            onClick={() => toggleAccordion("recommendations")}
-          >
-            <span>Recommendations</span>
-            <span
-              className={
-                isOpen("recommendations") ? styles.chevronOpen : styles.chevron
-              }
-              aria-hidden
-            >
-              ▾
-            </span>
-          </button>
-          {isOpen("recommendations") ? (
-            <NavChildren>
-              {RECOMMENDATIONS_CHILDREN.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={styles.navChild}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </NavChildren>
-          ) : null}
-        </div>
+        <NavSection
+          id="recommendations"
+          label="Recommendations"
+          items={RECOMMENDATIONS_CHILDREN}
+          open={isOpen("recommendations")}
+          active={activeSection === "recommendations"}
+          pathname={pathname}
+          onToggle={() => toggleAccordion("recommendations")}
+        />
 
-        <div className={styles.navGroup}>
-          <button
-            type="button"
-            className={styles.navParent}
-            aria-expanded={isOpen("settings")}
-            aria-current={activeSection === "settings" ? "page" : undefined}
-            onClick={() => toggleAccordion("settings")}
-          >
-            <span>Settings</span>
-            <span
-              className={
-                isOpen("settings") ? styles.chevronOpen : styles.chevron
-              }
-              aria-hidden
-            >
-              ▾
-            </span>
-          </button>
-          {isOpen("settings") ? (
-            <NavChildren>
-              {SETTINGS_CHILDREN.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={styles.navChild}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </NavChildren>
-          ) : null}
-        </div>
+        <NavSection
+          id="settings"
+          label="Settings"
+          items={SETTINGS_CHILDREN}
+          open={isOpen("settings")}
+          active={activeSection === "settings"}
+          pathname={pathname}
+          onToggle={() => toggleAccordion("settings")}
+        />
       </nav>
 
       <div className={styles.navBottom}>
@@ -196,7 +121,75 @@ export function Sidenav({ companyName }: { companyName: string }) {
   );
 }
 
-function NavChildren({ children }: { children: ReactNode }) {
+function NavSection({
+  id,
+  label,
+  items,
+  open,
+  active,
+  pathname,
+  onToggle,
+}: {
+  id: AccordionId;
+  label: string;
+  items: readonly NavItem[];
+  open: boolean;
+  active: boolean;
+  pathname: string;
+  onToggle: () => void;
+}) {
+  return (
+    <div className={styles.navGroup}>
+      <button
+        type="button"
+        className={styles.navParent}
+        aria-expanded={open}
+        aria-controls={`nav-${id}`}
+        aria-current={active ? "page" : undefined}
+        onClick={onToggle}
+      >
+        <span>{label}</span>
+        <span
+          className={open ? styles.chevronOpen : styles.chevron}
+          aria-hidden
+        >
+          <NavChevron />
+        </span>
+      </button>
+      {open ? (
+        <NavChildren id={`nav-${id}`}>
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={styles.navChild}
+              aria-current={pathname === item.href ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </NavChildren>
+      ) : (
+        <div className={styles.navFlyout} id={`nav-${id}`}>
+          <div className={styles.navFlyoutPanel}>
+            {items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={styles.navFlyoutLink}
+                aria-current={pathname === item.href ? "page" : undefined}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NavChildren({ id, children }: { id?: string; children: ReactNode }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<{
     top: number;
@@ -228,7 +221,7 @@ function NavChildren({ children }: { children: ReactNode }) {
   }, [pathname, children]);
 
   return (
-    <div className={styles.navChildren} ref={listRef}>
+    <div className={styles.navChildren} ref={listRef} id={id}>
       <span
         className={
           indicator
@@ -244,5 +237,20 @@ function NavChildren({ children }: { children: ReactNode }) {
       />
       {children}
     </div>
+  );
+}
+
+function NavChevron() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.5 5.25 7 8.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

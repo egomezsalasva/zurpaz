@@ -16,12 +16,12 @@
 .sidenav {
   display: flex;
   flex-direction: column;
-  width: 200px;
+  width: 220px;
   flex-shrink: 0;
   padding: 28px 16px 24px;
   background: var(--color-bg);
   height: 100%;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .brand {
@@ -47,9 +47,58 @@
 }
 
 .navGroup {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.navFlyout {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: 0;
+  z-index: 20;
+  /* Invisible bridge keeps hover alive; panel sits 12px out. */
+  padding-left: 12px;
+}
+
+.navGroup:hover .navFlyout,
+.navGroup:focus-within .navFlyout {
+  display: block;
+}
+
+.navFlyoutPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 168px;
+  padding: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface, var(--background));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.navFlyoutLink {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navFlyoutLink:hover {
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
+  color: var(--text-primary);
+}
+
+.navFlyoutLink[aria-current="page"] {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
+  font-weight: 600;
 }
 
 .navParent,
@@ -68,6 +117,13 @@
   cursor: pointer;
 }
 
+.navParent:hover,
+.navLeaf:hover,
+.navChild:hover {
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
+  color: var(--text-primary);
+}
+
 .navParent,
 .navLeaf {
   justify-content: space-between;
@@ -75,9 +131,13 @@
   font-size: 14px;
 }
 
-.navParent[aria-current="page"],
+.navParent[aria-current="page"] {
+  color: var(--text-primary);
+}
+
 .navLeaf[aria-current="page"] {
   color: var(--text-primary);
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
   font-weight: 600;
 }
 
@@ -117,16 +177,15 @@
 
 .navChild[aria-current="page"] {
   color: var(--text-primary);
-  background: var(--background);
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
   font-weight: 600;
 }
 
 .chevron,
 .chevronOpen {
-  font-size: 10px;
-  line-height: 1;
+  display: inline-flex;
   color: var(--text-secondary);
-  transition: transform 0.15s ease;
+  transition: transform 0.2s ease;
 }
 
 .chevron {
@@ -144,7 +203,7 @@
   min-width: 0;
   min-height: 0;
   margin: 28px var(--space-5) var(--space-5);
-  margin-left: 8px;
+  margin-left: 0;
 }
 
 .content {
@@ -267,6 +326,10 @@
     width: 100%;
     height: auto;
     overflow-y: visible;
+  }
+
+  .navFlyout {
+    display: none !important;
   }
 
   .navBottom {

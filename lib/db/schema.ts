@@ -46,6 +46,8 @@ export const workspaces = pgTable("workspaces", {
     day: string;
     text: string;
     brandKey?: string;
+    /** Set when the suggestion was added as a prompt; hides it until the next day. */
+    used?: boolean;
   } | null>(),
   /** Action-plan board meta (tasks live in recommendation_tasks). */
   recommendationBoard: jsonb(

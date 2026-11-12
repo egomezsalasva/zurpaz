@@ -15,6 +15,8 @@ export type SuggestedPrompt = {
   text: string;
   /** Company + product names fingerprint so caches do not leak across brands. */
   brandKey?: string;
+  /** True after the suggestion was added as a prompt for this day. */
+  used?: boolean;
 };
 
 export function hasSuggestionContext(brand: BrandSettings): boolean {
@@ -41,11 +43,18 @@ export async function readTodaysSuggestion(input: {
     }
     return null;
   });
-  if (cached) return cached;
+  if (cached) {
+    if (cached.used || suggestionAlreadyAdded(cached.text, input.prompts)) {
+      if (!cached.used) await markSuggestionUsed(cached);
+      return null;
+    }
+    return cached;
+  }
 
   // Keep the OpenAI call outside the DB transaction.
   const text = await generateSuggestion(input).catch(() => null);
   if (!text?.trim()) return null;
+  if (suggestionAlreadyAdded(text, input.prompts)) return null;
 
   const next: SuggestedPrompt = { day, text: text.trim(), brandKey };
   return withWorkspace(async ({ workspace }) => {
@@ -56,6 +65,53 @@ export async function readTodaysSuggestion(input: {
       .where(eq(workspaces.clerkOrgId, workspace.clerkOrgId));
     return next;
   });
+}
+
+/** Hide today's suggestion after it was saved as a prompt (until the next UTC day). */
+export async function markTodaysSuggestionUsedIfMatches(
+  promptText: string,
+): Promise<void> {
+  const day = utcDay();
+  await withWorkspace(async ({ workspace }) => {
+    const stored = parseSuggested(workspace.suggestedPrompt);
+    if (!stored || stored.day !== day || stored.used) return;
+    if (!samePromptText(stored.text, promptText)) return;
+    await persistUsed(workspace.clerkOrgId, stored);
+  });
+}
+
+async function markSuggestionUsed(stored: SuggestedPrompt): Promise<void> {
+  await withWorkspace(async ({ workspace }) => {
+    const current = parseSuggested(workspace.suggestedPrompt);
+    if (
+      !current ||
+      current.day !== stored.day ||
+      current.text !== stored.text ||
+      current.used
+    ) {
+      return;
+    }
+    await persistUsed(workspace.clerkOrgId, current);
+  });
+}
+
+async function persistUsed(
+  clerkOrgId: string,
+  stored: SuggestedPrompt,
+): Promise<void> {
+  const db = getDb();
+  await db
+    .update(workspaces)
+    .set({ suggestedPrompt: { ...stored, used: true } })
+    .where(eq(workspaces.clerkOrgId, clerkOrgId));
+}
+
+function suggestionAlreadyAdded(text: string, prompts: Prompt[]): boolean {
+  return prompts.some((prompt) => samePromptText(prompt.text, text));
+}
+
+function samePromptText(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
 
 function brandKeyOf(brand: BrandSettings): string {
@@ -165,5 +221,6 @@ function parseSuggested(value: unknown): SuggestedPrompt | null {
       typeof record.brandKey === "string" && record.brandKey.length > 0
         ? record.brandKey
         : undefined,
+    used: record.used === true,
   };
 }

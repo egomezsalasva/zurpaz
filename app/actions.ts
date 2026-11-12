@@ -17,6 +17,7 @@ import {
   setCompetitorColor,
 } from "@/lib/brand";
 import { addPrompt, setPromptActive, updatePrompt } from "@/lib/prompts";
+import { markTodaysSuggestionUsedIfMatches } from "@/lib/suggested-prompt";
 
 export type ActionState = { error: string } | null;
 
@@ -37,16 +38,19 @@ export async function addPromptAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const text = String(formData.get("text") ?? "");
   try {
     await addPrompt({
-      text: String(formData.get("text") ?? ""),
+      text,
       country: String(formData.get("country") ?? ""),
       language: String(formData.get("language") ?? ""),
     });
+    await markTodaysSuggestionUsedIfMatches(text);
   } catch (error) {
     return { error: messageFrom(error) };
   }
   revalidatePath("/");
+  revalidatePath("/prompts");
   return null;
 }
 

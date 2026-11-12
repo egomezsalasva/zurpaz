@@ -16,11 +16,9 @@ export function SuggestionBox({
       <div className={styles.suggestionHead}>
         <h2 className={styles.suggestionTitle}>
           <AiSparkleIcon />
-          AI suggested prompt
+          Daily AI Suggested Prompt
         </h2>
-        <span className={styles.suggestionDay}>
-          New each day · {suggestion.day}
-        </span>
+        <span className={styles.suggestionDay}>{suggestion.day}</span>
       </div>
       <p className={styles.suggestionText}>{suggestion.text}</p>
       <button

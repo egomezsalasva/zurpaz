@@ -25,7 +25,7 @@ export function AddPromptForm({
 
   return (
     <form action={addAction} className={styles.addForm}>
-      <h2>Add a prompt</h2>
+      <h2>Add a Prompt</h2>
       <label>
         Prompt
         <textarea

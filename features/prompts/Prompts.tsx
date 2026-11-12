@@ -21,10 +21,12 @@ export function Prompts({
 
   return (
     <div className={styles.stack}>
-      <AddPromptForm draft={draft} setDraft={setDraft} />
-      {suggestion ? (
-        <SuggestionBox suggestion={suggestion} onUse={setDraft} />
-      ) : null}
+      <div className={prompts.composer}>
+        <AddPromptForm draft={draft} setDraft={setDraft} />
+        {suggestion ? (
+          <SuggestionBox suggestion={suggestion} onUse={setDraft} />
+        ) : null}
+      </div>
       <p className={styles.summary}>
         {promptItems.length} prompts, {activeCount} active
       </p>

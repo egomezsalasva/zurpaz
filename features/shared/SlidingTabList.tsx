@@ -22,8 +22,9 @@ export function SlidingTabList({
   } | null>(null);
 
   useLayoutEffect(() => {
-    const root = listRef.current;
-    if (!root) return;
+    const list = listRef.current;
+    if (!list) return;
+    const root: HTMLDivElement = list;
 
     function update() {
       const active = root.querySelector<HTMLElement>('[aria-selected="true"]');

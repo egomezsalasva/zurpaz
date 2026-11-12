@@ -42,7 +42,6 @@ export function ShareOfVoicePie({
   const brandSlice = brandLabel
     ? slices.find((slice) => slice.name === brandLabel)
     : undefined;
-  const brandScale = OUTER_BRAND / OUTER;
   const firstSlice = slices.find((slice) => slice.percent > 0);
   const defaultTip: PieTip | null =
     brandSlice && brandSlice.percent > 0
@@ -109,20 +108,37 @@ export function ShareOfVoicePie({
                 .map((slice) => {
                   if (slice.percent <= 0) return null;
                   const isBrand = slice.name === brandLabel;
+                  // Brand is a full wedge scaled out; the hole circle keeps the
+                  // inner circumference aligned while transform animates.
+                  const path = isBrand
+                    ? pieWedgePath(
+                        CENTER,
+                        CENTER,
+                        OUTER_BRAND,
+                        slice.start,
+                        slice.end,
+                      )
+                    : donutPath(
+                        CENTER,
+                        CENTER,
+                        OUTER,
+                        INNER,
+                        slice.start,
+                        slice.end,
+                      );
                   return (
                     // biome-ignore lint/a11y/noStaticElementInteractions: hover drives pie tooltips
                     <path
                       key={slice.name}
                       className={styles.pieSlice}
-                      d={slice.path}
+                      d={path}
                       fill={colorForName(slice.name, names, colors)}
                       style={
                         isBrand
                           ? {
                               transform: brandEmphasized
-                                ? `scale(${brandScale})`
-                                : "scale(1)",
-                              transformOrigin: `${CENTER}px ${CENTER}px`,
+                                ? "scale(1)"
+                                : `scale(${OUTER / OUTER_BRAND})`,
                             }
                           : undefined
                       }
@@ -246,7 +262,8 @@ function PieLegendChevron() {
 
 type PieSlice = NameShare & {
   percent: number;
-  path: string;
+  start: number;
+  end: number;
 };
 
 function formatPercent(value: number): string {
@@ -267,7 +284,7 @@ function pieSlices(shares: NameShare[]): PieSlice[] {
   return shares.map((share, index) => {
     const weight = weights[index] ?? 0;
     if (weight <= 0) {
-      return { ...share, percent: 0, path: `M ${CENTER} ${CENTER}` };
+      return { ...share, percent: 0, start: angle, end: angle };
     }
     const sweep = weight * usable;
     const start = angle + GAP / 2;
@@ -276,9 +293,43 @@ function pieSlices(shares: NameShare[]): PieSlice[] {
     return {
       ...share,
       percent: weight * 100,
-      path: donutPath(CENTER, CENTER, OUTER, INNER, start, end),
+      start,
+      end,
     };
   });
+}
+
+function pieWedgePath(
+  cx: number,
+  cy: number,
+  outer: number,
+  start: number,
+  end: number,
+): string {
+  const sweep = end - start;
+  if (sweep <= 0) return `M ${cx} ${cy}`;
+
+  if (sweep >= Math.PI * 2 - 1e-6) {
+    return [
+      `M ${cx + outer} ${cy}`,
+      `A ${outer} ${outer} 0 1 1 ${cx - outer} ${cy}`,
+      `A ${outer} ${outer} 0 1 1 ${cx + outer} ${cy}`,
+      "Z",
+    ].join(" ");
+  }
+
+  const ox0 = cx + outer * Math.cos(start);
+  const oy0 = cy + outer * Math.sin(start);
+  const ox1 = cx + outer * Math.cos(end);
+  const oy1 = cy + outer * Math.sin(end);
+  const large = sweep > Math.PI ? 1 : 0;
+
+  return [
+    `M ${cx} ${cy}`,
+    `L ${ox0} ${oy0}`,
+    `A ${outer} ${outer} 0 ${large} 1 ${ox1} ${oy1}`,
+    "Z",
+  ].join(" ");
 }
 
 function donutPath(

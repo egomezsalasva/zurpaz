@@ -57,6 +57,7 @@ export const At100: Story = {
 
 export const ColorScale: Story = {
   name: "Color scale",
+  args: { share: share(0, 10) },
   render: () => (
     <div
       style={{

@@ -13,7 +13,9 @@ import {
   dateLabel,
   timeLabel,
 } from "@/features/shared/dates/date-format";
+import { CheckMarkIcon } from "@/features/shared/icons/CheckMarkIcon";
 import { Modal } from "@/features/shared/modal/Modal";
+import { SlidingTabList } from "@/features/shared/SlidingTabList";
 import shared from "@/features/shared/shared.module.css";
 import { type Competitor, competitorAliases } from "@/lib/brand-fields";
 import { formatCost } from "@/lib/cost";
@@ -148,10 +150,10 @@ export function AnswersPanel({
             </button>
           ) : null}
         </div>
-        <div
-          className={`${styles.tabList} ${styles.answerTabs}`}
-          role="tablist"
+        <SlidingTabList
+          activeKey={answerEngine}
           aria-label="Answers by engine"
+          className={styles.answerTabs}
         >
           {ENGINES.map((engine) => {
             const hasErrors = runs.some(
@@ -190,7 +192,7 @@ export function AnswersPanel({
               </button>
             );
           })}
-        </div>
+        </SlidingTabList>
         <div className={vis.runList}>
           {running ? (
             <article className={vis.run} aria-busy="true" aria-live="polite">
@@ -254,6 +256,12 @@ export function AnswersPanel({
               run.status === "ok"
                 ? mentionRankOf(run.answer, brandNames, competitors)
                 : null;
+            const promptShare = shareOf(
+              runs.filter(
+                (item) =>
+                  item.promptId === run.promptId && item.engine === run.engine,
+              ),
+            );
             return (
               <article key={run.id} className={vis.run}>
                 <p className={vis.runMeta}>
@@ -265,41 +273,34 @@ export function AnswersPanel({
                   </span>
                   <span className={vis.runMetaStatus}>
                     <span className={vis.runMetaStatusRow}>
-                      <span
-                        className={
-                          run.status === "failed"
-                            ? `${vis.statusPill} ${vis.statusPillFailed}`
-                            : run.mentioned
-                              ? `${vis.statusPill} ${vis.mentionOn}`
-                              : `${vis.statusPill} ${vis.mentionOff}`
-                        }
-                      >
-                        {run.status === "failed"
-                          ? "Failed"
-                          : run.mentioned
-                            ? "Mentioned"
-                            : "Not mentioned"}
-                      </span>
+                      {run.status === "failed" ? (
+                        <span
+                          className={`${vis.statusPill} ${vis.statusPillFailed}`}
+                        >
+                          Failed
+                        </span>
+                      ) : run.mentioned ? (
+                        <span
+                          className={vis.mentionedCheck}
+                          aria-label="Mentioned"
+                          title="Mentioned"
+                        >
+                          <CheckMarkIcon size={13} withCircle={false} />
+                        </span>
+                      ) : null}
                       <span
                         className={vis.promptRate}
                         tabIndex={0}
                         aria-describedby={`prompt-rate-${run.id}`}
                       >
-                        {formatShare(
-                          shareOf(
-                            runs.filter(
-                              (item) =>
-                                item.promptId === run.promptId &&
-                                item.engine === run.engine,
-                            ),
-                          ),
-                        )}
+                        {formatShare(promptShare)}
                         <span
                           id={`prompt-rate-${run.id}`}
                           className={vis.promptRateTip}
                           role="tooltip"
                         >
-                          Calculated across all previous runs.
+                          Mentioned {promptShare.mentioned} /{" "}
+                          {promptShare.total} runs
                         </span>
                       </span>
                     </span>

@@ -56,12 +56,9 @@
   stroke: color-mix(in srgb, var(--color-line) 85%, var(--color-text-muted));
 }
 
-.gaugeFill {
-  stroke: #d4a017;
-}
-
 .gaugeTick {
   fill: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: 11px;
   pointer-events: none;
 }
@@ -79,7 +76,6 @@
 .gaugeValue {
   font-size: 44px;
   font-weight: 600;
-  letter-spacing: -0.05em;
   line-height: 1;
   margin: 0;
 }
@@ -89,7 +85,7 @@
   flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
   margin-top: auto;
   line-height: 1.4;
   color: var(--color-text-muted);
@@ -110,15 +106,15 @@
 }
 
 .nameToggle {
-  height: 34px;
+  height: 32px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text-secondary);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
+  box-shadow: none;
   font: inherit;
-  font-size: 14px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -128,28 +124,27 @@
 
 .nameToggle:active {
   transform: translateY(1px);
-  box-shadow: none;
 }
 
 .nameToggle:focus-visible {
-  outline: 2px solid #0f8f78;
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
 
 .mentionOn {
-  background: #0f8f78;
-  border-color: #0f8f78;
-  color: #f4fffb;
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--background);
 }
 
 .nameToggle.mentionOn {
-  border-color: #0c7a66;
-  box-shadow: 0 1px 0 #0a6554;
+  border-color: var(--text-primary);
+  box-shadow: none;
 }
 
 .nameToggle.mentionOn:hover {
-  background: #12a088;
-  border-color: #0f8f78;
+  background: color-mix(in srgb, var(--text-primary) 88%, white);
+  border-color: var(--text-primary);
 }
 
 .mentionOff {
@@ -523,6 +518,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  font-family: var(--font-mono);
   letter-spacing: 0.02em;
   text-transform: none;
   font-weight: 600;
@@ -708,6 +704,24 @@
   letter-spacing: 0.02em;
   text-transform: none;
   font-weight: 500;
+}
+
+.mentionedCheck {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--background);
+  line-height: 0;
+}
+
+.mentionedCheck svg {
+  display: block;
+  overflow: visible;
 }
 
 .statusPillFailed {

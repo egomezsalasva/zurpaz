@@ -3,6 +3,10 @@ import styles from "@/features/dashboard/visibility/visibility.module.css";
 
 const GAUGE_TICKS = [0, 20, 40, 60, 80, 100] as const;
 
+const GAUGE_RED = [225, 29, 72] as const;
+const GAUGE_YELLOW = [234, 179, 8] as const;
+const GAUGE_GREEN = [22, 163, 74] as const;
+
 export function VisibilityGauge({ share }: { share: EngineShare }) {
   const pct = share.total === 0 ? null : (share.mentioned / share.total) * 100;
   const clamped = pct === null ? 0 : Math.min(100, Math.max(0, pct));
@@ -14,6 +18,7 @@ export function VisibilityGauge({ share }: { share: EngineShare }) {
   const trackLen = Math.PI * r;
   const fillLen = (clamped / 100) * trackLen;
   const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const fillColor = gaugeFillColor(clamped);
 
   return (
     <div className={styles.gauge}>
@@ -36,9 +41,9 @@ export function VisibilityGauge({ share }: { share: EngineShare }) {
         />
         {clamped > 0 ? (
           <path
-            className={styles.gaugeFill}
             d={arc}
             fill="none"
+            stroke={fillColor}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${fillLen} ${trackLen}`}
@@ -67,4 +72,17 @@ export function VisibilityGauge({ share }: { share: EngineShare }) {
       </div>
     </div>
   );
+}
+
+/** Solid fill: red at 0%, yellow at 50%, green at 100%. */
+function gaugeFillColor(percent: number): string {
+  const t = Math.min(100, Math.max(0, percent)) / 100;
+  const [from, to, local] =
+    t <= 0.5
+      ? [GAUGE_RED, GAUGE_YELLOW, t / 0.5]
+      : [GAUGE_YELLOW, GAUGE_GREEN, (t - 0.5) / 0.5];
+  const r = Math.round(from[0] + (to[0] - from[0]) * local);
+  const g = Math.round(from[1] + (to[1] - from[1]) * local);
+  const b = Math.round(from[2] + (to[2] - from[2]) * local);
+  return `rgb(${r} ${g} ${b})`;
 }

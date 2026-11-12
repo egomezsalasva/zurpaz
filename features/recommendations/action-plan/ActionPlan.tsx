@@ -13,6 +13,7 @@ import {
   type ActionRequirement,
 } from "@/features/shared/DisabledActionTip";
 import { SoftActionTip } from "@/features/shared/SoftActionTip";
+import { SlidingTabList } from "@/features/shared/SlidingTabList";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
@@ -125,10 +126,10 @@ export function ActionPlan({
       </div>
 
       <section className={reco.recoPanel}>
-        <div
-          className={`${styles.tabList} ${styles.answerTabs}`}
-          role="tablist"
+        <SlidingTabList
+          activeKey={listTab}
           aria-label="Action plan lists"
+          className={styles.answerTabs}
         >
           <button
             type="button"
@@ -148,7 +149,7 @@ export function ActionPlan({
           >
             Closed
           </button>
-        </div>
+        </SlidingTabList>
 
         <div className={reco.recoSection} role="tabpanel">
           {!actionPlanReady ? (

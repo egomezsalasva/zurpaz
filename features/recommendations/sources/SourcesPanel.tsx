@@ -11,6 +11,7 @@ import {
   type ActionRequirement,
 } from "@/features/shared/DisabledActionTip";
 import { SourceCard } from "@/features/recommendations/sources/SourceCard";
+import { SlidingTabList } from "@/features/shared/SlidingTabList";
 import type { OpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
 import type { OpportunitySource } from "@/lib/recommendation-sources";
 import styles from "@/app/page.module.css";
@@ -103,10 +104,10 @@ export function SourcesPanel({
       ) : null}
 
       <section className={reco.recoPanel}>
-        <div
-          className={`${styles.tabList} ${styles.answerTabs}`}
-          role="tablist"
+        <SlidingTabList
+          activeKey={listTab}
           aria-label="Source lists"
+          className={styles.answerTabs}
         >
           <button
             type="button"
@@ -126,7 +127,7 @@ export function SourcesPanel({
           >
             Closed
           </button>
-        </div>
+        </SlidingTabList>
 
         <div className={reco.recoSection} role="tabpanel">
           {!sourcesReady ? (

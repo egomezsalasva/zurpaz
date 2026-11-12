@@ -469,6 +469,31 @@
   border-bottom: 1px solid var(--line);
 }
 
+.slidingTabs {
+  position: relative;
+}
+
+.slidingTabs .tab[aria-selected="true"] {
+  border-bottom-color: transparent;
+}
+
+.tabIndicator {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left 0.22s ease,
+    width 0.22s ease,
+    opacity 0.18s ease;
+}
+
+.tabIndicatorVisible {
+  opacity: 1;
+}
+
 .engineLogo {
   flex-shrink: 0;
   width: 14px;

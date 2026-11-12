@@ -33,13 +33,13 @@ export function RecommendationsOverview({
       ))}
       <div className={reco.recoMetricDivider} aria-hidden />
       <div className={reco.recoMetric}>
-        <MetricLabel tip="When the action plan was last generated (UTC)">
+        <MetricLabel tip="When the action plan was last generated">
           Action Plan
         </MetricLabel>
         {boardUpdatedAt ? (
           <strong className={reco.recoMetricDateTime}>
-            <span>{formatDate(boardUpdatedAt)}</span>
-            <span>{`${formatTime(boardUpdatedAt)} UTC`}</span>
+            <span suppressHydrationWarning>{formatDate(boardUpdatedAt)}</span>
+            <span suppressHydrationWarning>{formatTime(boardUpdatedAt)}</span>
           </strong>
         ) : (
           <strong className={reco.recoMetricDateTime}>
@@ -48,13 +48,13 @@ export function RecommendationsOverview({
         )}
       </div>
       <div className={reco.recoMetric}>
-        <MetricLabel tip="Last opportunity-source discovery (UTC)">
+        <MetricLabel tip="Last opportunity-source discovery">
           Sources
         </MetricLabel>
         {lastDiscoveredAt ? (
           <strong className={reco.recoMetricDateTime}>
-            <span>{formatDate(lastDiscoveredAt)}</span>
-            <span>{`${formatTime(lastDiscoveredAt)} UTC`}</span>
+            <span suppressHydrationWarning>{formatDate(lastDiscoveredAt)}</span>
+            <span suppressHydrationWarning>{formatTime(lastDiscoveredAt)}</span>
           </strong>
         ) : (
           <strong className={reco.recoMetricDateTime}>

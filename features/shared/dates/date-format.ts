@@ -1,22 +1,20 @@
+/** Formats use the viewer's local timezone (no forced UTC). */
 export const timeLabel = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
   hourCycle: "h23",
 });
 
 export const dateLabel = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
-  timeZone: "UTC",
 });
 
 export const clockLabel = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
   hourCycle: "h23",
 });
 
@@ -24,14 +22,12 @@ const dateParts = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
-  timeZone: "UTC",
 });
 
 const timeParts = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
-  timeZone: "UTC",
 });
 
 export function formatDate(value: string | Date): string {

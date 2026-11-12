@@ -116,7 +116,7 @@ export function downloadVisibilityPdf({
                         (run) => run.sampleId === sample.sampleId,
                       );
                       return `<tr>
-                        <td>${escapeHtml(timeLabel.format(new Date(sample.startedAt)))} UTC</td>
+                        <td>${escapeHtml(timeLabel.format(new Date(sample.startedAt)))}</td>
                         <td>${escapeHtml(formatShare(shareOf(sampleRuns)))}</td>
                         ${ENGINES.map((engine) => {
                           const point = sample[engine];
@@ -154,7 +154,7 @@ export function downloadVisibilityPdf({
   </head>
   <body>
     <h1>${escapeHtml(brandName)} visibility</h1>
-    <p class="sub">Filter: ${escapeHtml(filterLabel(filter))} · Generated ${escapeHtml(timeLabel.format(new Date()))} UTC</p>
+    <p class="sub">Filter: ${escapeHtml(filterLabel(filter))} · Generated ${escapeHtml(timeLabel.format(new Date()))}</p>
     ${sections.join("")}
   </body>
 </html>`;

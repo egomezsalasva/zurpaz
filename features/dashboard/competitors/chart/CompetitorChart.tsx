@@ -88,7 +88,9 @@ export function CompetitorChart({
                     {tip.sample.rates[tip.name]?.mentioned ?? 0} of{" "}
                     {tip.sample.rates[tip.name]?.total ?? 0}
                   </p>
-                  <p>{timeLabel.format(new Date(tip.sample.startedAt))} UTC</p>
+                  <p suppressHydrationWarning>
+                    {timeLabel.format(new Date(tip.sample.startedAt))}
+                  </p>
                 </>
               ),
             }
@@ -206,10 +208,10 @@ export function CompetitorChart({
                     y={height - 18}
                     textAnchor="middle"
                   >
-                    <tspan x={xCenter(index)}>
+                    <tspan x={xCenter(index)} suppressHydrationWarning>
                       {dateLabel.format(new Date(sample.startedAt))}
                     </tspan>
-                    <tspan x={xCenter(index)} dy="12">
+                    <tspan x={xCenter(index)} dy="12" suppressHydrationWarning>
                       {clockLabel.format(new Date(sample.startedAt))}
                     </tspan>
                   </text>
@@ -224,7 +226,7 @@ export function CompetitorChart({
                     {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG chart dots are the hover targets */}
                     <circle
                       className={chart.hit}
-                      aria-label={`${name} · ${formatNameShare({ ...share, name })} · ${timeLabel.format(new Date(sample.startedAt))} UTC`}
+                      aria-label={`${name} · ${formatNameShare({ ...share, name })} · ${timeLabel.format(new Date(sample.startedAt))}`}
                       cx={xAt(sample, index, name)}
                       cy={yAt(ratePercent(share))}
                       r={

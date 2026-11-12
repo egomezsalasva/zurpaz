@@ -81,8 +81,8 @@ export function RunChart({
               content:
                 tip.engine === null ? (
                   <>
-                    <p>
-                      {timeLabel.format(new Date(tip.sample.startedAt))} UTC
+                    <p suppressHydrationWarning>
+                      {timeLabel.format(new Date(tip.sample.startedAt))}
                     </p>
                     <p>
                       {formatCost(sampleCost(tip.sample), {
@@ -104,8 +104,8 @@ export function RunChart({
                         estimated: tip.sample[tip.engine].costEstimated,
                       })}
                     </p>
-                    <p>
-                      {timeLabel.format(new Date(tip.sample.startedAt))} UTC
+                    <p suppressHydrationWarning>
+                      {timeLabel.format(new Date(tip.sample.startedAt))}
                     </p>
                   </>
                 ),
@@ -201,10 +201,10 @@ export function RunChart({
                   y={height - 22}
                   textAnchor="middle"
                 >
-                  <tspan x={xCenter(index)}>
+                  <tspan x={xCenter(index)} suppressHydrationWarning>
                     {dateLabel.format(new Date(sample.startedAt))}
                   </tspan>
-                  <tspan x={xCenter(index)} dy="12">
+                  <tspan x={xCenter(index)} dy="12" suppressHydrationWarning>
                     {clockLabel.format(new Date(sample.startedAt))}
                   </tspan>
                 </text>
@@ -347,7 +347,7 @@ function dotClass(engine: Engine, point: EngineSample): string {
 }
 
 function runTipText(sample: SamplePoint): string {
-  const when = `${timeLabel.format(new Date(sample.startedAt))} UTC`;
+  const when = timeLabel.format(new Date(sample.startedAt));
   return `${when} · ${formatCost(sampleCost(sample), {
     estimated: sampleCostEstimated(sample),
   })}`;
@@ -365,5 +365,5 @@ function tipText(sample: SamplePoint, engine: Engine): string {
     : engineLabel(engine);
   return `${name} · ${rateText(point)} · ${formatCost(point.costUsd, {
     estimated: point.costEstimated,
-  })} · ${timeLabel.format(new Date(sample.startedAt))} UTC`;
+  })} · ${timeLabel.format(new Date(sample.startedAt))}`;
 }

@@ -118,9 +118,11 @@ export function AnswersPanel({
           <div className={vis.answersHeadMain}>
             <h2>Answers</h2>
             <p className={vis.activeRun}>
-              <span>{dateLabel.format(new Date(activeSample.startedAt))}</span>
-              <span>
-                {clockLabel.format(new Date(activeSample.startedAt))} UTC
+              <span suppressHydrationWarning>
+                {dateLabel.format(new Date(activeSample.startedAt))}
+              </span>
+              <span suppressHydrationWarning>
+                {clockLabel.format(new Date(activeSample.startedAt))}
               </span>
               {sampleComplete ? (
                 <span>
@@ -267,8 +269,8 @@ export function AnswersPanel({
                 <p className={vis.runMeta}>
                   <span className={vis.runMetaMain}>
                     <span>{engineLabel(run.engine)}</span>
-                    <time dateTime={run.createdAt}>
-                      {timeLabel.format(new Date(run.createdAt))} UTC
+                    <time dateTime={run.createdAt} suppressHydrationWarning>
+                      {timeLabel.format(new Date(run.createdAt))}
                     </time>
                   </span>
                   <span className={vis.runMetaStatus}>

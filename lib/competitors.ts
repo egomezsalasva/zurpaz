@@ -105,47 +105,57 @@ export function formatNameShare(share: NameShare): string {
   return formatShare(share);
 }
 
-function shareRate(share: NameShare): number {
-  if (share.total === 0) return -1;
-  return share.mentioned / share.total;
-}
-
 /**
- * Brand row plus the `limit` competitors closest to the brand's share rate.
- * Rows keep overall share-of-voice order. `extra` is everyone else.
+ * Collapsed window of `limit` neighbors around the brand in rate-desc order
+ * (2 above / 2 below when possible; clamped at the ends). `above` / `below`
+ * are the higher/lower rows revealed on expand; `extra` is both combined.
  */
 export function closestShareOfVoiceRows(
   shares: NameShare[],
   brandName: string | undefined,
   limit = 4,
-): { preview: NameShare[]; extra: NameShare[] } {
-  if (!brandName || shares.length <= limit + 1) {
-    return { preview: shares, extra: [] };
+): {
+  above: NameShare[];
+  preview: NameShare[];
+  below: NameShare[];
+  extra: NameShare[];
+} {
+  const previewCount = limit + 1;
+  if (shares.length <= previewCount) {
+    return { above: [], preview: shares, below: [], extra: [] };
   }
-  const brand = shares.find((share) => sameName(share.name, brandName));
-  if (!brand) {
-    return {
-      preview: shares.slice(0, limit + 1),
-      extra: shares.slice(limit + 1),
-    };
+
+  let start = 0;
+  if (brandName) {
+    const brandIndex = shares.findIndex((share) =>
+      sameName(share.name, brandName),
+    );
+    if (brandIndex >= 0) {
+      const before = Math.floor(limit / 2);
+      const after = limit - before;
+      start = brandIndex - before;
+      let end = brandIndex + after + 1;
+      if (start < 0) {
+        end -= start;
+        start = 0;
+      }
+      if (end > shares.length) {
+        start -= end - shares.length;
+        end = shares.length;
+      }
+      start = Math.max(0, start);
+    }
   }
-  const brandRate = shareRate(brand);
-  const closestNames = new Set(
-    [...shares]
-      .filter((share) => !sameName(share.name, brandName))
-      .sort((left, right) => {
-        const leftDistance = Math.abs(shareRate(left) - brandRate);
-        const rightDistance = Math.abs(shareRate(right) - brandRate);
-        if (leftDistance !== rightDistance) return leftDistance - rightDistance;
-        return left.name.localeCompare(right.name);
-      })
-      .slice(0, limit)
-      .map((share) => share.name),
-  );
-  closestNames.add(brand.name);
+
+  const end = start + previewCount;
+  const above = shares.slice(0, start);
+  const preview = shares.slice(start, end);
+  const below = shares.slice(end);
   return {
-    preview: shares.filter((share) => closestNames.has(share.name)),
-    extra: shares.filter((share) => !closestNames.has(share.name)),
+    above,
+    preview,
+    below,
+    extra: [...above, ...below],
   };
 }
 

@@ -173,22 +173,100 @@ describe("pickDistinctColor", () => {
 });
 
 describe("closestShareOfVoiceRows", () => {
-  it("keeps brand and the closest competitors by share rate", () => {
-    const shares = [
-      { name: "FarAhead", mentioned: 10, total: 10 },
-      { name: "Brand", mentioned: 5, total: 10 },
-      { name: "Near", mentioned: 4, total: 10 },
-      { name: "AlsoNear", mentioned: 6, total: 10 },
-      { name: "Mid", mentioned: 2, total: 10 },
-      { name: "Far", mentioned: 0, total: 10 },
+  const shares = [
+    { name: "A", mentioned: 10, total: 10 },
+    { name: "B", mentioned: 9, total: 10 },
+    { name: "C", mentioned: 8, total: 10 },
+    { name: "D", mentioned: 7, total: 10 },
+    { name: "E", mentioned: 6, total: 10 },
+    { name: "F", mentioned: 5, total: 10 },
+    { name: "G", mentioned: 4, total: 10 },
+  ];
+
+  it("shows brand plus next 4 when brand is first", () => {
+    const list = [
+      { name: "Brand", mentioned: 10, total: 10 },
+      ...shares.map((share, index) => ({
+        ...share,
+        mentioned: 9 - index,
+      })),
     ];
-    const { preview, extra } = closestShareOfVoiceRows(shares, "Brand", 2);
+    const { above, preview, below, extra } = closestShareOfVoiceRows(
+      list,
+      "Brand",
+      4,
+    );
+    expect(above).toEqual([]);
     expect(preview.map((item) => item.name)).toEqual([
       "Brand",
-      "Near",
-      "AlsoNear",
+      "A",
+      "B",
+      "C",
+      "D",
     ]);
-    expect(extra.map((item) => item.name)).toEqual(["FarAhead", "Mid", "Far"]);
+    expect(below.map((item) => item.name)).toEqual(["E", "F", "G"]);
+    expect(extra.map((item) => item.name)).toEqual(["E", "F", "G"]);
+  });
+
+  it("shows 1 above and 3 below when brand is second", () => {
+    const { above, preview, below } = closestShareOfVoiceRows(
+      [
+        shares[0],
+        { name: "Brand", mentioned: 8.5, total: 10 },
+        ...shares.slice(1),
+      ],
+      "Brand",
+      4,
+    );
+    expect(above).toEqual([]);
+    expect(preview.map((item) => item.name)).toEqual([
+      "A",
+      "Brand",
+      "B",
+      "C",
+      "D",
+    ]);
+    expect(below.map((item) => item.name)).toEqual(["E", "F", "G"]);
+  });
+
+  it("shows 2 above and 2 below when brand is in the middle", () => {
+    const { above, preview, below, extra } = closestShareOfVoiceRows(
+      [
+        ...shares.slice(0, 3),
+        { name: "Brand", mentioned: 6.5, total: 10 },
+        ...shares.slice(3),
+      ],
+      "Brand",
+      4,
+    );
+    expect(above.map((item) => item.name)).toEqual(["A"]);
+    expect(preview.map((item) => item.name)).toEqual([
+      "B",
+      "C",
+      "Brand",
+      "D",
+      "E",
+    ]);
+    expect(below.map((item) => item.name)).toEqual(["F", "G"]);
+    expect(extra.map((item) => item.name)).toEqual(["A", "F", "G"]);
+  });
+
+  it("shows 4 above when brand is last", () => {
+    const { above, preview, below, extra } = closestShareOfVoiceRows(
+      [...shares, { name: "Brand", mentioned: 0, total: 10 }],
+      "Brand",
+      4,
+    );
+    expect(above.map((item) => item.name)).toEqual(["A", "B", "C"]);
+    expect(preview.map((item) => item.name)).toEqual([
+      "D",
+      "E",
+      "F",
+      "G",
+      "Brand",
+    ]);
+    expect(below).toEqual([]);
+    expect(extra.map((item) => item.name)).toEqual(["A", "B", "C"]);
   });
 });
 

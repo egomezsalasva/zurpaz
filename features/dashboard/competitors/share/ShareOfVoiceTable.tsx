@@ -27,7 +27,11 @@ export function ShareOfVoiceTable({
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 }) {
-  const { preview, extra } = closestShareOfVoiceRows(shares, brandName, 4);
+  const { above, preview, below, extra } = closestShareOfVoiceRows(
+    shares,
+    brandName,
+    4,
+  );
 
   return (
     <div className={styles.shareAccordion}>
@@ -38,34 +42,36 @@ export function ShareOfVoiceTable({
             <th scope="col">Share of Voice</th>
           </tr>
         </thead>
-        <tbody>
-          {preview.map((share) => (
-            <ShareRow
-              key={share.name}
-              share={share}
-              names={names}
-              colors={colors}
-              brandName={brandName}
-              active={focusNames.includes(share.name)}
-              onToggleFocus={onToggleFocus}
-            />
-          ))}
-        </tbody>
+        {above.length === 0 ? (
+          <tbody>
+            {preview.map((share) => (
+              <ShareRow
+                key={share.name}
+                share={share}
+                names={names}
+                colors={colors}
+                brandName={brandName}
+                active={focusNames.includes(share.name)}
+                onToggleFocus={onToggleFocus}
+              />
+            ))}
+          </tbody>
+        ) : null}
       </table>
 
-      {extra.length > 0 ? (
+      {above.length > 0 ? (
         <>
           <div
             className={
               expanded ? styles.pieLegendPanelOpen : styles.pieLegendPanel
             }
-            id="share-of-voice-extra"
+            id="share-of-voice-above"
             aria-hidden={!expanded}
           >
             <div className={styles.pieLegendPanelInner}>
               <table className={styles.shareTableExtra}>
                 <tbody>
-                  {extra.map((share) => (
+                  {above.map((share) => (
                     <ShareRow
                       key={share.name}
                       share={share}
@@ -80,26 +86,77 @@ export function ShareOfVoiceTable({
               </table>
             </div>
           </div>
-          <button
-            type="button"
-            className={styles.pieLegendToggle}
-            aria-expanded={expanded}
-            aria-controls="share-of-voice-extra"
-            aria-label={
-              expanded ? "Hide other competitors" : "Show all competitors"
-            }
-            onClick={() => onExpandedChange(!expanded)}
-          >
-            <span
-              className={
-                expanded ? styles.pieLegendChevronOpen : styles.pieLegendChevron
-              }
-              aria-hidden
-            >
-              <ShareExpandChevron />
-            </span>
-          </button>
+          <table className={styles.shareTableExtra}>
+            <tbody>
+              {preview.map((share) => (
+                <ShareRow
+                  key={share.name}
+                  share={share}
+                  names={names}
+                  colors={colors}
+                  brandName={brandName}
+                  active={focusNames.includes(share.name)}
+                  onToggleFocus={onToggleFocus}
+                />
+              ))}
+            </tbody>
+          </table>
         </>
+      ) : null}
+
+      {below.length > 0 ? (
+        <div
+          className={
+            expanded ? styles.pieLegendPanelOpen : styles.pieLegendPanel
+          }
+          id="share-of-voice-below"
+          aria-hidden={!expanded}
+        >
+          <div className={styles.pieLegendPanelInner}>
+            <table className={styles.shareTableExtra}>
+              <tbody>
+                {below.map((share) => (
+                  <ShareRow
+                    key={share.name}
+                    share={share}
+                    names={names}
+                    colors={colors}
+                    brandName={brandName}
+                    active={focusNames.includes(share.name)}
+                    onToggleFocus={onToggleFocus}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {extra.length > 0 ? (
+        <button
+          type="button"
+          className={styles.pieLegendToggle}
+          aria-expanded={expanded}
+          aria-controls={[
+            above.length > 0 ? "share-of-voice-above" : null,
+            below.length > 0 ? "share-of-voice-below" : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          aria-label={
+            expanded ? "Hide other competitors" : "Show all competitors"
+          }
+          onClick={() => onExpandedChange(!expanded)}
+        >
+          <span
+            className={
+              expanded ? styles.pieLegendChevronOpen : styles.pieLegendChevron
+            }
+            aria-hidden
+          >
+            <ShareExpandChevron />
+          </span>
+        </button>
       ) : null}
     </div>
   );

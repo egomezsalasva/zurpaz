@@ -18,13 +18,28 @@ export function Prompts({
 }) {
   const activeCount = promptItems.filter((prompt) => prompt.active).length;
   const [draft, setDraft] = useState("");
+  const [suggestionAdded, setSuggestionAdded] = useState(
+    suggestion?.used === true,
+  );
 
   return (
     <div className={styles.stack}>
       <div className={prompts.composer}>
-        <AddPromptForm draft={draft} setDraft={setDraft} />
+        <AddPromptForm
+          draft={draft}
+          setDraft={setDraft}
+          suggestionText={suggestion?.used ? undefined : suggestion?.text}
+          onSuggestionAdded={() => {
+            setSuggestionAdded(true);
+            setDraft("");
+          }}
+        />
         {suggestion ? (
-          <SuggestionBox suggestion={suggestion} onUse={setDraft} />
+          <SuggestionBox
+            suggestion={suggestion}
+            added={suggestionAdded || suggestion.used === true}
+            onUse={setDraft}
+          />
         ) : null}
       </div>
       <p className={styles.summary}>

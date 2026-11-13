@@ -1,32 +1,74 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { AiSparkleIcon } from "@/features/prompts/icons/AiSparkleIcon";
+import { CheckMarkIcon } from "@/features/shared/icons/CheckMarkIcon";
 import type { SuggestedPrompt } from "@/lib/suggested-prompt";
 import styles from "@/features/prompts/prompts.module.css";
 
+const VISIBLE_AFTER_SLIDE_PX = 82;
+
 export function SuggestionBox({
   suggestion,
+  added,
   onUse,
 }: {
   suggestion: SuggestedPrompt;
+  added: boolean;
   onUse: (text: string) => void;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [collapseBy, setCollapseBy] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!added || !boxRef.current) {
+      setCollapseBy(0);
+      return;
+    }
+    // Transform doesn't free layout space — pull following content up.
+    setCollapseBy(
+      Math.max(0, boxRef.current.offsetHeight - VISIBLE_AFTER_SLIDE_PX),
+    );
+  }, [added]);
+
   return (
-    <div className={styles.suggestionBox}>
-      <div className={styles.suggestionHead}>
-        <h2 className={styles.suggestionTitle}>
-          <AiSparkleIcon />
-          Daily AI Suggested Prompt
-        </h2>
-        <span className={styles.suggestionDay}>{suggestion.day}</span>
+    <div
+      ref={boxRef}
+      className={
+        added
+          ? `${styles.suggestionBox} ${styles.suggestionBoxAdded}`
+          : styles.suggestionBox
+      }
+      style={added ? { marginBottom: -collapseBy } : undefined}
+    >
+      <div className={styles.suggestionContent} aria-hidden={added}>
+        <div className={styles.suggestionHead}>
+          <h2 className={styles.suggestionTitle}>
+            <AiSparkleIcon />
+            Daily AI Suggested Prompt
+          </h2>
+          <span className={styles.suggestionDay}>{suggestion.day}</span>
+        </div>
+        <p className={styles.suggestionText}>{suggestion.text}</p>
       </div>
-      <p className={styles.suggestionText}>{suggestion.text}</p>
       <button
         type="button"
-        className={styles.suggestionUse}
-        onClick={() => onUse(suggestion.text)}
+        className={added ? styles.suggestionAdded : styles.suggestionUse}
+        disabled={added}
+        onClick={() => {
+          if (!added) onUse(suggestion.text);
+        }}
       >
-        Use suggestion
+        {added ? (
+          <>
+            <span className={styles.suggestionAddedCheck} aria-hidden>
+              <CheckMarkIcon size={12} withCircle={false} />
+            </span>
+            Daily Suggestion Added
+          </>
+        ) : (
+          "Use suggestion"
+        )}
       </button>
     </div>
   );

@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, type Dispatch, type SetStateAction } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { addPromptAction } from "@/app/actions";
 import {
   COUNTRIES,
@@ -14,17 +20,42 @@ import page from "@/app/page.module.css";
 export function AddPromptForm({
   draft,
   setDraft,
+  suggestionText,
+  onSuggestionAdded,
 }: {
   draft: string;
   setDraft: Dispatch<SetStateAction<string>>;
+  suggestionText?: string;
+  onSuggestionAdded?: () => void;
 }) {
   const [addState, addAction, addPending] = useActionState(
     addPromptAction,
     null,
   );
+  const wasPending = useRef(false);
+  const pendingSuggestionAdd = useRef(false);
+
+  useEffect(() => {
+    if (wasPending.current && !addPending) {
+      if (!addState?.error && pendingSuggestionAdd.current) {
+        onSuggestionAdded?.();
+      }
+      pendingSuggestionAdd.current = false;
+    }
+    wasPending.current = addPending;
+  }, [addPending, addState, onSuggestionAdded]);
 
   return (
-    <form action={addAction} className={styles.addForm}>
+    <form
+      action={addAction}
+      className={styles.addForm}
+      onSubmit={() => {
+        pendingSuggestionAdd.current = Boolean(
+          suggestionText &&
+            draft.trim().toLowerCase() === suggestionText.trim().toLowerCase(),
+        );
+      }}
+    >
       <h2>Add a Prompt</h2>
       <label>
         Prompt

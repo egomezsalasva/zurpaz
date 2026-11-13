@@ -46,7 +46,8 @@ export async function readTodaysSuggestion(input: {
   if (cached) {
     if (cached.used || suggestionAlreadyAdded(cached.text, input.prompts)) {
       if (!cached.used) await markSuggestionUsed(cached);
-      return null;
+      // Return used so the UI can show the collapsed “added” state.
+      return { ...cached, used: true };
     }
     return cached;
   }
@@ -54,7 +55,9 @@ export async function readTodaysSuggestion(input: {
   // Keep the OpenAI call outside the DB transaction.
   const text = await generateSuggestion(input).catch(() => null);
   if (!text?.trim()) return null;
-  if (suggestionAlreadyAdded(text, input.prompts)) return null;
+  if (suggestionAlreadyAdded(text, input.prompts)) {
+    return { day, text: text.trim(), brandKey, used: true };
+  }
 
   const next: SuggestedPrompt = { day, text: text.trim(), brandKey };
   return withWorkspace(async ({ workspace }) => {

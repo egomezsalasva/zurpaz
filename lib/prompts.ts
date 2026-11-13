@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import {
   isCountry,
   isLanguage,
@@ -16,7 +16,7 @@ export async function readPrompts(): Promise<Prompt[]> {
       .select()
       .from(prompts)
       .where(eq(prompts.workspaceId, workspace.id))
-      .orderBy(asc(prompts.createdAt));
+      .orderBy(desc(prompts.createdAt));
     return rows.map(toPrompt);
   });
 }

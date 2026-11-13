@@ -427,6 +427,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
 }
 
 .runLoadingBody {

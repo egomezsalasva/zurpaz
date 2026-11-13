@@ -39,6 +39,8 @@ export function Competitors({
   const [stickyHeight, setStickyHeight] = useState<number | undefined>(
     undefined,
   );
+  // Wait until panel height is applied so the fill chart doesn't mount short then jump.
+  const [chartSized, setChartSized] = useState(false);
   const { extra: shareExtra } = closestShareOfVoiceRows(
     shares,
     brandNames[0],
@@ -58,12 +60,16 @@ export function Competitors({
 
   useLayoutEffect(() => {
     const panel = document.querySelector("[data-app-panel]");
-    if (!(panel instanceof HTMLElement)) return;
+    if (!(panel instanceof HTMLElement)) {
+      setChartSized(true);
+      return;
+    }
     const mobile = window.matchMedia("(max-width: 720px)");
 
     const update = () => {
       if (mobile.matches) {
         setStickyHeight(undefined);
+        setChartSized(true);
         return;
       }
       const computed = getComputedStyle(panel);
@@ -71,6 +77,7 @@ export function Competitors({
         (Number.parseFloat(computed.paddingTop) || 0) +
         (Number.parseFloat(computed.paddingBottom) || 0);
       setStickyHeight(Math.max(240, Math.round(panel.clientHeight - pad)));
+      setChartSized(true);
     };
 
     update();
@@ -209,7 +216,7 @@ export function Competitors({
                   tone="onLight"
                 />
               </div>
-            ) : (
+            ) : chartSized ? (
               <CompetitorChart
                 samples={samples}
                 names={names}
@@ -218,7 +225,7 @@ export function Competitors({
                 focusNames={focusNames}
                 mutedNames={mutedChartNames}
               />
-            )}
+            ) : null}
           </div>
         </section>
       </div>

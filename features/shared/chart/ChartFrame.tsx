@@ -6,6 +6,7 @@ import {
   type RefObject,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -87,12 +88,17 @@ export function ChartFrame({
   const rangeRef = useRef(targetRange);
   const [range, setRange] = useState(targetRange);
 
-  useEffect(() => {
+  // Measure before paint so fill charts don't first draw at heightProp then jump.
+  useLayoutEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const update = () => {
       const rect = wrap.getBoundingClientRect();
-      setBox({ width: rect.width, height: rect.height });
+      setBox((prev) =>
+        prev.width === rect.width && prev.height === rect.height
+          ? prev
+          : { width: rect.width, height: rect.height },
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -121,11 +127,14 @@ export function ChartFrame({
     return () => cancelAnimationFrame(frame);
   }, [targetRange.yMin, targetRange.yMax]);
 
+  const measured = box.width > 0 && box.height > 0;
   const chartWidth = box.width;
   const height =
-    fill && box.width > 0 && box.height > 0
+    fill && measured
       ? Math.max(heightProp, Math.round(width * (box.height / box.width)))
       : heightProp;
+  // Fill mode: wait for a real box so the viewBox aspect matches the container.
+  const showPlot = !fill || measured;
   const padLeft = DEFAULT_PAD_LEFT;
   const padRight = DEFAULT_PAD_RIGHT;
   const padTop = DEFAULT_PAD_TOP;
@@ -176,39 +185,41 @@ export function ChartFrame({
       }
       ref={wrapRef}
     >
-      <svg
-        className={fill ? `${chart.chart} ${chart.chartFill}` : chart.chart}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={ariaLabel}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect
-              x={padLeft}
-              y={padTop}
-              width={innerWidth}
-              height={innerHeight}
-            />
-          </clipPath>
-        </defs>
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line
-              className={chart.gridLine}
-              x1={padLeft}
-              x2={width - padRight}
-              y1={yAt(tick)}
-              y2={yAt(tick)}
-            />
-            <text className={chart.axisLabel} x={0} y={yAt(tick) + 4}>
-              {formatTick(tick)}
-            </text>
-          </g>
-        ))}
-        {children(layout)}
-      </svg>
-      {tip ? (
+      {showPlot ? (
+        <svg
+          className={fill ? `${chart.chart} ${chart.chartFill}` : chart.chart}
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={ariaLabel}
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect
+                x={padLeft}
+                y={padTop}
+                width={innerWidth}
+                height={innerHeight}
+              />
+            </clipPath>
+          </defs>
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line
+                className={chart.gridLine}
+                x1={padLeft}
+                x2={width - padRight}
+                y1={yAt(tick)}
+                y2={yAt(tick)}
+              />
+              <text className={chart.axisLabel} x={0} y={yAt(tick) + 4}>
+                {formatTick(tick)}
+              </text>
+            </g>
+          ))}
+          {children(layout)}
+        </svg>
+      ) : null}
+      {tip && showPlot ? (
         <div
           className={`${chart.tip} ${tipAlignClass(tip.align)}`}
           style={{ left: tip.left, top: tip.top }}

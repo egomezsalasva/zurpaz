@@ -11,14 +11,17 @@ const VISIBLE_AFTER_SLIDE_PX = 82;
 export function SuggestionBox({
   suggestion,
   added,
+  alreadyInInput,
   onUse,
 }: {
   suggestion: SuggestedPrompt;
   added: boolean;
+  alreadyInInput: boolean;
   onUse: (text: string) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [collapseBy, setCollapseBy] = useState(0);
+  const canUse = !added && !alreadyInInput;
 
   useLayoutEffect(() => {
     if (!added || !boxRef.current) {
@@ -49,14 +52,31 @@ export function SuggestionBox({
           </h2>
           <span className={styles.suggestionDay}>{suggestion.day}</span>
         </div>
-        <p className={styles.suggestionText}>{suggestion.text}</p>
+        <p
+          className={
+            canUse
+              ? styles.suggestionText
+              : `${styles.suggestionText} ${styles.suggestionTextDisabled}`
+          }
+          draggable={canUse}
+          onDragStart={(event) => {
+            if (!canUse) {
+              event.preventDefault();
+              return;
+            }
+            event.dataTransfer.setData("text/plain", suggestion.text);
+            event.dataTransfer.effectAllowed = "copy";
+          }}
+        >
+          {suggestion.text}
+        </p>
       </div>
       <button
         type="button"
         className={added ? styles.suggestionAdded : styles.suggestionUse}
-        disabled={added}
+        disabled={!canUse}
         onClick={() => {
-          if (!added) onUse(suggestion.text);
+          if (canUse) onUse(suggestion.text);
         }}
       >
         {added ? (

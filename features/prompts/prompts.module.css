@@ -139,9 +139,16 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--color-surface) 55%, transparent);
   line-height: 1.45;
+  cursor: grab;
+}
+
+.suggestionText:active {
+  cursor: grabbing;
+}
+
+.suggestionTextDisabled {
   cursor: default;
-  pointer-events: none;
-  user-select: none;
+  opacity: 0.72;
 }
 
 .suggestionUse,

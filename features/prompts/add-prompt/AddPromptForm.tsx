@@ -65,6 +65,17 @@ export function AddPromptForm({
           rows={3}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const text = event.dataTransfer.getData("text/plain").trim();
+            if (text && text.toLowerCase() !== draft.trim().toLowerCase()) {
+              setDraft(text);
+            }
+          }}
         />
       </label>
       <div className={styles.fields}>

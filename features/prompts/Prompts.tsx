@@ -21,6 +21,10 @@ export function Prompts({
   const [suggestionAdded, setSuggestionAdded] = useState(
     suggestion?.used === true,
   );
+  const suggestionInDraft = Boolean(
+    suggestion &&
+      draft.trim().toLowerCase() === suggestion.text.trim().toLowerCase(),
+  );
 
   return (
     <div className={styles.stack}>
@@ -38,6 +42,7 @@ export function Prompts({
           <SuggestionBox
             suggestion={suggestion}
             added={suggestionAdded || suggestion.used === true}
+            alreadyInInput={suggestionInDraft}
             onUse={setDraft}
           />
         ) : null}

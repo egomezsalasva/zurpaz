@@ -40,46 +40,84 @@
   display: flex;
   width: min(100%, 40rem);
   flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
 }
 
-.brandRow {
+.wordmarkLabel {
   display: flex;
   align-items: center;
-  gap: 0.55em;
+  justify-content: center;
+  color: var(--color-fg);
   animation: riseIn 0.7s ease-out both;
 }
 
-.brandRow > svg {
-  width: clamp(1.575rem, 4.5vw, 2.625rem);
-  height: clamp(1.575rem, 4.5vw, 2.625rem);
-  flex-shrink: 0;
+.wordmark {
+  display: block;
+  width: auto;
+  height: clamp(1.05rem, 2.6vw, 1.35rem);
 }
 
-.brand {
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.heading {
   margin: 0;
-  font-size: clamp(2.75rem, 8vw, 4.85rem);
+  max-width: 18ch;
+  font-size: 4rem;
   font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  color: var(--color-text);
+  text-align: center;
+  animation: riseIn 0.7s ease-out 0.08s both;
 }
 
-.line {
-  margin: 0;
-  max-width: 28rem;
+.description {
+  /* With .content gap 12px, total space under the title is 1.75rem. */
+  margin: calc(1.75rem - 12px) 0 0;
+  max-width: 40rem;
   font-size: clamp(1.05rem, 2.2vw, 1.25rem);
   line-height: 1.45;
   color: var(--color-text-muted);
-  animation: riseIn 0.7s ease-out 0.08s both;
+  text-align: center;
+  animation: riseIn 0.7s ease-out 0.12s both;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   margin-top: 8px;
   animation: riseIn 0.7s ease-out 0.16s both;
+}
+
+/* Same footprint as .primary so the auth hole doesn't jump layout. */
+.actionsCtaSkeleton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 
 .primary,
@@ -87,10 +125,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  height: 40px;
   padding: 0 18px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -145,8 +183,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .atmosphere,
-  .brandRow,
-  .line,
+  .wordmarkLabel,
+  .heading,
+  .description,
   .actions {
     animation: none;
   }

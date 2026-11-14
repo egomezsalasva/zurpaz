@@ -8,7 +8,7 @@
 .recoSourceRow {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
   padding: var(--space-4) var(--space-5);
 }
 
@@ -125,7 +125,7 @@
 .recoTask {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
   padding: var(--space-4) var(--space-5);
 }
 

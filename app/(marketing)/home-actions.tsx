@@ -10,17 +10,11 @@ export async function HomeActions() {
   if (userId) {
     const href = await getPostAuthPath();
     return (
-      <div className={styles.actions}>
-        <Link className={styles.primary} href={href}>
-          Open Dashboard
-        </Link>
-      </div>
+      <Link className={styles.primary} href={href}>
+        Open Dashboard
+      </Link>
     );
   }
 
-  return (
-    <div className={styles.actions}>
-      <SignInButton className={styles.primary}>Sign In</SignInButton>
-    </div>
-  );
+  return <SignInButton className={styles.primary}>Start Now</SignInButton>;
 }

@@ -25,7 +25,12 @@ const FIGMA = {
   splay: 0.16,
   radius: 4,
   fill: "transparent",
-  mode: { webkit: "mirror" as const, gecko: "mirror" as const },
+  // Chromium backdrop-filter treats transparent gaps as black; mirror matches Firefox.
+  mode: {
+    chromium: "mirror" as const,
+    webkit: "mirror" as const,
+    gecko: "mirror" as const,
+  },
 };
 
 const OVERLAY_COLS = 2;

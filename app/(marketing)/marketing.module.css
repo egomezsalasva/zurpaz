@@ -128,6 +128,7 @@
   min-height: 100dvh;
   align-items: center;
   justify-content: center;
+  background: var(--color-bg);
   /* Top padding clears the fixed 60px header. */
   padding: calc(32px + 60px) 24px 32px;
   overflow: hidden;
@@ -172,6 +173,8 @@
   align-items: stretch;
   gap: 0.5rem;
   height: 100%;
+  /* Opaque cream so Chromium glass never samples transparent→black. */
+  background: var(--color-bg);
 }
 
 .sideGridOverlay {
@@ -203,6 +206,11 @@
   width: 4.5rem;
   height: 4.5rem;
   will-change: transform;
+}
+
+.secondFold {
+  height: 100vh;
+  background: var(--color-bg);
 }
 
 .sideGridGlassCell {

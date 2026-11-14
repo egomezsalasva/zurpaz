@@ -1,13 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import { Glass } from "figma-glass/react";
 import styles from "./marketing.module.css";
 
 /**
  * Figma Glass panel → figma-glass (%, → 0..1; px stay px).
  * Light −38° / 80%, Refraction 80, Depth 28, Dispersion 90, Frost 8, Splay 16
- * Fill: linear-gradient(90deg, #214E34 → #C2E812) @ 20% — via CSS (fill prop is solid only).
+ * Fill: same gradient dirs as colored cells @ 20% — via CSS (fill prop is solid only).
  */
 const FIGMA = {
   lightAngle: -38,
@@ -25,8 +31,14 @@ const FIGMA = {
 const OVERLAY_COLS = 2;
 const OVERLAY_ROWS = 7;
 const SLOT_COUNT = OVERLAY_COLS * OVERLAY_ROWS;
+/** Same angles as the colored side-grid cells. */
+const FILL_DEGS = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 /** Glass lags scroll slightly vs the colored grid. */
 const PARALLAX = 0.12;
+
+function randomFillDeg(): number {
+  return FILL_DEGS[Math.floor(Math.random() * FILL_DEGS.length)];
+}
 
 function pickSlots(): Set<number> {
   const count = 1 + Math.floor(Math.random() * 3); // 1..3
@@ -85,18 +97,50 @@ export function GlassOverlay({
   source: RefObject<HTMLElement | null>;
 }) {
   const [active, setActive] = useState<Set<number> | null>(null);
+  const [fillDegs, setFillDegs] = useState<Map<number, number>>(new Map());
+  const [revealed, setRevealed] = useState(false);
   const dirsRef = useRef<Map<number, 1 | -1>>(new Map());
   const cellRefs = useRef(new Map<number, HTMLElement>());
+  const renderedRef = useRef(new Set<number>());
+  const readyFiredRef = useRef(false);
+
+  const reveal = () => {
+    if (readyFiredRef.current) return;
+    readyFiredRef.current = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setRevealed(true));
+    });
+  };
 
   useEffect(() => {
     const slots = pickSlots();
     dirsRef.current = assignDirections(slots);
+    const fills = new Map<number, number>();
+    for (const slot of slots) fills.set(slot, randomFillDeg());
+    renderedRef.current = new Set();
+    readyFiredRef.current = false;
+    setRevealed(false);
+    setFillDegs(fills);
     setActive(slots);
   }, []);
 
+  const markRendered = (slot: number) => {
+    if (readyFiredRef.current || !active) return;
+    renderedRef.current.add(slot);
+    if (renderedRef.current.size < active.size) return;
+    reveal();
+  };
+
   useEffect(() => {
     if (!active) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const fallback = window.setTimeout(() => reveal(), 1500);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      readyFiredRef.current = true;
+      setRevealed(true);
+      return () => window.clearTimeout(fallback);
+    }
 
     let frame = 0;
     const apply = () => {
@@ -115,18 +159,25 @@ export function GlassOverlay({
     apply();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.clearTimeout(fallback);
       window.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [active]);
 
+  if (!active) return null;
+
   return (
-    <div className={styles.sideGridOverlay}>
+    <div
+      className={`${styles.sideGridOverlay}${
+        revealed ? ` ${styles.sideGridOverlayReady}` : ""
+      }`}
+    >
       {Array.from({ length: OVERLAY_COLS }, (_, col) => (
         <div key={col} className={styles.sideGridColCenter}>
           {Array.from({ length: OVERLAY_ROWS }, (_, row) => {
             const slot = col * OVERLAY_ROWS + row;
-            if (!active?.has(slot)) {
+            if (!active.has(slot)) {
               return (
                 <span
                   key={row}
@@ -148,7 +199,13 @@ export function GlassOverlay({
                 <Glass
                   as="span"
                   className={`${styles.sideGridCell} ${styles.sideGridGlassCell}`}
+                  style={
+                    {
+                      "--glass-fill-deg": `${fillDegs.get(slot) ?? 90}deg`,
+                    } as CSSProperties
+                  }
                   source={source}
+                  onRender={() => markRendered(slot)}
                   {...FIGMA}
                 />
               </span>

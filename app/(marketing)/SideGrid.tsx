@@ -48,11 +48,10 @@ function pickVisibility(
 
 function buildCells(side: "left" | "right"): CellSlot[][] {
   const counts = COLUMN_COUNTS[side];
-  // Per column: keep slots, randomly show a subset in those positions.
   const visibility = counts.map((count) => {
     if (count === 4) return pickVisibility(4, 1, 4);
-    if (count === 7) return pickVisibility(7, 3, 6);
-    return pickVisibility(8, 4, 8);
+    if (count === 7) return pickVisibility(7, 2, 5);
+    return pickVisibility(8, 4, 7);
   });
 
   return counts.map((count, col) =>
@@ -79,37 +78,51 @@ export function SideGrid({ side }: { side: "left" | "right" }) {
       }
       aria-hidden
     >
-      <div className={styles.sideGridStack}>
-        <div
-          ref={sourceRef}
-          className={styles.sideGrid}
-          data-side-grid-base={side}
-        >
-          {counts.map((count, col) => (
+      <div
+        className={`${styles.sideGridStack}${
+          cells ? ` ${styles.sideGridStackReady}` : ""
+        }`}
+      >
+        {cells ? (
+          <>
             <div
-              key={col}
-              className={
-                count < 8 ? styles.sideGridColCenter : styles.sideGridCol
-              }
+              ref={sourceRef}
+              className={styles.sideGrid}
+              data-side-grid-base={side}
             >
-              {Array.from({ length: count }, (_, row) => {
-                const cell = cells?.[col]?.[row];
-                const tone = cell?.tone ?? CELL_TONES[0];
-                const visible = cell?.visible ?? true;
-                return (
-                  <span
-                    key={row}
-                    data-side-cell
-                    data-tone={tone.deg}
-                    className={`${styles.sideGridCell} ${tone.className}`}
-                    style={visible ? undefined : { visibility: "hidden" }}
-                  />
-                );
-              })}
+              {counts.map((count, col) => (
+                <div
+                  key={col}
+                  className={
+                    count < 8 ? styles.sideGridColCenter : styles.sideGridCol
+                  }
+                >
+                  {Array.from({ length: count }, (_, row) => {
+                    const cell = cells[col][row];
+                    if (!cell.visible) {
+                      return (
+                        <span
+                          key={row}
+                          className={styles.sideGridCell}
+                          style={{ visibility: "hidden" }}
+                        />
+                      );
+                    }
+                    return (
+                      <span
+                        key={row}
+                        data-side-cell
+                        data-tone={cell.tone.deg}
+                        className={`${styles.sideGridCell} ${cell.tone.className}`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <GlassOverlay source={sourceRef} />
+            <GlassOverlay source={sourceRef} />
+          </>
+        ) : null}
       </div>
     </div>
   );

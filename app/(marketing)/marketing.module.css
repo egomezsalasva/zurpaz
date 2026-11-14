@@ -62,6 +62,18 @@
   transform: translateY(calc(-4.5rem / 4));
 }
 
+.sideGridGlassParallax {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  will-change: transform;
+}
+
+.scrollPad {
+  height: 100vh;
+  pointer-events: none;
+}
+
 .sideGridGlassCell {
   display: block;
   position: relative;

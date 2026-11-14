@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Glass } from "figma-glass/react";
 import styles from "./marketing.module.css";
 
@@ -25,6 +25,8 @@ const FIGMA = {
 const OVERLAY_COLS = 2;
 const OVERLAY_ROWS = 7;
 const SLOT_COUNT = OVERLAY_COLS * OVERLAY_ROWS;
+/** Glass lags scroll slightly vs the colored grid. */
+const PARALLAX = 0.12;
 
 function pickSlots(): Set<number> {
   const count = 1 + Math.floor(Math.random() * 3); // 1..3
@@ -36,16 +38,87 @@ function pickSlots(): Set<number> {
   return new Set(order.slice(0, count));
 }
 
+function neighbors(slot: number, active: Set<number>): number[] {
+  const col = Math.floor(slot / OVERLAY_ROWS);
+  const row = slot % OVERLAY_ROWS;
+  const out: number[] = [];
+  for (const [c, r] of [
+    [col - 1, row],
+    [col + 1, row],
+    [col, row - 1],
+    [col, row + 1],
+  ] as const) {
+    if (c < 0 || c >= OVERLAY_COLS || r < 0 || r >= OVERLAY_ROWS) continue;
+    const next = c * OVERLAY_ROWS + r;
+    if (active.has(next)) out.push(next);
+  }
+  return out;
+}
+
+/** Connected glass groups share a direction so adjacent tiles don't clash. */
+function assignDirections(active: Set<number>): Map<number, 1 | -1> {
+  const dirs = new Map<number, 1 | -1>();
+  const visited = new Set<number>();
+
+  for (const start of active) {
+    if (visited.has(start)) continue;
+    const component: number[] = [];
+    const stack = [start];
+    while (stack.length) {
+      const slot = stack.pop()!;
+      if (visited.has(slot)) continue;
+      visited.add(slot);
+      component.push(slot);
+      for (const n of neighbors(slot, active)) {
+        if (!visited.has(n)) stack.push(n);
+      }
+    }
+    const dir: 1 | -1 = Math.random() < 0.5 ? -1 : 1; // -1 up, +1 down
+    for (const slot of component) dirs.set(slot, dir);
+  }
+  return dirs;
+}
+
 export function GlassOverlay({
   source,
 }: {
   source: RefObject<HTMLElement | null>;
 }) {
   const [active, setActive] = useState<Set<number> | null>(null);
+  const dirsRef = useRef<Map<number, 1 | -1>>(new Map());
+  const cellRefs = useRef(new Map<number, HTMLElement>());
 
   useEffect(() => {
-    setActive(pickSlots());
+    const slots = pickSlots();
+    dirsRef.current = assignDirections(slots);
+    setActive(slots);
   }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      const scroll = window.scrollY * PARALLAX;
+      for (const [slot, el] of cellRefs.current) {
+        const dir = dirsRef.current.get(slot) ?? -1;
+        el.style.transform = `translateY(${(scroll * dir).toFixed(2)}px)`;
+      }
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [active]);
 
   return (
     <div className={styles.sideGridOverlay}>
@@ -64,13 +137,21 @@ export function GlassOverlay({
               );
             }
             return (
-              <Glass
+              <span
                 key={row}
-                as="span"
-                className={`${styles.sideGridCell} ${styles.sideGridGlassCell}`}
-                source={source}
-                {...FIGMA}
-              />
+                ref={(el) => {
+                  if (el) cellRefs.current.set(slot, el);
+                  else cellRefs.current.delete(slot);
+                }}
+                className={styles.sideGridGlassParallax}
+              >
+                <Glass
+                  as="span"
+                  className={`${styles.sideGridCell} ${styles.sideGridGlassCell}`}
+                  source={source}
+                  {...FIGMA}
+                />
+              </span>
             );
           })}
         </div>

@@ -17,6 +17,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@neondatabase/serverless@1.2.0)(@opentelemetry/api@1.10.0)(@types/pg@8.15.6)
+      figma-glass:
+        specifier: ^0.2.1
+        version: 0.2.1(react@19.3.0)
       inngest:
         specifier: ^4.26.2
         version: 4.26.2(@opentelemetry/core@3.1.1(@opentelemetry/api@1.10.0))(next@16.4.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(typescript@5.9.3)(zod@4.6.7)
@@ -2733,6 +2736,14 @@ packages:
   fetch-blob@3.2.0:
     resolution: {integrity: sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ==}
     engines: {node: ^12.20 || >= 14.13}
+
+  figma-glass@0.2.1:
+    resolution: {integrity: sha512-KorU+pphnVtihr4cTei6dUuNuQsGxU2xv3TWJ3sFaOYtLXRYln/3Eyb0s9wOrTWhTqcqJMnOxxMO9wJM7dMS7w==}
+    peerDependencies:
+      react: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   foreground-child@3.3.1:
     resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
@@ -6402,6 +6413,10 @@ snapshots:
     dependencies:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
+
+  figma-glass@0.2.1(react@19.3.0):
+    optionalDependencies:
+      react: 19.3.0
 
   foreground-child@3.3.1:
     dependencies:

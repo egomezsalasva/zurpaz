@@ -39,7 +39,7 @@ const brand: BrandSettings = {
 };
 
 describe("executeEngineRun rate limits", () => {
-  it("rethrows RateLimitError without persisting", async () => {
+  it("rethrows transient RateLimitError without persisting", async () => {
     vi.mocked(askEngine).mockRejectedValueOnce(
       new RateLimitError("Perplexity: rate limit exceeded", 60_000),
     );
@@ -56,6 +56,28 @@ describe("executeEngineRun rate limits", () => {
     ).rejects.toBeInstanceOf(RateLimitError);
 
     expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("persists quota/billing RateLimitError as failed (no retry)", async () => {
+    vi.mocked(askEngine).mockRejectedValueOnce(
+      new RateLimitError(
+        "ChatGPT: You exceeded your current quota, please check your plan and billing details.",
+        60_000,
+      ),
+    );
+    const persist = vi.fn();
+
+    const run = await executeEngineRun({
+      prompt,
+      engine: "chatgpt",
+      sampleId: "s1",
+      brand,
+      persist,
+    });
+
+    expect(run.status).toBe("failed");
+    expect(run.error).toMatch(/quota/i);
+    expect(persist).toHaveBeenCalledOnce();
   });
 
   it("persists other failures as failed runs", async () => {

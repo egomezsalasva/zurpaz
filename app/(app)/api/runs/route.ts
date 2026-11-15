@@ -3,7 +3,7 @@ import { readBrand } from "@/lib/brand";
 import { debitCredits } from "@/lib/credits";
 import { executeEngineRun, publicRunError } from "@/lib/execute-run";
 import { readPrompts } from "@/lib/prompts";
-import { isRateLimitError } from "@/lib/rate-limit";
+import { isRetryableRateLimitError } from "@/lib/rate-limit";
 import { replaceFailedRun } from "@/lib/replace-failed-run";
 import { type Engine, isEngine } from "@/lib/run-fields";
 import { appendRun } from "@/lib/runs";
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       ...(job.replaceRunId ? { replacedRunId: job.replaceRunId } : {}),
     });
   } catch (error) {
-    const status = isRateLimitError(error) ? 429 : 500;
+    const status = isRetryableRateLimitError(error) ? 429 : 500;
     return Response.json({ error: publicRunError(error) }, { status });
   }
 }

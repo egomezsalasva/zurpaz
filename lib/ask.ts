@@ -2,7 +2,11 @@ import { connection } from "next/server";
 import { type CallUsage, estimateCostUsd, roundUsd } from "@/lib/cost";
 import { CHATGPT_MODEL, GEMINI_MODEL, PERPLEXITY_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
-import { parseRetryAfterMs, RateLimitError } from "@/lib/rate-limit";
+import {
+  isRetryableRateLimit,
+  parseRetryAfterMs,
+  RateLimitError,
+} from "@/lib/rate-limit";
 import {
   type Citation,
   type CostSource,
@@ -179,7 +183,9 @@ async function postJson(
   const raw = await response.text();
   if (!response.ok) {
     const message = apiError(label, response.status, raw);
-    if (response.status === 429) {
+    // Quota/billing (often HTTP 429) must not become RateLimitError — callers
+    // persist a failed run and keep sibling engines / autorun moving.
+    if (isRetryableRateLimit(response.status, message)) {
       throw new RateLimitError(
         message,
         parseRetryAfterMs(response.headers.get("retry-after")),

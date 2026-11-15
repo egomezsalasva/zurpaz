@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  isQuotaOrBillingMessage,
   isRateLimitError,
+  isRetryableRateLimit,
+  isRetryableRateLimitError,
   parseRetryAfterMs,
   RateLimitError,
 } from "@/lib/rate-limit";
@@ -36,5 +39,45 @@ describe("RateLimitError", () => {
 
   it("clamps retry delay to at least 1s", () => {
     expect(new RateLimitError("x", 100).retryAfterMs).toBe(1_000);
+  });
+});
+
+describe("quota / billing vs retryable 429", () => {
+  it("detects OpenAI-style quota messages", () => {
+    expect(
+      isQuotaOrBillingMessage(
+        "ChatGPT: You exceeded your current quota, please check your plan and billing details.",
+      ),
+    ).toBe(true);
+    expect(isQuotaOrBillingMessage("ChatGPT: insufficient_quota")).toBe(true);
+    expect(isQuotaOrBillingMessage("Perplexity: rate limit exceeded")).toBe(
+      false,
+    );
+  });
+
+  it("treats quota 429 / 402 as non-retryable", () => {
+    expect(
+      isRetryableRateLimit(
+        429,
+        "ChatGPT: You exceeded your current quota, please check your plan and billing details.",
+      ),
+    ).toBe(false);
+    expect(isRetryableRateLimit(402, "ChatGPT: Payment required")).toBe(false);
+    expect(isRetryableRateLimit(429, "Perplexity: Too many requests")).toBe(
+      true,
+    );
+  });
+
+  it("does not treat quota RateLimitError as retryable", () => {
+    const quota = new RateLimitError(
+      "ChatGPT: You exceeded your current quota, please check your plan and billing details.",
+      60_000,
+    );
+    const transient = new RateLimitError(
+      "Perplexity: Too many requests",
+      15_000,
+    );
+    expect(isRetryableRateLimitError(quota)).toBe(false);
+    expect(isRetryableRateLimitError(transient)).toBe(true);
   });
 });

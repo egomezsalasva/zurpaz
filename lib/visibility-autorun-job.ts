@@ -8,7 +8,10 @@ import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
 import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
-import { isRateLimitError, RateLimitError } from "@/lib/rate-limit";
+import {
+  isRetryableRateLimitError,
+  type RateLimitError,
+} from "@/lib/rate-limit";
 import { ENGINES, type Engine, type Run } from "@/lib/run-fields";
 import {
   isScheduleCadence,
@@ -193,7 +196,9 @@ export async function runVisibilityAutorunPrompt(input: {
   let rateLimit: RateLimitError | null = null;
   for (const result of results) {
     if (result.status !== "rejected") continue;
-    if (!isRateLimitError(result.reason)) throw result.reason;
+    // Quota/billing should already be persisted inside executeEngineRun; any
+    // other rejection still fails the step.
+    if (!isRetryableRateLimitError(result.reason)) throw result.reason;
     if (!rateLimit || result.reason.retryAfterMs > rateLimit.retryAfterMs) {
       rateLimit = result.reason;
     }

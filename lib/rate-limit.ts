@@ -1,6 +1,6 @@
 const DEFAULT_RETRY_AFTER_MS = 60_000;
 
-/** Thrown when an engine API returns HTTP 429. */
+/** Thrown when an engine API returns a transient HTTP 429 (not quota/billing). */
 export class RateLimitError extends Error {
   readonly retryAfterMs: number;
 
@@ -30,4 +30,28 @@ export function parseRetryAfterMs(
 
 export function isRateLimitError(error: unknown): error is RateLimitError {
   return error instanceof RateLimitError;
+}
+
+/**
+ * Provider quota / billing failures must not be retried or block sibling
+ * engines, later prompts, or autorun finalize.
+ */
+export function isQuotaOrBillingMessage(message: string): boolean {
+  return /insufficient[_\s-]?quota|exceeded your current quota|quota[_\s-]?exceeded|billing_not_active|\bbilling\b|payment required|check your plan|spend limit|out of credits|insufficient credits|credit balance/i.test(
+    message,
+  );
+}
+
+/** True rate limit (retryable) vs quota/billing disguised as 429. */
+export function isRetryableRateLimit(status: number, message: string): boolean {
+  if (status === 402) return false;
+  if (status === 403 && isQuotaOrBillingMessage(message)) return false;
+  if (status !== 429) return false;
+  return !isQuotaOrBillingMessage(message);
+}
+
+export function isRetryableRateLimitError(
+  error: unknown,
+): error is RateLimitError {
+  return isRateLimitError(error) && !isQuotaOrBillingMessage(error.message);
 }

@@ -1,6 +1,6 @@
-import { RetryAfterError } from "inngest";
+import { NonRetriableError, RetryAfterError } from "inngest";
 import { inngest } from "@/lib/inngest/client";
-import { isRateLimitError } from "@/lib/rate-limit";
+import { isRetryableRateLimitError } from "@/lib/rate-limit";
 import {
   finalizeVisibilityAutorun,
   listDueVisibilityAutorunWorkspaces,
@@ -45,6 +45,8 @@ export const visibilityAutorunDispatch = inngest.createFunction(
 /**
  * One workspace sample: prepare → one step per prompt (engines in parallel)
  * → finalize. Survives Vercel 300s by checkpointing between prompts.
+ * Always finalizes after any persisted runs so a later prompt failure cannot
+ * leave the workspace permanently due on the hourly cron.
  */
 export const visibilityAutorunWorkspace = inngest.createFunction(
   {
@@ -74,28 +76,34 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
     }
 
     let completedRuns = 0;
+    let promptError: unknown = null;
     for (const prompt of prepared.prompts) {
-      const result = await step.run(`prompt:${prompt.id}`, async () => {
-        try {
-          return await runVisibilityAutorunPrompt({
-            workspaceId: prepared.workspaceId,
-            sampleId: prepared.sampleId,
-            prompt,
-            brand: prepared.brand,
-          });
-        } catch (error) {
-          if (isRateLimitError(error)) {
-            throw new RetryAfterError(error.message, error.retryAfterMs, {
-              cause: error,
+      try {
+        const result = await step.run(`prompt:${prompt.id}`, async () => {
+          try {
+            return await runVisibilityAutorunPrompt({
+              workspaceId: prepared.workspaceId,
+              sampleId: prepared.sampleId,
+              prompt,
+              brand: prepared.brand,
             });
+          } catch (error) {
+            if (isRetryableRateLimitError(error)) {
+              throw new RetryAfterError(error.message, error.retryAfterMs, {
+                cause: error,
+              });
+            }
+            throw error;
           }
-          throw error;
-        }
-      });
-      completedRuns += result.completedRuns;
+        });
+        completedRuns += result.completedRuns;
+      } catch (error) {
+        promptError = error;
+        break;
+      }
     }
 
-    return step.run("finalize", async () =>
+    const final = await step.run("finalize", async () =>
       finalizeVisibilityAutorun({
         workspaceId: prepared.workspaceId,
         cadence: prepared.cadence,
@@ -103,5 +111,15 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
         completedRuns,
       }),
     );
+
+    if (promptError) {
+      const message =
+        promptError instanceof Error
+          ? promptError.message
+          : "Prompt step failed.";
+      // Schedule already advanced above; do not replay the whole sample.
+      throw new NonRetriableError(message, { cause: promptError });
+    }
+    return final;
   },
 );

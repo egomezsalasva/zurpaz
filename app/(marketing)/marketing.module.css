@@ -301,11 +301,421 @@
 }
 
 .featureVisual {
+  box-sizing: border-box;
   width: 38.75rem;
   height: 38.75rem;
   max-width: 100%;
   border-radius: 4px;
   background-color: rgb(240, 238, 237);
+}
+
+.featureVisualPad {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 38.75rem;
+  min-height: 38.75rem;
+  padding: 48px;
+}
+
+.featureVisualSplit {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.featureVisualSplit .featureVisualInner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.featureVisualInner {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: var(--space-5);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgb(24 24 27 / 4%),
+    0 12px 32px -12px rgb(24 24 27 / 14%);
+}
+
+.featureChartCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.featureChartLegend {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.featureChartLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.featureChartRate {
+  display: inline-block;
+  min-width: 2.75em;
+  font-variant-numeric: tabular-nums;
+  animation: featureChartDotIn 1s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featureChartRate {
+    animation: none;
+  }
+}
+
+.featureChartSwatchChatgpt,
+.featureChartSwatchPerplexity,
+.featureChartSwatchGemini {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.featureChartSwatchChatgpt {
+  background: rgb(44, 103, 197);
+}
+
+.featureChartSwatchPerplexity {
+  background: rgb(44, 160, 171);
+}
+
+.featureChartSwatchGemini {
+  background: rgb(31, 59, 155);
+}
+
+.featureChartEngineLogo {
+  flex-shrink: 0;
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.featureChartWrap {
+  position: relative;
+  margin-top: 12px;
+}
+
+.featureChartSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.featureChartGrid {
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.featureChartAxis {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+  transition:
+    fill 0.5s ease,
+    font-weight 0.5s ease;
+}
+
+.featureChartAxisActive {
+  fill: var(--color-text);
+  font-weight: 600;
+}
+
+.featureChartLineChatgpt,
+.featureChartLinePerplexity,
+.featureChartLineGemini {
+  fill: none;
+  stroke-width: 2;
+}
+
+.featureChartLineChatgpt {
+  stroke: rgb(44, 103, 197);
+}
+
+.featureChartLinePerplexity {
+  stroke: rgb(44, 160, 171);
+}
+
+.featureChartLineGemini {
+  stroke: rgb(31, 59, 155);
+}
+
+.featureChartDotChatgpt {
+  fill: rgb(44, 103, 197);
+}
+
+.featureChartDotPerplexity {
+  fill: rgb(44, 160, 171);
+}
+
+.featureChartDotGemini {
+  fill: rgb(31, 59, 155);
+}
+
+@keyframes featureChartDotIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.featureChartDotAppear {
+  opacity: 1;
+  animation: featureChartDotIn 1s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featureChartDotAppear {
+    animation: none;
+  }
+}
+
+.featureChartRunMark {
+  fill: var(--color-text);
+  opacity: 0.28;
+  transition: opacity 0.5s ease;
+}
+
+.featureChartRunMarkActive {
+  opacity: 1;
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+.featureChartDotActive {
+  transition: r 0.5s ease;
+}
+
+.featureGaugeCard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.featureGauge {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.featureGaugeSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.featureGaugeTrack {
+  stroke: color-mix(in srgb, var(--color-line) 85%, var(--color-text-muted));
+}
+
+.featureGaugeFill {
+  transition:
+    stroke 0.5s ease,
+    stroke-dasharray 1s ease-in-out;
+}
+
+.featureGaugeTick {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.featureGaugeCenter {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+
+.featureGaugeValue {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  animation: featureChartDotIn 1s ease-in-out both;
+}
+
+.featureGaugeLabels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.featureGaugePill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--color-text);
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.featurePromptList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.featurePromptCard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+
+.featurePromptCardEnter {
+  animation: featurePromptIn 0.45s ease-out both;
+}
+
+@keyframes featurePromptIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featurePromptCardEnter {
+    animation: none;
+  }
+}
+
+.featurePromptHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.featurePromptTitle {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.featureMentionedCheck {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  line-height: 0;
+}
+
+.featureMentionedCheck svg {
+  display: block;
+  overflow: visible;
+}
+
+.featureAnswerToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+}
+
+.featureAnswerToggle::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  border-left: 5px solid currentColor;
+}
+
+.featureMentionBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.featureMentionOn,
+.featureMentionOff {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  font-size: 8px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.featureMentionOn {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.featureMentionOff {
+  color: var(--color-text-muted);
 }
 
 .featureCopy {

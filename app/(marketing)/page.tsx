@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ZurpazWordmark } from "@/features/shared/icons/ZurpazWordmark";
+import { FeatureVisibilityMock } from "./FeatureVisibilityMock";
 import { SideGrids } from "./SideGrid";
 import { HomeActions } from "./home-actions";
 import styles from "./marketing.module.css";
@@ -40,7 +41,9 @@ export default function MarketingHome() {
               you show up across ChatGPT, Perplexity, and Gemini.
             </p>
           </div>
-          <div className={styles.featureVisual} aria-hidden />
+          <div className={`${styles.featureVisual} ${styles.featureVisualPad}`}>
+            <FeatureVisibilityMock />
+          </div>
         </div>
       </section>
       <section className={styles.featureSection} aria-label="Competitors">

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ZurpazWordmark } from "@/features/shared/icons/ZurpazWordmark";
-import { FeatureVisibilityMock } from "./FeatureVisibilityMock";
+// import { FeatureVisibilityMock } from "./FeatureVisibilityMock";
 import { SideGrids } from "./SideGrid";
 import { HomeActions } from "./home-actions";
 import styles from "./marketing.module.css";
@@ -28,6 +28,7 @@ export default function MarketingHome() {
           </div>
         </div>
       </section>
+      {/*
       <section className={styles.featureSection} aria-label="Brand Visibility">
         <div
           className={`${styles.featureContainer} ${styles.featureContainerReverse}`}
@@ -92,6 +93,7 @@ export default function MarketingHome() {
           </div>
         </div>
       </section>
+      */}
     </>
   );
 }

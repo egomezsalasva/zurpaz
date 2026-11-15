@@ -13,7 +13,7 @@ import styles from "./marketing.module.css";
 /**
  * Figma Glass panel → figma-glass (%, → 0..1; px stay px).
  * Light −38° / 80%, Refraction 80, Depth 28, Dispersion 90, Frost 8, Splay 16
- * Fill: same gradient dirs as colored cells @ 20% — via CSS (fill prop is solid only).
+ * Fill: same gradient dirs as colored cells @ 20% via CSS (fill prop is solid only).
  */
 const FIGMA = {
   lightAngle: -38,

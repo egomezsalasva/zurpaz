@@ -21,9 +21,18 @@ const CELL_TONES = [
   { className: styles.sideGridCellDiagSe, deg: 315 },
 ] as const;
 
+const BRANDS = ["openai", "perplexity", "gemini"] as const;
+type Brand = (typeof BRANDS)[number];
+
 type Tone = (typeof CELL_TONES)[number];
 
-type CellSlot = { tone: Tone; visible: boolean };
+type CellSlot = {
+  tone: Tone;
+  visible: boolean;
+  brand?: Brand;
+  /** Random visibility % shown under brand logos. */
+  rate?: number;
+};
 
 function randomTone(): Tone {
   return CELL_TONES[Math.floor(Math.random() * CELL_TONES.length)];
@@ -62,14 +71,70 @@ function buildCells(side: "left" | "right"): CellSlot[][] {
   );
 }
 
-export function SideGrid({ side }: { side: "left" | "right" }) {
-  const sourceRef = useRef<HTMLDivElement>(null);
-  const [cells, setCells] = useState<CellSlot[][] | null>(null);
-  const counts = COLUMN_COUNTS[side];
+/** Put OpenAI / Perplexity / Gemini on 1–2 random visible solid cells each. */
+function assignBrands(left: CellSlot[][], right: CellSlot[][]) {
+  const picks: { grid: CellSlot[][]; col: number; row: number }[] = [];
+  for (const grid of [left, right]) {
+    grid.forEach((column, col) => {
+      column.forEach((cell, row) => {
+        if (cell.visible) picks.push({ grid, col, row });
+      });
+    });
+  }
+  for (let i = picks.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [picks[i], picks[j]] = [picks[j], picks[i]];
+  }
+
+  const placements: Brand[] = [];
+  for (const brand of BRANDS) {
+    const count = 1 + Math.floor(Math.random() * 2); // 1 or 2
+    for (let n = 0; n < count; n++) placements.push(brand);
+  }
+  for (let i = placements.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [placements[i], placements[j]] = [placements[j], placements[i]];
+  }
+
+  placements.forEach((brand, i) => {
+    const pick = picks[i];
+    if (!pick) return;
+    const cell = pick.grid[pick.col][pick.row];
+    cell.brand = brand;
+    cell.rate = 12 + Math.floor(Math.random() * 87); // 12–98%
+  });
+}
+
+export function SideGrids() {
+  const [grids, setGrids] = useState<{
+    left: CellSlot[][];
+    right: CellSlot[][];
+  } | null>(null);
 
   useEffect(() => {
-    setCells(buildCells(side));
-  }, [side]);
+    const left = buildCells("left");
+    const right = buildCells("right");
+    assignBrands(left, right);
+    setGrids({ left, right });
+  }, []);
+
+  return (
+    <>
+      <SideGrid side="left" cells={grids?.left ?? null} />
+      <SideGrid side="right" cells={grids?.right ?? null} />
+    </>
+  );
+}
+
+function SideGrid({
+  side,
+  cells,
+}: {
+  side: "left" | "right";
+  cells: CellSlot[][] | null;
+}) {
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const counts = COLUMN_COUNTS[side];
 
   return (
     <div
@@ -114,7 +179,21 @@ export function SideGrid({ side }: { side: "left" | "right" }) {
                         data-side-cell
                         data-tone={cell.tone.deg}
                         className={`${styles.sideGridCell} ${cell.tone.className}`}
-                      />
+                      >
+                        {cell.brand ? (
+                          <span className={styles.sideGridBrandStack}>
+                            <img
+                              src={`/brands/${cell.brand}.svg`}
+                              alt=""
+                              className={styles.sideGridBrand}
+                              draggable={false}
+                            />
+                            <span className={styles.sideGridBrandRate}>
+                              {cell.rate}%
+                            </span>
+                          </span>
+                        ) : null}
+                      </span>
                     );
                   })}
                 </div>

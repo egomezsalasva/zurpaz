@@ -25,7 +25,7 @@ export function RequestAccessButton() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Email delivery comes later — UI only for now.
+    // Email delivery comes later; UI only for now.
     setSent(true);
   }
 
@@ -44,7 +44,7 @@ export function RequestAccessButton() {
           titleId="request-access-title"
           copy={
             sent ? (
-              "Thanks — we'll be in touch."
+              "Thanks, we'll be in touch."
             ) : (
               <>
                 Access is currently limited to invited members.

@@ -52,7 +52,21 @@ export function Modal({
             disabled={closeDisabled}
             onClick={onClose}
           >
-            ×
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 14 14"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 1L13 13M13 1L1 13"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         </div>
         {copy ? <div className={shared.modalCopy}>{copy}</div> : null}

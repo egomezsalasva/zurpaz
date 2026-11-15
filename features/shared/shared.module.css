@@ -87,15 +87,16 @@
 }
 
 .modalClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
+  padding: 0;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: var(--color-text-muted);
-  font: inherit;
-  font-size: 22px;
-  line-height: 1;
   cursor: pointer;
 }
 
@@ -129,12 +130,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
 

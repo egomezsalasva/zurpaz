@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { SignInButton } from "@/app/sign-in-button";
 import { getPostAuthPath } from "@/lib/onboarding";
+import { RequestAccessButton } from "./RequestAccessButton";
 import styles from "./marketing.module.css";
 
 export async function HeaderActions() {
@@ -18,9 +19,7 @@ export async function HeaderActions() {
 
   return (
     <>
-      <button type="button" className={styles.headerCtaSecondary}>
-        Request Access
-      </button>
+      <RequestAccessButton />
       <SignInButton className={styles.headerCta}>Start</SignInButton>
     </>
   );

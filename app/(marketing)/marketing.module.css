@@ -98,12 +98,12 @@
 
 .headerCtaSecondary {
   border: none;
-  background-color: #f2f0ef;
+  background-color: rgb(240, 238, 237);
   color: #514837;
 }
 
 .headerCtaSecondary:hover {
-  background-color: #f2f0ef;
+  background-color: rgb(235, 233, 232);
 }
 
 .headerCtaSkeleton,
@@ -120,6 +120,73 @@
 
 .headerCtaSecondarySkeleton {
   border: 1px solid transparent;
+}
+
+.requestAccessForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.requestAccessField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.requestAccessInput {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.requestAccessInput:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-fg) 28%, transparent);
+  outline-offset: 1px;
+}
+
+.requestAccessPrimary,
+.requestAccessSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.requestAccessPrimary {
+  border: none;
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+
+.requestAccessPrimary:hover {
+  background: color-mix(in srgb, var(--color-fg) 88%, white);
+}
+
+.requestAccessSecondary {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.requestAccessSecondary:hover {
+  background: var(--color-bg);
 }
 
 .fold {
@@ -206,11 +273,6 @@
   width: 4.5rem;
   height: 4.5rem;
   will-change: transform;
-}
-
-.secondFold {
-  height: 100vh;
-  background: var(--color-bg);
 }
 
 .sideGridGlassCell {

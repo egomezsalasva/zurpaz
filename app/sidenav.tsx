@@ -142,8 +142,25 @@ function NavSection({
   pathname: string;
   onToggle: () => void;
 }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className={styles.navGroup}>
+    <div
+      ref={groupRef}
+      className={styles.navGroup}
+      onMouseLeave={() => {
+        // Click leaves focus on the parent; :focus-within would keep the
+        // flyout open after hover ends. Clear focus when the pointer leaves.
+        if (open) return;
+        const activeEl = document.activeElement;
+        if (
+          activeEl instanceof HTMLElement &&
+          groupRef.current?.contains(activeEl)
+        ) {
+          activeEl.blur();
+        }
+      }}
+    >
       <button
         type="button"
         className={styles.navParent}

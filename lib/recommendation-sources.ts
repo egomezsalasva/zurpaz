@@ -69,6 +69,22 @@ export type WeakPrompt = {
   share: string;
 };
 
+/** Percentage-point gap vs best engine that counts as a material imbalance. */
+export const MATERIAL_ENGINE_GAP_PP = 10;
+
+export type WeakestEngine = {
+  engine: Engine;
+  share: string;
+  mentioned: number;
+  total: number;
+  /** Percentage points behind the best engine with answers. */
+  gapVsBestPp: number;
+  bestEngine: Engine;
+  bestShare: string;
+  weakPrompts: WeakPrompt[];
+  opportunitySources: OpportunitySource[];
+};
+
 export type RecommendationSnapshot = {
   sampleId: string;
   startedAt: string;
@@ -83,6 +99,7 @@ export type RecommendationSnapshot = {
   }[];
   weakPrompts: WeakPrompt[];
   opportunitySources: OpportunitySource[];
+  weakestEngine: WeakestEngine | null;
 };
 
 export function pickRecommendationSample(runs: Run[]): RunGroup | null {
@@ -144,6 +161,14 @@ export function buildRecommendationSnapshot(input: {
     brandEntity,
     competitorEntities,
   });
+  const weakestEngine = buildWeakestEngine({
+    okRuns,
+    byEngine,
+    active,
+    brand: input.brand,
+    brandEntity,
+    competitorEntities,
+  });
 
   return {
     sampleId: group.sampleId,
@@ -154,6 +179,66 @@ export function buildRecommendationSnapshot(input: {
     entityShares,
     weakPrompts,
     opportunitySources,
+    weakestEngine,
+  };
+}
+
+export function buildWeakestEngine(input: {
+  okRuns: Run[];
+  byEngine: Record<Engine, EngineShare>;
+  active: Prompt[];
+  brand: BrandSettings;
+  brandEntity: LandscapeEntity | null;
+  competitorEntities: LandscapeEntity[];
+}): WeakestEngine | null {
+  const ranked = ENGINES.map((engine) => ({
+    engine,
+    share: input.byEngine[engine],
+  })).filter((row) => row.share.total > 0);
+  if (ranked.length === 0) return null;
+
+  const rateOf = (share: EngineShare) =>
+    share.total === 0 ? 0 : share.mentioned / share.total;
+
+  const weakest = [...ranked].sort((left, right) => {
+    const rateDiff = rateOf(left.share) - rateOf(right.share);
+    if (rateDiff !== 0) return rateDiff;
+    if (right.share.total !== left.share.total) {
+      return right.share.total - left.share.total;
+    }
+    return ENGINES.indexOf(left.engine) - ENGINES.indexOf(right.engine);
+  })[0];
+  const best = [...ranked].sort((left, right) => {
+    const rateDiff = rateOf(right.share) - rateOf(left.share);
+    if (rateDiff !== 0) return rateDiff;
+    if (right.share.total !== left.share.total) {
+      return right.share.total - left.share.total;
+    }
+    return ENGINES.indexOf(left.engine) - ENGINES.indexOf(right.engine);
+  })[0];
+  if (!weakest || !best) return null;
+
+  const gapVsBestPp =
+    Math.round((rateOf(best.share) - rateOf(weakest.share)) * 1000) / 10;
+  const engineRuns = input.okRuns.filter(
+    (run) => run.engine === weakest.engine,
+  );
+
+  return {
+    engine: weakest.engine,
+    share: formatShare(weakest.share),
+    mentioned: weakest.share.mentioned,
+    total: weakest.share.total,
+    gapVsBestPp,
+    bestEngine: best.engine,
+    bestShare: formatShare(best.share),
+    weakPrompts: weakPromptsForSample(engineRuns, input.active),
+    opportunitySources: citationGaps({
+      runs: engineRuns,
+      brand: input.brand,
+      brandEntity: input.brandEntity,
+      competitorEntities: input.competitorEntities,
+    }),
   };
 }
 

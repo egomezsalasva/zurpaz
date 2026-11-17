@@ -11,29 +11,39 @@ import {
 } from "@/features/shared/runs-filter/runs-filter";
 import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
+import { ENGINE_LOGOS } from "@/lib/models";
+import { ENGINES, type Engine, engineLabel } from "@/lib/run-fields";
+import filterStyles from "@/features/shared/runs-filter/runs-filter.module.css";
 
 export function FilterModal({
   draftFilter,
   draftSampleCount,
   draftDayCount,
+  draftEngines,
   onDraftFilterChange,
   onDraftSampleCountChange,
   onDraftDayCountChange,
+  onDraftEnginesChange,
   onClose,
   onApply,
 }: {
   draftFilter: RunsFilter;
   draftSampleCount: string;
   draftDayCount: string;
+  /** When set, show an engines row (competitors). Empty array = all engines. */
+  draftEngines?: Engine[];
   onDraftFilterChange: (filter: RunsFilter) => void;
   onDraftSampleCountChange: (value: string) => void;
   onDraftDayCountChange: (value: string) => void;
+  onDraftEnginesChange?: (engines: Engine[]) => void;
   onClose: () => void;
   onApply: (filter: RunsFilter) => void;
 }) {
   const customDaysSelected =
     draftFilter.kind === "lastDays" &&
     !DATE_FILTER_PRESETS.some((preset) => preset.days === draftFilter.days);
+  const showEngines =
+    draftEngines !== undefined && onDraftEnginesChange !== undefined;
 
   return (
     <Modal
@@ -201,6 +211,66 @@ export function FilterModal({
           );
         })}
       </div>
+      {showEngines ? (
+        <div
+          className={filterStyles.engineSection}
+          role="group"
+          aria-label="Engines"
+        >
+          <p className={filterStyles.engineSectionLabel}>Engines</p>
+          <div className={filterStyles.engineRow}>
+            {ENGINES.map((engine) => {
+              const checked =
+                draftEngines.length === 0 || draftEngines.includes(engine);
+              return (
+                <label
+                  key={engine}
+                  className={
+                    checked
+                      ? `${filterStyles.engineChip} ${filterStyles.engineChipActive}`
+                      : filterStyles.engineChip
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    className={filterStyles.engineChipInput}
+                    checked={checked}
+                    onChange={() => {
+                      const selected =
+                        draftEngines.length === 0
+                          ? [...ENGINES]
+                          : [...draftEngines];
+                      const next = checked
+                        ? selected.filter((item) => item !== engine)
+                        : [...selected, engine];
+                      // Keep at least one engine; empty stored list means all.
+                      if (next.length === 0) return;
+                      onDraftEnginesChange(
+                        next.length === ENGINES.length ? [] : next,
+                      );
+                    }}
+                  />
+                  <span
+                    className={
+                      engine === "chatgpt"
+                        ? `${filterStyles.engineLogo} ${filterStyles.logoChatgpt}`
+                        : engine === "perplexity"
+                          ? `${filterStyles.engineLogo} ${filterStyles.logoPerplexity}`
+                          : `${filterStyles.engineLogo} ${filterStyles.logoGemini}`
+                    }
+                    style={{
+                      WebkitMaskImage: `url(${ENGINE_LOGOS[engine]})`,
+                      maskImage: `url(${ENGINE_LOGOS[engine]})`,
+                    }}
+                    aria-hidden
+                  />
+                  <span>{engineLabel(engine)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </Modal>
   );
 }

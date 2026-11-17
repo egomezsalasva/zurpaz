@@ -27,7 +27,7 @@ import {
   landscapeEntities,
   overallEntityShares,
 } from "@/lib/competitors";
-import type { Run } from "@/lib/run-fields";
+import { type Engine, type Run } from "@/lib/run-fields";
 
 export function Competitors({
   runs,
@@ -58,9 +58,15 @@ export function Competitors({
     String(DEFAULT_DAY_FILTER),
   );
   const [filterOpen, setFilterOpen] = useState(false);
+  const [engines, setEngines] = useState<Engine[]>([]);
+  const [draftEngines, setDraftEngines] = useState<Engine[]>([]);
   const scopedRuns = filterRuns(runs, filter);
-  const shares = overallEntityShares(scopedRuns, entities);
-  const samples = competitorSamplesOf(scopedRuns, entities);
+  const engineScopedRuns =
+    engines.length === 0
+      ? scopedRuns
+      : scopedRuns.filter((run) => engines.includes(run.engine));
+  const shares = overallEntityShares(engineScopedRuns, entities);
+  const samples = competitorSamplesOf(engineScopedRuns, entities);
   const sampleDateRange = sampleDateRangeOf(samples);
   const [focusNames, setFocusNames] = useState<string[]>([]);
   const [shareExpanded, setShareExpanded] = useState(false);
@@ -228,6 +234,7 @@ export function Competitors({
                       ? String(filter.days)
                       : String(DEFAULT_DAY_FILTER),
                   );
+                  setDraftEngines(engines);
                   setFilterOpen(true);
                 }}
                 aria-label="Filter runs"
@@ -297,12 +304,15 @@ export function Competitors({
           draftFilter={draftFilter}
           draftSampleCount={draftSampleCount}
           draftDayCount={draftDayCount}
+          draftEngines={draftEngines}
           onDraftFilterChange={setDraftFilter}
           onDraftSampleCountChange={setDraftSampleCount}
           onDraftDayCountChange={setDraftDayCount}
+          onDraftEnginesChange={setDraftEngines}
           onClose={() => setFilterOpen(false)}
           onApply={(next) => {
             setFilter(next);
+            setEngines(draftEngines);
             setFilterOpen(false);
           }}
         />

@@ -23,6 +23,7 @@ import { type MentionRank, mentionRankOf } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import { knownNamesKey } from "@/lib/potential-competitors";
+import { isQuotaOrBillingMessage } from "@/lib/rate-limit";
 import {
   ENGINES,
   type Engine,
@@ -42,7 +43,8 @@ type RankModalState = {
 type OtherCompetitorsState =
   | { status: "loading" }
   | { status: "ok"; names: string[]; forRunId: string }
-  | { status: "error"; message: string; forRunId: string };
+  | { status: "error"; message: string; forRunId: string }
+  | { status: "hidden"; forRunId: string };
 
 export function AnswersPanel({
   brandNames,
@@ -538,6 +540,10 @@ function OtherPotentialCompetitors({
         const payload: unknown = await response.json();
         if (cancelled || controller.signal.aborted) return;
         if (!response.ok) {
+          if (isPotentialCompetitorsPaymentFailure(response.status, payload)) {
+            setState({ status: "hidden", forRunId: runId });
+            return;
+          }
           setState({
             status: "error",
             message: readErrorMessage(payload),
@@ -578,8 +584,12 @@ function OtherPotentialCompetitors({
   }, [runId, knownKey]);
 
   const belongsToThisModal =
-    (state.status === "ok" || state.status === "error") &&
+    (state.status === "ok" ||
+      state.status === "error" ||
+      state.status === "hidden") &&
     state.forRunId === runId;
+  if (belongsToThisModal && state.status === "hidden") return null;
+
   const showLoading = state.status === "loading" || !belongsToThisModal;
   const showError = belongsToThisModal && state.status === "error";
   const showEmpty =
@@ -614,6 +624,19 @@ function OtherPotentialCompetitors({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function isPotentialCompetitorsPaymentFailure(
+  status: number,
+  payload: unknown,
+): boolean {
+  if (status === 402) return true;
+  if (typeof payload !== "object" || payload === null) return false;
+  const record = payload as Record<string, unknown>;
+  if (record.code === "payment_required") return true;
+  return (
+    typeof record.error === "string" && isQuotaOrBillingMessage(record.error)
   );
 }
 

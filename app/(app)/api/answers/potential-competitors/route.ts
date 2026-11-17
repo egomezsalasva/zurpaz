@@ -3,9 +3,11 @@ import { readBrand } from "@/lib/brand";
 import { allCompetitorAliases, brandAliases } from "@/lib/brand-fields";
 import {
   extractPotentialCompetitors,
+  isPotentialCompetitorsPaymentError,
   knownNamesKey,
   normalizeAnswer,
 } from "@/lib/potential-competitors";
+import { isQuotaOrBillingMessage } from "@/lib/rate-limit";
 import { readWorkspaceRun, saveRunPotentialCompetitors } from "@/lib/runs";
 
 export const maxDuration = 60;
@@ -65,6 +67,15 @@ export async function POST(request: Request) {
       error instanceof Error
         ? error.message
         : "Potential competitor extract failed.";
+    if (
+      isPotentialCompetitorsPaymentError(error) ||
+      isQuotaOrBillingMessage(message)
+    ) {
+      return Response.json(
+        { error: message.slice(0, 400), code: "payment_required" },
+        { status: 402 },
+      );
+    }
     return Response.json({ error: message.slice(0, 400) }, { status: 500 });
   }
 }

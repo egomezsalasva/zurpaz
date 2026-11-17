@@ -1,4 +1,8 @@
 import { CHATGPT_MODEL } from "@/lib/models";
+import {
+  isQuotaOrBillingMessage,
+  isRetryableRateLimit,
+} from "@/lib/rate-limit";
 
 const MAX_ANSWER_CHARS = 12_000;
 const MAX_RESULT_NAMES = 20;
@@ -79,9 +83,16 @@ export async function extractPotentialCompetitors(input: {
 
   const raw = await response.text();
   if (!response.ok) {
-    throw new Error(
-      `Potential competitor extract failed (${response.status}).`,
-    );
+    const message = extractApiError(response.status, raw);
+    if (
+      !isRetryableRateLimit(response.status, message) &&
+      (response.status === 402 ||
+        response.status === 429 ||
+        isQuotaOrBillingMessage(message))
+    ) {
+      throw new PotentialCompetitorsPaymentError(message);
+    }
+    throw new Error(message);
   }
 
   let parsed: unknown;
@@ -181,4 +192,43 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
     return null;
   }
   return null;
+}
+
+/** OpenAI quota/billing — callers should hide the UI, not show an error. */
+export class PotentialCompetitorsPaymentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PotentialCompetitorsPaymentError";
+  }
+}
+
+export function isPotentialCompetitorsPaymentError(
+  error: unknown,
+): error is PotentialCompetitorsPaymentError {
+  return error instanceof PotentialCompetitorsPaymentError;
+}
+
+function extractApiError(status: number, raw: string): string {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === "object" && parsed !== null) {
+      const record = parsed as Record<string, unknown>;
+      const error = record.error;
+      if (typeof error === "string" && error.trim()) {
+        return `Potential competitor extract failed: ${error}`.slice(0, 400);
+      }
+      if (typeof error === "object" && error !== null) {
+        const details = error as Record<string, unknown>;
+        if (typeof details.message === "string" && details.message.trim()) {
+          return `Potential competitor extract failed: ${details.message}`.slice(
+            0,
+            400,
+          );
+        }
+      }
+    }
+  } catch {
+    // fall through
+  }
+  return `Potential competitor extract failed (${status}).`;
 }

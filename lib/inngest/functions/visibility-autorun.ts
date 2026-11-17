@@ -106,6 +106,7 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
     const final = await step.run("finalize", async () =>
       finalizeVisibilityAutorun({
         workspaceId: prepared.workspaceId,
+        sampleId: prepared.sampleId,
         cadence: prepared.cadence,
         nowIso: prepared.nowIso,
         completedRuns,

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { normalizeBrand } from "@/lib/brand";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
@@ -9,10 +9,11 @@ import { executeEngineRun } from "@/lib/execute-run";
 import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
 import {
+  isQuotaOrBillingMessage,
   isRetryableRateLimitError,
   type RateLimitError,
 } from "@/lib/rate-limit";
-import { ENGINES, type Engine, type Run } from "@/lib/run-fields";
+import { ENGINES, type Engine, isEngine, type Run } from "@/lib/run-fields";
 import {
   isScheduleCadence,
   isWorkspaceAutorunDue,
@@ -229,13 +230,67 @@ async function enginesStillNeeded(input: {
   return ENGINES.filter((engine) => !done.has(engine));
 }
 
-/** Advance schedule after at least one run persisted. */
+/**
+ * Engines that had any payment/quota failure in the sample must be dropped
+ * entirely (including earlier ok rows) so charts never show a partial engine.
+ */
+export function enginesPoisonedByPayment(
+  rows: { engine: string; status: string; error: string }[],
+): Engine[] {
+  const poisoned = new Set<Engine>();
+  for (const row of rows) {
+    if (row.status !== "failed") continue;
+    if (!isEngine(row.engine)) continue;
+    if (!isQuotaOrBillingMessage(row.error)) continue;
+    poisoned.add(row.engine);
+  }
+  return ENGINES.filter((engine) => poisoned.has(engine));
+}
+
+/** Delete all runs for engines poisoned by payment/quota on this sample. */
+export async function scrubPaymentFailedEngines(input: {
+  workspaceId: string;
+  sampleId: string;
+}): Promise<Engine[]> {
+  const db = getAdminDb();
+  const rows = await db
+    .select({
+      engine: runs.engine,
+      status: runs.status,
+      error: runs.error,
+    })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.workspaceId, input.workspaceId),
+        eq(runs.sampleId, input.sampleId),
+      ),
+    );
+
+  const poisoned = enginesPoisonedByPayment(rows);
+  if (poisoned.length === 0) return [];
+
+  await db
+    .delete(runs)
+    .where(
+      and(
+        eq(runs.workspaceId, input.workspaceId),
+        eq(runs.sampleId, input.sampleId),
+        inArray(runs.engine, poisoned),
+      ),
+    );
+
+  return poisoned;
+}
+
+/** Scrub payment-poisoned engines, then advance schedule if any runs attempted. */
 export async function finalizeVisibilityAutorun(input: {
   workspaceId: string;
+  sampleId: string;
   cadence: ScheduleCadence;
   nowIso: string;
   completedRuns: number;
-}): Promise<AutorunWorkspaceResult> {
+}): Promise<AutorunWorkspaceResult & { scrubbedEngines?: Engine[] }> {
   if (input.completedRuns === 0) {
     return {
       workspaceId: input.workspaceId,
@@ -243,6 +298,11 @@ export async function finalizeVisibilityAutorun(input: {
       reason: "No runs persisted.",
     };
   }
+
+  const scrubbedEngines = await scrubPaymentFailedEngines({
+    workspaceId: input.workspaceId,
+    sampleId: input.sampleId,
+  });
 
   const now = new Date(input.nowIso);
   const { lastAt, nextAt } = scheduleAfterAutorun(input.cadence, now);
@@ -255,7 +315,11 @@ export async function finalizeVisibilityAutorun(input: {
     })
     .where(eq(workspaces.id, input.workspaceId));
 
-  return { workspaceId: input.workspaceId, status: "ran" };
+  return {
+    workspaceId: input.workspaceId,
+    status: "ran",
+    scrubbedEngines,
+  };
 }
 
 async function insertAdminRun(workspaceId: string, run: Run): Promise<void> {

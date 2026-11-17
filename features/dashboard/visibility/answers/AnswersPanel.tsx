@@ -504,9 +504,11 @@ function OtherPotentialCompetitors({
   cached: PotentialCompetitorsCache | null;
   onSaved: (runId: string, cache: PotentialCompetitorsCache) => void;
 }) {
-  const [state, setState] = useState<OtherCompetitorsState>({
-    status: "loading",
-  });
+  const [state, setState] = useState<OtherCompetitorsState>(() =>
+    cached && cached.knownKey === knownKey
+      ? { status: "ok", names: cached.names, forRunId: runId }
+      : { status: "loading" },
+  );
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
   const cachedRef = useRef(cached);
@@ -514,8 +516,6 @@ function OtherPotentialCompetitors({
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading" });
-
     const initialCached = cachedRef.current;
     if (initialCached && initialCached.knownKey === knownKey) {
       setState({
@@ -527,6 +527,8 @@ function OtherPotentialCompetitors({
         cancelled = true;
       };
     }
+
+    setState({ status: "loading" });
 
     const controller = new AbortController();
     void (async () => {
@@ -583,19 +585,14 @@ function OtherPotentialCompetitors({
     };
   }, [runId, knownKey]);
 
-  const belongsToThisModal =
-    (state.status === "ok" ||
-      state.status === "error" ||
-      state.status === "hidden") &&
-    state.forRunId === runId;
-  if (belongsToThisModal && state.status === "hidden") return null;
+  // Wait until the request settles so payment failures never flash then vanish.
+  if (state.status === "loading") return null;
+  if (state.forRunId !== runId) return null;
+  if (state.status === "hidden") return null;
 
-  const showLoading = state.status === "loading" || !belongsToThisModal;
-  const showError = belongsToThisModal && state.status === "error";
-  const showEmpty =
-    belongsToThisModal && state.status === "ok" && state.names.length === 0;
-  const showList =
-    belongsToThisModal && state.status === "ok" && state.names.length > 0;
+  const showError = state.status === "error";
+  const showEmpty = state.status === "ok" && state.names.length === 0;
+  const showList = state.status === "ok" && state.names.length > 0;
 
   return (
     <div className={vis.rankOther}>
@@ -605,12 +602,6 @@ function OtherPotentialCompetitors({
         competitor settings yet.
       </p>
       <div className={vis.rankOtherBody}>
-        {showLoading ? (
-          <div className={vis.rankOtherLoading}>
-            <span className={vis.spinner} aria-hidden />
-            <span>Looking for other names…</span>
-          </div>
-        ) : null}
         {showError ? <p className={styles.error}>{state.message}</p> : null}
         {showEmpty ? <p className={vis.rankOtherEmpty}>None found.</p> : null}
         {showList && state.status === "ok" ? (

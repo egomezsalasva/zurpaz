@@ -69,7 +69,7 @@ export type WeakPrompt = {
   share: string;
 };
 
-/** Percentage-point gap vs best engine that counts as a material imbalance. */
+/** Percentage-point gap that counts as a material imbalance (competitor or visibility). */
 export const MATERIAL_ENGINE_GAP_PP = 10;
 
 export type WeakestEngine = {
@@ -77,13 +77,30 @@ export type WeakestEngine = {
   share: string;
   mentioned: number;
   total: number;
-  /** Percentage points behind the best engine with answers. */
+  /** Brand mention rate pp behind the best engine with answers (visibility). */
   gapVsBestPp: number;
   bestEngine: Engine;
   bestShare: string;
+  /**
+   * Brand rate − best competitor rate on this engine, in percentage points.
+   * Negative means behind that competitor.
+   */
+  competitorGapPp: number;
+  bestCompetitor: string | null;
+  bestCompetitorShare: string;
   weakPrompts: WeakPrompt[];
   opportunitySources: OpportunitySource[];
 };
+
+/** True when brand is materially behind the top competitor on this engine. */
+export function isMaterialCompetitorGap(weakest: WeakestEngine): boolean {
+  return weakest.competitorGapPp <= -MATERIAL_ENGINE_GAP_PP;
+}
+
+/** True when brand visibility lags the best engine by a material margin. */
+export function isMaterialVisibilityGap(weakest: WeakestEngine): boolean {
+  return weakest.gapVsBestPp >= MATERIAL_ENGINE_GAP_PP;
+}
 
 export type RecommendationSnapshot = {
   sampleId: string;
@@ -191,16 +208,30 @@ export function buildWeakestEngine(input: {
   brandEntity: LandscapeEntity | null;
   competitorEntities: LandscapeEntity[];
 }): WeakestEngine | null {
-  const ranked = ENGINES.map((engine) => ({
-    engine,
-    share: input.byEngine[engine],
-  })).filter((row) => row.share.total > 0);
+  const ranked = ENGINES.map((engine) => {
+    const share = input.byEngine[engine];
+    const engineRuns = input.okRuns.filter((run) => run.engine === engine);
+    const competitive = competitiveGapForEngine({
+      engineRuns,
+      brandEntity: input.brandEntity,
+      competitorEntities: input.competitorEntities,
+    });
+    return {
+      engine,
+      share,
+      ...competitive,
+    };
+  }).filter((row) => row.share.total > 0);
   if (ranked.length === 0) return null;
 
   const rateOf = (share: EngineShare) =>
     share.total === 0 ? 0 : share.mentioned / share.total;
 
+  // Primary: most behind top competitor; secondary: lowest brand visibility.
   const weakest = [...ranked].sort((left, right) => {
+    if (left.competitorGapPp !== right.competitorGapPp) {
+      return left.competitorGapPp - right.competitorGapPp;
+    }
     const rateDiff = rateOf(left.share) - rateOf(right.share);
     if (rateDiff !== 0) return rateDiff;
     if (right.share.total !== left.share.total) {
@@ -208,7 +239,7 @@ export function buildWeakestEngine(input: {
     }
     return ENGINES.indexOf(left.engine) - ENGINES.indexOf(right.engine);
   })[0];
-  const best = [...ranked].sort((left, right) => {
+  const bestVisibility = [...ranked].sort((left, right) => {
     const rateDiff = rateOf(right.share) - rateOf(left.share);
     if (rateDiff !== 0) return rateDiff;
     if (right.share.total !== left.share.total) {
@@ -216,10 +247,12 @@ export function buildWeakestEngine(input: {
     }
     return ENGINES.indexOf(left.engine) - ENGINES.indexOf(right.engine);
   })[0];
-  if (!weakest || !best) return null;
+  if (!weakest || !bestVisibility) return null;
 
   const gapVsBestPp =
-    Math.round((rateOf(best.share) - rateOf(weakest.share)) * 1000) / 10;
+    Math.round(
+      (rateOf(bestVisibility.share) - rateOf(weakest.share)) * 1000,
+    ) / 10;
   const engineRuns = input.okRuns.filter(
     (run) => run.engine === weakest.engine,
   );
@@ -230,14 +263,83 @@ export function buildWeakestEngine(input: {
     mentioned: weakest.share.mentioned,
     total: weakest.share.total,
     gapVsBestPp,
-    bestEngine: best.engine,
-    bestShare: formatShare(best.share),
+    bestEngine: bestVisibility.engine,
+    bestShare: formatShare(bestVisibility.share),
+    competitorGapPp: weakest.competitorGapPp,
+    bestCompetitor: weakest.bestCompetitor,
+    bestCompetitorShare: weakest.bestCompetitorShare,
     weakPrompts: weakPromptsForSample(engineRuns, input.active),
     opportunitySources: citationGaps({
       runs: engineRuns,
       brand: input.brand,
       brandEntity: input.brandEntity,
       competitorEntities: input.competitorEntities,
+    }),
+  };
+}
+
+function competitiveGapForEngine(input: {
+  engineRuns: Run[];
+  brandEntity: LandscapeEntity | null;
+  competitorEntities: LandscapeEntity[];
+}): {
+  competitorGapPp: number;
+  bestCompetitor: string | null;
+  bestCompetitorShare: string;
+} {
+  const total = input.engineRuns.length;
+  if (total === 0) {
+    return {
+      competitorGapPp: 0,
+      bestCompetitor: null,
+      bestCompetitorShare: "—",
+    };
+  }
+
+  const brandMentioned =
+    input.brandEntity === null
+      ? 0
+      : input.engineRuns.filter((run) =>
+          mentionsEntity(run.answer, input.brandEntity!),
+        ).length;
+  const brandRate = brandMentioned / total;
+
+  let bestCompetitor: string | null = null;
+  let bestCompetitorMentioned = 0;
+  for (const entity of input.competitorEntities) {
+    const mentioned = input.engineRuns.filter((run) =>
+      mentionsEntity(run.answer, entity),
+    ).length;
+    if (mentioned === 0) continue;
+    if (
+      mentioned > bestCompetitorMentioned ||
+      (mentioned === bestCompetitorMentioned &&
+        bestCompetitor !== null &&
+        entity.label.localeCompare(bestCompetitor) < 0) ||
+      (mentioned === bestCompetitorMentioned && bestCompetitor === null)
+    ) {
+      bestCompetitorMentioned = mentioned;
+      bestCompetitor = entity.label;
+    }
+  }
+
+  // No rival mentioned on this engine → no competitive signal (fall back to visibility).
+  if (bestCompetitor === null) {
+    return {
+      competitorGapPp: 0,
+      bestCompetitor: null,
+      bestCompetitorShare: "—",
+    };
+  }
+
+  const bestCompetitorRate = bestCompetitorMentioned / total;
+  return {
+    competitorGapPp:
+      Math.round((brandRate - bestCompetitorRate) * 1000) / 10,
+    bestCompetitor,
+    bestCompetitorShare: formatShare({
+      mentioned: bestCompetitorMentioned,
+      total,
     }),
   };
 }

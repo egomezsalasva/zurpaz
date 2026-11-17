@@ -26,9 +26,12 @@ import type { Prompt } from "@/lib/prompt-fields";
 import {
   buildRecommendationSnapshot,
   combinedOpportunitySources,
+  isMaterialCompetitorGap,
+  isMaterialVisibilityGap,
   MATERIAL_ENGINE_GAP_PP,
   type OpportunitySource,
   type RecommendationSnapshot,
+  type WeakestEngine,
 } from "@/lib/recommendation-sources";
 import type { Run } from "@/lib/run-fields";
 import { ENGINES, engineLabel } from "@/lib/run-fields";
@@ -332,10 +335,11 @@ const STRATEGY_SHAPE =
 const STRATEGY_RULES = [
   "Strategy is a tight plan of priorities and causal WHY — not a restatement of task titles.",
   "Exactly 2 paragraphs. No fluff, no throat-clearing, no success-criteria padding.",
-  "Paragraph 1: diagnosis from the evidence (visibility, weak prompts, citation gaps).",
-  `When the evidence marks a material weakest engine (gap ≥ ${MATERIAL_ENGINE_GAP_PP}pp vs best), paragraph 1 MUST name that engine and say why it lags using that engine's weak prompts and/or citation gaps.`,
-  `When the engine gap is small (< ${MATERIAL_ENGINE_GAP_PP}pp), note near-parity briefly — do not invent an engine crisis.`,
-  "Paragraph 2: ordered priorities and WHY that sequence (cite hosts, prompts, site pages, and the weakest engine when material).",
+  "Paragraph 1: diagnosis in this order — (1) competitive share vs rivals on the weakest engine, (2) brand visibility by engine, (3) weak prompts and citation gaps.",
+  `When the evidence marks a material competitor gap on the weakest engine (brand ≤ −${MATERIAL_ENGINE_GAP_PP}pp vs top rival), paragraph 1 MUST name that engine and the leading competitor.`,
+  `If competitor gaps are near-parity but visibility lags by ≥ ${MATERIAL_ENGINE_GAP_PP}pp vs the best engine, diagnose the visibility-weak engine second — do not invent a competitor crisis.`,
+  `When both competitor and visibility gaps are small (< ${MATERIAL_ENGINE_GAP_PP}pp), note near-parity briefly — do not invent an engine crisis.`,
+  "Paragraph 2: ordered priorities and WHY that sequence (competitors first, then visibility, then hosts/prompts/site pages).",
   "When open tasks exist, fold their WHY into those two paragraphs — do not paraphrase the task list.",
   "Do NOT invent concrete task titles, URLs, or checklists in the strategy. Tasks are created separately after the strategy.",
 ].join(" ");
@@ -384,8 +388,10 @@ async function askTasksFromStrategy(input: {
   summary: string;
 }): Promise<DraftTask[]> {
   const weakest = input.snapshot.weakestEngine;
-  const materialWeakest =
-    weakest !== null && weakest.gapVsBestPp >= MATERIAL_ENGINE_GAP_PP;
+  const materialCompetitor =
+    weakest !== null && isMaterialCompetitorGap(weakest);
+  const materialVisibility =
+    weakest !== null && isMaterialVisibilityGap(weakest);
   const instruction = [
     "You are an AEO (answer engine optimization) operator.",
     "The Strategy below is already decided. Derive concrete tasks that implement it.",
@@ -394,9 +400,11 @@ async function askTasksFromStrategy(input: {
     "Tasks must be concrete — name a specific URL, host, prompt, or content action. No generic SEO advice.",
     "action may use light Markdown (links, bold, lists) when it helps readability.",
     "Include at least 2–4 tasks grounded in the site audit when pages were available.",
-    materialWeakest
-      ? `At least 2 tasks MUST explicitly target ${engineLabel(weakest.engine)} using that engine's weak prompts and/or citation hosts from the evidence; name ${engineLabel(weakest.engine)} in each task's why.`
-      : "Engine visibility is near-parity or unknown — do not invent engine-specific tasks.",
+    materialCompetitor
+      ? `At least 2 tasks MUST explicitly target ${engineLabel(weakest.engine)} competitive gaps vs ${weakest.bestCompetitor ?? "top competitors"} using that engine's weak prompts and/or citation hosts; name ${engineLabel(weakest.engine)} and the competitor in each task's why.`
+      : materialVisibility
+        ? `At least 2 tasks MUST explicitly target ${engineLabel(weakest.engine)} brand visibility using that engine's weak prompts and/or citation hosts; name ${engineLabel(weakest.engine)} in each task's why.`
+        : "Engine competitive share and visibility are near-parity or unknown — do not invent engine-specific tasks.",
     "Do NOT repeat or rephrase any task in the avoid list — those are already open, done, or closed.",
     "Return JSON only with this shape:",
     '{"tasks":[{"title":"...","why":"...","action":"...","priority":"high|medium|low","category":"web|docs|content|listings|prompts"}]}',
@@ -475,12 +483,19 @@ function formatWeakestEngineEvidence(snapshot: RecommendationSnapshot): string {
   const weakest = snapshot.weakestEngine;
   if (!weakest) return "Weakest engine: none (no ok engine answers).";
 
-  const material = weakest.gapVsBestPp >= MATERIAL_ENGINE_GAP_PP;
   const label = engineLabel(weakest.engine);
   const bestLabel = engineLabel(weakest.bestEngine);
-  const header = material
-    ? `Weakest engine (material): ${label} ${weakest.share} (${weakest.mentioned}/${weakest.total}); gap ${weakest.gapVsBestPp}pp vs ${bestLabel} ${weakest.bestShare}`
-    : `Weakest engine (near-parity): ${label} ${weakest.share} (${weakest.mentioned}/${weakest.total}); gap ${weakest.gapVsBestPp}pp vs ${bestLabel} ${weakest.bestShare}`;
+  const competitorMaterial = isMaterialCompetitorGap(weakest);
+  const visibilityMaterial = isMaterialVisibilityGap(weakest);
+  const competitorLine =
+    weakest.bestCompetitor !== null
+      ? competitorMaterial
+        ? `Competitor gap (material): on ${label}, brand ${weakest.share} vs ${weakest.bestCompetitor} ${weakest.bestCompetitorShare} (${weakest.competitorGapPp}pp)`
+        : `Competitor gap (near-parity): on ${label}, brand ${weakest.share} vs ${weakest.bestCompetitor} ${weakest.bestCompetitorShare} (${weakest.competitorGapPp}pp)`
+      : `Competitor gap: none (no competitors configured)`;
+  const visibilityLine = visibilityMaterial
+    ? `Visibility gap (material): ${label} ${weakest.share} (${weakest.mentioned}/${weakest.total}); ${weakest.gapVsBestPp}pp behind ${bestLabel} ${weakest.bestShare}`
+    : `Visibility gap (near-parity): ${label} ${weakest.share} (${weakest.mentioned}/${weakest.total}); ${weakest.gapVsBestPp}pp behind ${bestLabel} ${weakest.bestShare}`;
   const prompts =
     weakest.weakPrompts.length > 0
       ? weakest.weakPrompts
@@ -498,10 +513,21 @@ function formatWeakestEngineEvidence(snapshot: RecommendationSnapshot): string {
           .join("; ")
       : "none";
   return [
-    header,
+    `Weakest engine (ranked by competitor gap, then visibility): ${label}`,
+    competitorLine,
+    visibilityLine,
     `Weak prompts on ${label}: ${prompts}`,
     `Citation gaps on ${label} runs: ${sources}`,
   ].join("\n");
+}
+
+function materialEngineFocus(
+  weakest: WeakestEngine | null,
+): "competitor" | "visibility" | null {
+  if (!weakest) return null;
+  if (isMaterialCompetitorGap(weakest)) return "competitor";
+  if (isMaterialVisibilityGap(weakest)) return "visibility";
+  return null;
 }
 
 async function askModel(instruction: string): Promise<string> {
@@ -643,27 +669,30 @@ function fallbackPlan(
   const avoid = new Set(avoidTitles.map(normalizeTitle));
   const visibility = formatShare(snapshot.overall);
   const weakest = snapshot.weakestEngine;
-  const materialWeakest =
-    weakest !== null && weakest.gapVsBestPp >= MATERIAL_ENGINE_GAP_PP;
+  const focus = materialEngineFocus(weakest);
+  const materialWeakest = focus !== null;
   const weakestLabel = weakest ? engineLabel(weakest.engine) : null;
+  const rival = weakest?.bestCompetitor ?? null;
   const engineHosts = materialWeakest
-    ? weakest.opportunitySources.slice(0, 3).map((row) => row.host)
+    ? weakest!.opportunitySources.slice(0, 3).map((row) => row.host)
     : [];
   const topHosts =
     engineHosts.length > 0
       ? engineHosts
       : sources.slice(0, 3).map((row) => row.host);
   const weak =
-    (materialWeakest ? weakest.weakPrompts[0] : null) ??
+    (materialWeakest ? weakest!.weakPrompts[0] : null) ??
     snapshot.weakPrompts[0];
   const drafts: DraftTask[] = [];
   if (topHosts.length > 0) {
     drafts.push({
       title: `Pursue presence on ${topHosts[0]}`,
       why:
-        materialWeakest && weakestLabel
-          ? `Competitors already appear in ${weakestLabel} answers that cite this source, while your brand does not (${weakestLabel} is ${weakest.share}, ${weakest.gapVsBestPp}pp behind ${engineLabel(weakest.bestEngine)}).`
-          : "Competitors already appear in AI answers that cite this source, while your brand does not.",
+        focus === "competitor" && weakestLabel && rival
+          ? `On ${weakestLabel}, ${rival} leads at ${weakest!.bestCompetitorShare} vs brand ${weakest!.share} (${weakest!.competitorGapPp}pp); this host already shows up in those answers without your brand.`
+          : focus === "visibility" && weakestLabel
+            ? `Competitors already appear in ${weakestLabel} answers that cite this source, while your brand does not (${weakestLabel} visibility is ${weakest!.share}, ${weakest!.gapVsBestPp}pp behind ${engineLabel(weakest!.bestEngine)}).`
+            : "Competitors already appear in AI answers that cite this source, while your brand does not.",
       action: `Audit how competitors are represented on ${topHosts.join(", ")}, then pitch or publish content that earns equivalent citations${
         weakestLabel ? ` — especially for ${weakestLabel}` : ""
       }.`,
@@ -678,12 +707,16 @@ function fallbackPlan(
           ? `Lift ${weakestLabel} coverage for “${weak.text.slice(0, 80)}${weak.text.length > 80 ? "…" : ""}”`
           : `Improve coverage for “${weak.text.slice(0, 80)}${weak.text.length > 80 ? "…" : ""}”`,
       why:
-        materialWeakest && weakestLabel
-          ? `${weakestLabel} mention rate on this prompt is ${weak.share}; ${weakestLabel} overall is ${weakest.share} vs ${engineLabel(weakest.bestEngine)} ${weakest.bestShare}.`
-          : `Brand mention rate on this prompt is ${weak.share}.`,
+        focus === "competitor" && weakestLabel && rival
+          ? `On ${weakestLabel}, brand lags ${rival} (${weakest!.competitorGapPp}pp); this prompt’s brand rate is ${weak.share}.`
+          : focus === "visibility" && weakestLabel
+            ? `${weakestLabel} mention rate on this prompt is ${weak.share}; ${weakestLabel} overall is ${weakest!.share} vs ${engineLabel(weakest!.bestEngine)} ${weakest!.bestShare}.`
+            : `Brand mention rate on this prompt is ${weak.share}.`,
       action:
         materialWeakest && weakestLabel
-          ? `Publish a clear, quotable answer page aligned to this prompt’s wording so ${weakestLabel} can extract brand facts, and ensure competitor comparison details are easy to cite.`
+          ? `Publish a clear, quotable answer page aligned to this prompt’s wording so ${weakestLabel} can extract brand facts${
+              rival ? ` against ${rival}` : ""
+            }, and ensure competitor comparison details are easy to cite.`
           : "Publish a clear, quotable answer page aligned to this prompt’s wording and ensure competitor comparison facts are easy to extract.",
       priority: "high",
       category: "prompts",
@@ -764,29 +797,37 @@ function fallbackPlan(
     .filter((task) => !avoid.has(normalizeTitle(task.title)))
     .slice(0, 10);
   const summary =
-    materialWeakest && weakestLabel
-      ? `Visibility ${visibility} across ${snapshot.okCount} answers — ${weakestLabel} lags at ${weakest.share} (${weakest.gapVsBestPp}pp behind ${engineLabel(weakest.bestEngine)}); close that engine’s citation and prompt gaps.`
-      : `Visibility ${visibility} across ${snapshot.okCount} answers — close citation gaps and lift weak prompts.`;
+    focus === "competitor" && weakestLabel && rival
+      ? `Visibility ${visibility} across ${snapshot.okCount} answers — on ${weakestLabel}, brand ${weakest!.share} trails ${rival} ${weakest!.bestCompetitorShare} (${weakest!.competitorGapPp}pp); close that competitive gap first.`
+      : focus === "visibility" && weakestLabel
+        ? `Visibility ${visibility} across ${snapshot.okCount} answers — ${weakestLabel} lags at ${weakest!.share} (${weakest!.gapVsBestPp}pp behind ${engineLabel(weakest!.bestEngine)}); close that engine’s citation and prompt gaps.`
+        : `Visibility ${visibility} across ${snapshot.okCount} answers — close citation gaps and lift weak prompts.`;
   const competitorLeaders = snapshot.entityShares
     .slice(1, 4)
     .map((row) => row.name)
     .join(", ");
   const plan = [
     `Visibility is ${visibility} across ${snapshot.okCount} answers${
-      materialWeakest && weakestLabel
-        ? `; ${weakestLabel} is the weak engine at ${weakest.share} (${weakest.gapVsBestPp}pp behind ${engineLabel(weakest.bestEngine)} ${weakest.bestShare})`
-        : weak
-          ? `; weakest coverage is “${weak.text.slice(0, 90)}${weak.text.length > 90 ? "…" : ""}” (${weak.share})`
-          : ""
+      focus === "competitor" && weakestLabel && rival
+        ? `; on ${weakestLabel}, ${rival} leads ${weakest!.bestCompetitorShare} vs brand ${weakest!.share} (${weakest!.competitorGapPp}pp)`
+        : focus === "visibility" && weakestLabel
+          ? `; ${weakestLabel} is the visibility-weak engine at ${weakest!.share} (${weakest!.gapVsBestPp}pp behind ${engineLabel(weakest!.bestEngine)} ${weakest!.bestShare})`
+          : weak
+            ? `; weakest coverage is “${weak.text.slice(0, 90)}${weak.text.length > 90 ? "…" : ""}” (${weak.share})`
+            : ""
     }. Competitors win citations more often than the brand, so the bet is closing gaps engines already use — not broad SEO.`,
     [
-      materialWeakest && weakestLabel
-        ? `Prioritize lifting ${weakestLabel} via its weak prompts and citation hosts${
+      focus === "competitor" && weakestLabel && rival
+        ? `Prioritize beating ${rival} on ${weakestLabel} via that engine’s weak prompts and citation hosts${
             topHosts.length > 0 ? ` (${topHosts.join(", ")})` : ""
           }.`
-        : topHosts.length > 0
-          ? `Prioritize presence on ${topHosts.join(", ")} because competitors appear there and the brand does not.`
-          : "Prioritize answer-ready first-party pages until discovery fills the citation map.",
+        : focus === "visibility" && weakestLabel
+          ? `Prioritize lifting ${weakestLabel} visibility via its weak prompts and citation hosts${
+              topHosts.length > 0 ? ` (${topHosts.join(", ")})` : ""
+            }.`
+          : topHosts.length > 0
+            ? `Prioritize presence on ${topHosts.join(", ")} because competitors appear there and the brand does not.`
+            : "Prioritize answer-ready first-party pages until discovery fills the citation map.",
       siteAudits.length > 0
         ? "Expand thin docs/marketing URLs so models have verifiable product facts to quote."
         : "Add brand domains and publish clear product facts on first-party pages that map to your active prompts.",

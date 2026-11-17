@@ -27,7 +27,8 @@ import {
   landscapeEntities,
   overallEntityShares,
 } from "@/lib/competitors";
-import { type Engine, type Run } from "@/lib/run-fields";
+import { ENGINE_LOGOS } from "@/lib/models";
+import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
 
 export function Competitors({
   runs,
@@ -213,6 +214,29 @@ export function Competitors({
               Competitor Visibility
             </h2>
             <div className={comp.chartHeaderActions}>
+              {engines.length > 0
+                ? ENGINES.filter((engine) => engines.includes(engine)).map(
+                    (engine) => (
+                      <span key={engine} className={comp.enginePill}>
+                        <span
+                          className={
+                            engine === "chatgpt"
+                              ? `${comp.enginePillLogo} ${comp.enginePillLogoChatgpt}`
+                              : engine === "perplexity"
+                                ? `${comp.enginePillLogo} ${comp.enginePillLogoPerplexity}`
+                                : `${comp.enginePillLogo} ${comp.enginePillLogoGemini}`
+                          }
+                          style={{
+                            WebkitMaskImage: `url(${ENGINE_LOGOS[engine]})`,
+                            maskImage: `url(${ENGINE_LOGOS[engine]})`,
+                          }}
+                          aria-hidden
+                        />
+                        {engineLabel(engine)}
+                      </span>
+                    ),
+                  )
+                : null}
               <p className={comp.chartFilterPill}>
                 {filterLabel(filter, new Date(), sampleDateRange)}
               </p>

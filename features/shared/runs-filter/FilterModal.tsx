@@ -7,8 +7,8 @@ import {
   DATE_FILTER_PRESETS,
   MAX_DAY_FILTER,
   MAX_SAMPLE_FILTER,
-  type VisibilityFilter,
-} from "@/features/dashboard/visibility/filter/visibility-filter";
+  type RunsFilter,
+} from "@/features/shared/runs-filter/runs-filter";
 import shared from "@/features/shared/shared.module.css";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
 
@@ -22,14 +22,14 @@ export function FilterModal({
   onClose,
   onApply,
 }: {
-  draftFilter: VisibilityFilter;
+  draftFilter: RunsFilter;
   draftSampleCount: string;
   draftDayCount: string;
-  onDraftFilterChange: (filter: VisibilityFilter) => void;
+  onDraftFilterChange: (filter: RunsFilter) => void;
   onDraftSampleCountChange: (value: string) => void;
   onDraftDayCountChange: (value: string) => void;
   onClose: () => void;
-  onApply: (filter: VisibilityFilter) => void;
+  onApply: (filter: RunsFilter) => void;
 }) {
   const customDaysSelected =
     draftFilter.kind === "lastDays" &&
@@ -38,8 +38,8 @@ export function FilterModal({
   return (
     <Modal
       title="Filter runs"
-      titleId="visibility-filter-title"
-      copy="Limit the chart and answers to recent samples or a time window."
+      titleId="runs-filter-title"
+      copy="Limit the dashboard to recent samples or a time window."
       onClose={onClose}
       actions={
         <>
@@ -84,7 +84,7 @@ export function FilterModal({
           >
             <input
               type="radio"
-              name="visibility-run-filter"
+              name="runs-filter"
               checked={draftFilter.kind === "lastSamples"}
               onChange={() =>
                 onDraftFilterChange({
@@ -132,7 +132,7 @@ export function FilterModal({
           >
             <input
               type="radio"
-              name="visibility-run-filter"
+              name="runs-filter"
               checked={customDaysSelected}
               onChange={() =>
                 onDraftFilterChange({
@@ -186,7 +186,7 @@ export function FilterModal({
             >
               <input
                 type="radio"
-                name="visibility-run-filter"
+                name="runs-filter"
                 checked={checked}
                 onChange={() =>
                   onDraftFilterChange({

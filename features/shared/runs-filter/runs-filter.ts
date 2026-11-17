@@ -2,14 +2,14 @@ import { dateLabel } from "@/features/shared/dates/date-format";
 import type { Run } from "@/lib/run-fields";
 import { samplesOf } from "@/lib/visibility";
 
-export type VisibilityFilter =
+export type RunsFilter =
   | { kind: "lastSamples"; count: number }
   | { kind: "lastDays"; days: number };
 
 export const MAX_SAMPLE_FILTER = 30;
-export const DEFAULT_SAMPLE_FILTER = 5;
+export const DEFAULT_SAMPLE_FILTER = 7;
 export const MAX_DAY_FILTER = 90;
-export const DEFAULT_DAY_FILTER = 5;
+export const DEFAULT_DAY_FILTER = 7;
 
 export const DATE_FILTER_PRESETS: {
   days: 7 | 14 | 30;
@@ -34,7 +34,7 @@ export function daysFilterLabel(days: number): string {
 }
 
 export function filterLabel(
-  filter: VisibilityFilter,
+  filter: RunsFilter,
   now: Date = new Date(),
   sampleRange: FilterDateRange | null = null,
 ): string {
@@ -76,7 +76,7 @@ export function clampDayCount(value: number): number {
   return Math.min(MAX_DAY_FILTER, Math.max(1, Math.round(value)));
 }
 
-export function filterRuns(runs: Run[], filter: VisibilityFilter): Run[] {
+export function filterRuns(runs: Run[], filter: RunsFilter): Run[] {
   if (filter.kind === "lastSamples") {
     const sampleIds = samplesOf(runs)
       .slice(-filter.count)

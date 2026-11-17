@@ -6,7 +6,18 @@ import { CompetitorChart } from "@/features/dashboard/competitors/chart/Competit
 import comp from "@/features/dashboard/competitors/competitors.module.css";
 import { ShareOfVoicePie } from "@/features/dashboard/competitors/share/ShareOfVoicePie";
 import { ShareOfVoiceTable } from "@/features/dashboard/competitors/share/ShareOfVoiceTable";
+import { FilterIcon } from "@/features/dashboard/visibility/icons/FilterIcon";
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
+import { FilterModal } from "@/features/shared/runs-filter/FilterModal";
+import {
+  DEFAULT_DAY_FILTER,
+  DEFAULT_SAMPLE_FILTER,
+  filterLabel,
+  filterRuns,
+  sampleDateRangeOf,
+  type RunsFilter,
+} from "@/features/shared/runs-filter/runs-filter";
 import { type BrandSettings, brandAliases } from "@/lib/brand-fields";
 import {
   closestShareOfVoiceRows,
@@ -32,8 +43,25 @@ export function Competitors({
   const entities = landscapeEntities(brandNames, competitors);
   const names = entities.map((entity) => entity.label);
   const colors = entityColorsByName(brand, competitors);
-  const shares = overallEntityShares(runs, entities);
-  const samples = competitorSamplesOf(runs, entities);
+  const [filter, setFilter] = useState<RunsFilter>({
+    kind: "lastSamples",
+    count: DEFAULT_SAMPLE_FILTER,
+  });
+  const [draftFilter, setDraftFilter] = useState<RunsFilter>({
+    kind: "lastSamples",
+    count: DEFAULT_SAMPLE_FILTER,
+  });
+  const [draftSampleCount, setDraftSampleCount] = useState(
+    String(DEFAULT_SAMPLE_FILTER),
+  );
+  const [draftDayCount, setDraftDayCount] = useState(
+    String(DEFAULT_DAY_FILTER),
+  );
+  const [filterOpen, setFilterOpen] = useState(false);
+  const scopedRuns = filterRuns(runs, filter);
+  const shares = overallEntityShares(scopedRuns, entities);
+  const samples = competitorSamplesOf(scopedRuns, entities);
+  const sampleDateRange = sampleDateRangeOf(samples);
   const [focusNames, setFocusNames] = useState<string[]>([]);
   const [shareExpanded, setShareExpanded] = useState(false);
   const [stickyHeight, setStickyHeight] = useState<number | undefined>(
@@ -174,7 +202,41 @@ export function Competitors({
           className={`${styles.card} ${comp.chartCard}`}
           style={stickyHeight ? { height: stickyHeight } : undefined}
         >
-          <h2 className={styles.cardTitle}>Competitor Visibility</h2>
+          <div className={comp.chartHeader}>
+            <h2 className={`${styles.cardTitle} ${comp.chartTitle}`}>
+              Competitor Visibility
+            </h2>
+            <div className={comp.chartHeaderActions}>
+              <p className={comp.chartFilterPill}>
+                {filterLabel(filter, new Date(), sampleDateRange)}
+              </p>
+              <button
+                type="button"
+                className={`${vis.filterButton} ${comp.chartFilterButton}`}
+                onClick={() => {
+                  setDraftFilter(filter);
+                  setDraftSampleCount(
+                    filter.kind === "lastSamples"
+                      ? String(filter.count)
+                      : String(DEFAULT_SAMPLE_FILTER),
+                  );
+                  setDraftDayCount(
+                    filter.kind === "lastDays" &&
+                      filter.days !== 7 &&
+                      filter.days !== 14 &&
+                      filter.days !== 30
+                      ? String(filter.days)
+                      : String(DEFAULT_DAY_FILTER),
+                  );
+                  setFilterOpen(true);
+                }}
+                aria-label="Filter runs"
+                title="Filter runs"
+              >
+                <FilterIcon />
+              </button>
+            </div>
+          </div>
           <div className={styles.legend}>
             {legendNames.map((name) => {
               const muted = mutedChartNames.includes(name);
@@ -229,6 +291,22 @@ export function Competitors({
           </div>
         </section>
       </div>
+
+      {filterOpen ? (
+        <FilterModal
+          draftFilter={draftFilter}
+          draftSampleCount={draftSampleCount}
+          draftDayCount={draftDayCount}
+          onDraftFilterChange={setDraftFilter}
+          onDraftSampleCountChange={setDraftSampleCount}
+          onDraftDayCountChange={setDraftDayCount}
+          onClose={() => setFilterOpen(false)}
+          onApply={(next) => {
+            setFilter(next);
+            setFilterOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

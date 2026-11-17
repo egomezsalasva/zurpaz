@@ -5,15 +5,15 @@ import { useCredits } from "@/app/credits-provider";
 import styles from "@/app/page.module.css";
 import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
-import { FilterModal } from "@/features/dashboard/visibility/filter/FilterModal";
+import { FilterModal } from "@/features/shared/runs-filter/FilterModal";
 import {
   DEFAULT_DAY_FILTER,
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
   sampleDateRangeOf,
-  type VisibilityFilter,
-} from "@/features/dashboard/visibility/filter/visibility-filter";
+  type RunsFilter,
+} from "@/features/shared/runs-filter/runs-filter";
 import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";
 import { FilterIcon } from "@/features/dashboard/visibility/icons/FilterIcon";
 import { PdfIcon } from "@/features/dashboard/visibility/icons/PdfIcon";
@@ -110,11 +110,11 @@ export function Visibility({
   const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filter, setFilter] = useState<VisibilityFilter>({
+  const [filter, setFilter] = useState<RunsFilter>({
     kind: "lastSamples",
     count: DEFAULT_SAMPLE_FILTER,
   });
-  const [draftFilter, setDraftFilter] = useState<VisibilityFilter>({
+  const [draftFilter, setDraftFilter] = useState<RunsFilter>({
     kind: "lastSamples",
     count: DEFAULT_SAMPLE_FILTER,
   });

@@ -1,8 +1,8 @@
 import { timeLabel } from "@/features/shared/dates/date-format";
 import {
   filterLabel,
-  type VisibilityFilter,
-} from "@/features/dashboard/visibility/filter/visibility-filter";
+  type RunsFilter,
+} from "@/features/shared/runs-filter/runs-filter";
 import { ENGINES, engineLabel, type Run } from "@/lib/run-fields";
 import {
   type EngineShare,
@@ -62,7 +62,7 @@ export function downloadVisibilityPdf({
   samples,
 }: {
   brandName: string;
-  filter: VisibilityFilter;
+  filter: RunsFilter;
   options: PdfExportOptions;
   overall: EngineShare;
   scopedRuns: Run[];

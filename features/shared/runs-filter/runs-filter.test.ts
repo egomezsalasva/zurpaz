@@ -9,7 +9,7 @@ import {
   filterRuns,
   MAX_DAY_FILTER,
   MAX_SAMPLE_FILTER,
-} from "@/features/dashboard/visibility/filter/visibility-filter";
+} from "@/features/shared/runs-filter/runs-filter";
 
 function run(
   partial: Partial<Run> & Pick<Run, "id" | "sampleId" | "createdAt">,
@@ -38,7 +38,7 @@ function run(
 describe("filterLabel", () => {
   it("labels last-samples filters", () => {
     expect(filterLabel({ kind: "lastSamples", count: 1 })).toBe("Last 1 run");
-    expect(filterLabel({ kind: "lastSamples", count: 5 })).toBe("Last 5 runs");
+    expect(filterLabel({ kind: "lastSamples", count: 7 })).toBe("Last 7 runs");
   });
 
   it("labels last-samples filters with the visible sample range", () => {
@@ -47,8 +47,8 @@ describe("filterLabel", () => {
       end: new Date("2026-11-10T12:00:00.000Z"),
     };
     expect(
-      filterLabel({ kind: "lastSamples", count: 5 }, new Date(), range),
-    ).toBe("Last 5 runs · 3 Nov – 10 Nov");
+      filterLabel({ kind: "lastSamples", count: 7 }, new Date(), range),
+    ).toBe("Last 7 runs · 3 Nov – 10 Nov");
   });
 
   it("labels last-days filters with the date range", () => {
@@ -140,7 +140,7 @@ describe("filterRuns", () => {
   });
 
   it("returns an empty list for empty input", () => {
-    expect(filterRuns([], { kind: "lastSamples", count: 5 })).toEqual([]);
+    expect(filterRuns([], { kind: "lastSamples", count: 7 })).toEqual([]);
     expect(filterRuns([], { kind: "lastDays", days: 7 })).toEqual([]);
   });
 });

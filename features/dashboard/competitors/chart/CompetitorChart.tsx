@@ -108,10 +108,9 @@ export function CompetitorChart({
           plotClipPath,
           styles: chart,
         } = layout;
+        const columnCount = Math.max(samples.length, 1);
         const xCenter = (index: number) =>
-          samples.length === 1
-            ? padLeft + innerWidth / 2
-            : padLeft + (index / (samples.length - 1)) * innerWidth;
+          padLeft + ((index + 0.5) * innerWidth) / columnCount;
         const xAt = (sample: CompetitorSample, index: number, name: string) =>
           xCenter(index) + sameRateShift(sample, name, names, sameRateStep);
 

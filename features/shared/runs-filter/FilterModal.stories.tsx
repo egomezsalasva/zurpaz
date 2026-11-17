@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FilterModal } from "@/features/dashboard/visibility/filter/FilterModal";
+import { FilterModal } from "@/features/shared/runs-filter/FilterModal";
 import {
   DEFAULT_DAY_FILTER,
   DEFAULT_SAMPLE_FILTER,
-  type VisibilityFilter,
-} from "@/features/dashboard/visibility/filter/visibility-filter";
+  type RunsFilter,
+} from "@/features/shared/runs-filter/runs-filter";
 
 function FilterModalDemo({
   initialFilter = {
@@ -13,7 +13,7 @@ function FilterModalDemo({
     count: DEFAULT_SAMPLE_FILTER,
   },
 }: {
-  initialFilter?: VisibilityFilter;
+  initialFilter?: RunsFilter;
 }) {
   const [draftFilter, setDraftFilter] = useState(initialFilter);
   const [draftSampleCount, setDraftSampleCount] = useState(
@@ -42,7 +42,7 @@ function FilterModalDemo({
 }
 
 const meta = {
-  title: "Visibility/FilterModal",
+  title: "Shared/FilterModal",
   component: FilterModalDemo,
 } satisfies Meta<typeof FilterModalDemo>;
 

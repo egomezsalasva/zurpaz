@@ -21,7 +21,7 @@
     "drizzle-orm": "^0.45.4",
     "figma-glass": "^0.2.1",
     "inngest": "^4.26.2",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",

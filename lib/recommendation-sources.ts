@@ -250,9 +250,8 @@ export function buildWeakestEngine(input: {
   if (!weakest || !bestVisibility) return null;
 
   const gapVsBestPp =
-    Math.round(
-      (rateOf(bestVisibility.share) - rateOf(weakest.share)) * 1000,
-    ) / 10;
+    Math.round((rateOf(bestVisibility.share) - rateOf(weakest.share)) * 1000) /
+    10;
   const engineRuns = input.okRuns.filter(
     (run) => run.engine === weakest.engine,
   );
@@ -334,8 +333,7 @@ function competitiveGapForEngine(input: {
 
   const bestCompetitorRate = bestCompetitorMentioned / total;
   return {
-    competitorGapPp:
-      Math.round((brandRate - bestCompetitorRate) * 1000) / 10,
+    competitorGapPp: Math.round((brandRate - bestCompetitorRate) * 1000) / 10,
     bestCompetitor,
     bestCompetitorShare: formatShare({
       mentioned: bestCompetitorMentioned,

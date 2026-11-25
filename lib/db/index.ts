@@ -114,7 +114,8 @@ async function assertRlsEnforced(db: PoolDb): Promise<void> {
                 'workspaces',
                 'prompts',
                 'runs',
-                'recommendation_tasks'
+                'recommendation_tasks',
+                'recommendation_events'
               )
           ) as force_rls_ready
       `),
@@ -130,7 +131,7 @@ async function assertRlsEnforced(db: PoolDb): Promise<void> {
     }
     if (!asBool(role.force_rls_ready)) {
       throw new Error(
-        "Org RLS is not forced on workspaces/prompts/runs/recommendation_tasks. Run drizzle/rls.sql as the database owner.",
+        "Org RLS is not forced on workspaces/prompts/runs/recommendation_tasks/recommendation_events. Run drizzle/rls.sql as the database owner.",
       );
     }
 

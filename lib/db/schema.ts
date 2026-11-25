@@ -96,6 +96,24 @@ export const recommendationTasks = pgTable("recommendation_tasks", {
   closedFromGitlab: boolean("closed_from_gitlab").notNull().default(false),
 });
 
+/** Logged interventions (site/content changes) for before/after visibility. */
+export const recommendationEvents = pgTable("recommendation_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  note: text("note").notNull().default(""),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  promptIds: jsonb("prompt_ids").$type<string[]>().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const prompts = pgTable("prompts", {
   id: uuid("id").defaultRandom().primaryKey(),
   workspaceId: uuid("workspace_id")
@@ -150,3 +168,6 @@ export type RunRow = typeof runs.$inferSelect;
 export type NewRunRow = typeof runs.$inferInsert;
 export type RecommendationTaskRow = typeof recommendationTasks.$inferSelect;
 export type NewRecommendationTaskRow = typeof recommendationTasks.$inferInsert;
+export type RecommendationEventRow = typeof recommendationEvents.$inferSelect;
+export type NewRecommendationEventRow =
+  typeof recommendationEvents.$inferInsert;

@@ -651,3 +651,166 @@
   background: var(--text-primary);
   color: var(--background);
 }
+
+.eventImpact {
+  flex-shrink: 0;
+}
+
+.eventDeltaUp,
+.eventDeltaDown,
+.eventDeltaMuted {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.eventDeltaUp {
+  background: color-mix(in srgb, #0f8f78 14%, var(--color-surface));
+  color: #0f8f78;
+}
+
+.eventDeltaDown {
+  background: color-mix(in srgb, #b42318 12%, var(--color-surface));
+  color: #b42318;
+}
+
+.eventDeltaMuted {
+  background: color-mix(in srgb, var(--color-line) 55%, var(--color-surface));
+  color: var(--text-secondary);
+}
+
+.eventPromptsBlock {
+  margin-top: 10px;
+}
+
+.eventPromptsLabel {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.eventPromptAll {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.eventMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.eventActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eventPromptChips {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.eventPromptChip {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--color-line) 28%, var(--color-surface));
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.eventImpactDetail {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.eventForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eventField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.eventField input,
+.eventField textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.eventFieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.eventFieldset legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.eventFieldHint {
+  margin: 6px 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.eventPromptPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.eventPromptOption {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.eventPromptOption input {
+  margin-top: 3px;
+}

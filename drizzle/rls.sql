@@ -21,12 +21,14 @@ ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE prompts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE recommendation_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE recommendation_events ENABLE ROW LEVEL SECURITY;
 
 -- Table owners bypass RLS unless FORCE is set. Required for real isolation.
 ALTER TABLE workspaces FORCE ROW LEVEL SECURITY;
 ALTER TABLE prompts FORCE ROW LEVEL SECURITY;
 ALTER TABLE runs FORCE ROW LEVEL SECURITY;
 ALTER TABLE recommendation_tasks FORCE ROW LEVEL SECURITY;
+ALTER TABLE recommendation_events FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS workspaces_org_isolation ON workspaces;
 CREATE POLICY workspaces_org_isolation ON workspaces
@@ -78,6 +80,24 @@ CREATE POLICY runs_org_isolation ON runs
 
 DROP POLICY IF EXISTS recommendation_tasks_org_isolation ON recommendation_tasks;
 CREATE POLICY recommendation_tasks_org_isolation ON recommendation_tasks
+  FOR ALL
+  USING (
+    current_setting('app.clerk_org_id', true) <> ''
+    AND workspace_id IN (
+      SELECT id FROM workspaces
+      WHERE clerk_org_id = current_setting('app.clerk_org_id', true)
+    )
+  )
+  WITH CHECK (
+    current_setting('app.clerk_org_id', true) <> ''
+    AND workspace_id IN (
+      SELECT id FROM workspaces
+      WHERE clerk_org_id = current_setting('app.clerk_org_id', true)
+    )
+  );
+
+DROP POLICY IF EXISTS recommendation_events_org_isolation ON recommendation_events;
+CREATE POLICY recommendation_events_org_isolation ON recommendation_events
   FOR ALL
   USING (
     current_setting('app.clerk_org_id', true) <> ''

@@ -33,6 +33,8 @@ import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import {
+  canAffordSample,
+  estimateSampleChargeUsd,
   type ScheduleCadence,
   scheduleLabel,
 } from "@/features/shared/schedule/schedule";
@@ -42,6 +44,7 @@ import {
   hasBrandIdentity,
 } from "@/lib/brand-fields";
 import type { Credits } from "@/lib/credit-fields";
+import { formatCredit } from "@/lib/cost";
 import { answerMentionsAlias } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
@@ -127,7 +130,7 @@ export function Visibility({
   const [pdfOpen, setPdfOpen] = useState(false);
   const [draftPdfOptions, setDraftPdfOptions] =
     useState<PdfExportOptions>(DEFAULT_PDF_OPTIONS);
-  const { setCredits } = useCredits();
+  const { credits, setCredits } = useCredits();
 
   useEffect(() => {
     let cancelled = false;
@@ -155,7 +158,9 @@ export function Visibility({
   const hasBrand = hasBrandIdentity(brand);
   const hasActivePrompts = active.length > 0;
   const hasRuns = runs.length > 0;
-  const runRequirements = [
+  const canAffordRun = canAffordSample(credits.balanceUsd, active.length);
+  const creditsBlocked = hasActivePrompts && !canAffordRun;
+  const setupRequirements = [
     {
       label: "Set your company or product name",
       done: hasBrand,
@@ -167,17 +172,26 @@ export function Visibility({
       href: "/prompts",
     },
   ];
+  const runRequirements = [
+    ...setupRequirements,
+    {
+      label: "Top up or deactivate some prompts",
+      done: canAffordRun || !hasActivePrompts,
+      href: "/prompts",
+    },
+  ];
   const chartRequirements = [
-    ...runRequirements,
+    ...setupRequirements,
     {
       label: "Click Run",
       done: hasRuns,
     },
   ];
-  const runBlocked = !hasBrand || !hasActivePrompts;
+  const setupBlocked = !hasBrand || !hasActivePrompts;
+  const runBlocked = setupBlocked || creditsBlocked;
   const selectedNames = aliases.filter((name) => !offNames.includes(name));
   const pdfRequirements = [
-    ...runRequirements,
+    ...setupRequirements,
     {
       label: "Complete at least one run",
       done: hasRuns,
@@ -254,7 +268,14 @@ export function Visibility({
   }
 
   async function runSample() {
-    if (running || runBlocked) return;
+    if (running || setupBlocked) return;
+    if (!canAffordSample(credits.balanceUsd, active.length)) {
+      const needed = estimateSampleChargeUsd(active.length);
+      setNote(
+        `Not enough credit for a full sample (need ≈${formatCredit(needed)}, have ${formatCredit(credits.balanceUsd)}). Top up or deactivate some prompts.`,
+      );
+      return;
+    }
     const sampleId = crypto.randomUUID();
     setChosenSampleId(sampleId);
     setRunStartedAt(new Date().toISOString());
@@ -400,8 +421,8 @@ export function Visibility({
           <div className={styles.runRow}>
             <DisabledActionTip
               action="schedule runs"
-              requirements={runRequirements}
-              active={runBlocked}
+              requirements={setupRequirements}
+              active={setupBlocked}
               align="start"
             >
               <button
@@ -411,7 +432,7 @@ export function Visibility({
                   setDraftSchedule(schedule);
                   setScheduleOpen(true);
                 }}
-                disabled={runBlocked}
+                disabled={setupBlocked}
               >
                 <RecurringIcon />
                 Running {scheduleLabel(schedule)}

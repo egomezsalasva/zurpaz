@@ -6,7 +6,11 @@ import { roundUsd } from "@/lib/cost";
 import { getAdminDb } from "@/lib/db/admin";
 import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
-import type { ScheduleCadence } from "@/features/shared/schedule/schedule";
+import {
+  canAffordSample,
+  estimateSampleChargeUsd,
+  type ScheduleCadence,
+} from "@/features/shared/schedule/schedule";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
 import {
   isQuotaOrBillingMessage,
@@ -98,15 +102,6 @@ export async function prepareVisibilityAutorun(
     };
   }
 
-  const balance = roundUsd(Number(workspace.creditsBalanceUsd));
-  if (!Number.isFinite(balance) || balance <= 0) {
-    return {
-      ok: false,
-      status: "skipped",
-      reason: `No credits (balance=${workspace.creditsBalanceUsd}).`,
-    };
-  }
-
   const promptRows = await db
     .select()
     .from(prompts)
@@ -122,6 +117,16 @@ export async function prepareVisibilityAutorun(
       ok: false,
       status: "skipped",
       reason: `No runnable prompts (active=${promptRows.length}, validLanguage=${activePrompts.length}).`,
+    };
+  }
+
+  const balance = roundUsd(Number(workspace.creditsBalanceUsd));
+  const needed = estimateSampleChargeUsd(activePrompts.length);
+  if (!canAffordSample(balance, activePrompts.length)) {
+    return {
+      ok: false,
+      status: "skipped",
+      reason: `Insufficient credits for full sample (balance=${balance}, needed≈${needed}, activePrompts=${activePrompts.length}).`,
     };
   }
 

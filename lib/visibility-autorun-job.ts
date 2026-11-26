@@ -173,7 +173,14 @@ export async function runVisibilityAutorunPrompt(input: {
   let chargeChain: Promise<void> = Promise.resolve();
   const enqueueCharge = (amountUsd: number): Promise<void> => {
     chargeChain = chargeChain.then(async () => {
-      creditsBalance = roundUsd(creditsBalance - amountUsd);
+      const amount = roundUsd(amountUsd);
+      const nextBalance = roundUsd(creditsBalance - amount);
+      if (nextBalance < 0) {
+        throw new Error(
+          `Insufficient credits (balance=${creditsBalance}, debit=${amount}).`,
+        );
+      }
+      creditsBalance = nextBalance;
       await db
         .update(workspaces)
         .set({ creditsBalanceUsd: creditsBalance.toFixed(6) })

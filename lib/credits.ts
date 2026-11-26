@@ -21,7 +21,13 @@ export async function debitCredits(amountUsd: number): Promise<Credits> {
   const amount = roundUsd(amountUsd);
 
   return withWorkspace(async ({ workspace }) => {
-    const nextBalance = roundUsd(Number(workspace.creditsBalanceUsd) - amount);
+    const balance = roundUsd(Number(workspace.creditsBalanceUsd));
+    const nextBalance = roundUsd(balance - amount);
+    if (nextBalance < 0) {
+      throw new Error(
+        `Insufficient credits (balance=${balance}, debit=${amount}).`,
+      );
+    }
 
     const db = getDb();
     const updated = await db

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCredits } from "@/app/credits-provider";
 import styles from "@/app/page.module.css";
@@ -373,8 +374,21 @@ export function Visibility({
     ]);
   }
 
+  const sampleNeededUsd = estimateSampleChargeUsd(active.length);
+
   return (
     <div className={styles.dashboard}>
+      {creditsBlocked ? (
+        <p className={vis.creditsBanner} role="status">
+          Not enough credit for a full sample (need ≈
+          {formatCredit(sampleNeededUsd)}, have{" "}
+          {formatCredit(credits.balanceUsd)}). Top up or{" "}
+          <Link href="/prompts" className={vis.creditsBannerLink}>
+            deactivate some prompts
+          </Link>
+          .
+        </p>
+      ) : null}
       <div className={vis.gaugeColumn}>
         <section className={`${styles.card} ${vis.gaugePanel}`}>
           <div className={vis.metrics}>

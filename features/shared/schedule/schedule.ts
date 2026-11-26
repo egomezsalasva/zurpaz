@@ -1,4 +1,4 @@
-import { roundUsd } from "@/lib/cost";
+import { chargeUsd, roundUsd } from "@/lib/cost";
 import { ENGINES } from "@/lib/run-fields";
 
 export type ScheduleCadence = "daily" | "weekly" | "biweekly";
@@ -13,8 +13,12 @@ export const SCHEDULE_OPTIONS: {
   { value: "biweekly", label: "Biweekly", hint: "Once every two weeks" },
 ];
 
-/** Approximate charged cost (provider + fee) for one prompt×engine call. */
-export const ESTIMATED_CHARGE_PER_ENGINE_CALL_USD = 0.02;
+/**
+ * Typical provider cost for one prompt×engine call (before platform fee).
+ * Kept so planning charge tracks PLATFORM_FEE_RATE via chargeUsd.
+ * (Previously $0.02 all-in at 10% fee ⇒ provider ≈ 0.02 / 1.1.)
+ */
+export const ESTIMATED_PROVIDER_COST_PER_ENGINE_CALL_USD = roundUsd(0.02 / 1.1);
 
 const DAYS_PER_MONTH = 30;
 
@@ -24,11 +28,34 @@ export function scheduleLabel(cadence: ScheduleCadence): string {
   return "Daily";
 }
 
+/** Approximate charged cost (provider + current platform fee) per prompt×engine. */
+export function estimatedChargePerEngineCallUsd(): number {
+  return chargeUsd(ESTIMATED_PROVIDER_COST_PER_ENGINE_CALL_USD);
+}
+
 export function estimateSampleChargeUsd(activePromptCount: number): number {
   const prompts = Math.max(0, Math.floor(activePromptCount));
-  return roundUsd(
-    prompts * ENGINES.length * ESTIMATED_CHARGE_PER_ENGINE_CALL_USD,
+  return roundUsd(prompts * ENGINES.length * estimatedChargePerEngineCallUsd());
+}
+
+export function canAffordSample(
+  balanceUsd: number,
+  activePromptCount: number,
+): boolean {
+  const balance = roundUsd(balanceUsd);
+  if (!Number.isFinite(balance) || balance <= 0) return false;
+  return balance >= estimateSampleChargeUsd(activePromptCount);
+}
+
+export function maxActivePromptsForBalance(balanceUsd: number): number {
+  const perPrompt = roundUsd(
+    ENGINES.length * estimatedChargePerEngineCallUsd(),
   );
+  const balance = roundUsd(balanceUsd);
+  if (!Number.isFinite(balance) || perPrompt <= 0 || balance < perPrompt) {
+    return 0;
+  }
+  return Math.floor(balance / perPrompt);
 }
 
 export function runsPerMonth(cadence: ScheduleCadence): number {

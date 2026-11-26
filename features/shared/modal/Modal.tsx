@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import shared from "@/features/shared/shared.module.css";
 
 export function Modal({
@@ -20,6 +21,12 @@ export function Modal({
   onClose: () => void;
   closeDisabled?: boolean;
 }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !closeDisabled) onClose();
@@ -28,7 +35,9 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [closeDisabled, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className={shared.modalBackdrop}
       role="presentation"
@@ -73,6 +82,7 @@ export function Modal({
         {children}
         {actions ? <div className={shared.modalActions}>{actions}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

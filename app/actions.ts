@@ -16,7 +16,8 @@ import {
   setCompanyName,
   setCompetitorColor,
 } from "@/lib/brand";
-import { addPrompt, setPromptActive } from "@/lib/prompts";
+import { assertCanAffordAnotherActivePrompt } from "@/lib/prompt-credit-gate";
+import { addPrompt, readPrompts, setPromptActive } from "@/lib/prompts";
 import { markTodaysSuggestionUsedIfMatches } from "@/lib/suggested-prompt";
 
 export type ActionState = { error: string } | null;
@@ -40,6 +41,7 @@ export async function addPromptAction(
 ): Promise<ActionState> {
   const text = String(formData.get("text") ?? "");
   try {
+    await assertCanAffordAnotherActivePrompt();
     await addPrompt({
       text,
       country: String(formData.get("country") ?? ""),
@@ -196,11 +198,18 @@ export async function setBrandColorAction(
 }
 
 export async function setPromptActiveAction(formData: FormData): Promise<void> {
-  await setPromptActive(
-    String(formData.get("id") ?? ""),
-    formData.get("active") === "true",
-  );
+  const id = String(formData.get("id") ?? "");
+  const active = formData.get("active") === "true";
+  if (active) {
+    const prompts = await readPrompts();
+    const current = prompts.find((prompt) => prompt.id === id);
+    if (current && !current.active) {
+      await assertCanAffordAnotherActivePrompt();
+    }
+  }
+  await setPromptActive(id, active);
   revalidatePath("/");
+  revalidatePath("/prompts");
 }
 
 function messageFrom(error: unknown): string {

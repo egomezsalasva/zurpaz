@@ -32,6 +32,7 @@ export function Prompts({
         <AddPromptForm
           draft={draft}
           setDraft={setDraft}
+          activeCount={activeCount}
           suggestionText={suggestion?.used ? undefined : suggestion?.text}
           onSuggestionAdded={() => {
             setSuggestionAdded(true);
@@ -52,7 +53,11 @@ export function Prompts({
       </p>
       <ul className={prompts.list}>
         {promptItems.map((prompt) => (
-          <PromptRow key={prompt.id} prompt={prompt} />
+          <PromptRow
+            key={prompt.id}
+            prompt={prompt}
+            activeCount={activeCount}
+          />
         ))}
       </ul>
     </div>

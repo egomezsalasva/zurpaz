@@ -14,6 +14,12 @@ function creditsFromWorkspace(workspace: Workspace): Credits {
   };
 }
 
+export async function readCredits(): Promise<Credits> {
+  return withWorkspace(async ({ workspace }) =>
+    creditsFromWorkspace(workspace),
+  );
+}
+
 export async function debitCredits(amountUsd: number): Promise<Credits> {
   if (!Number.isFinite(amountUsd) || amountUsd < 0) {
     throw new Error("Debit amount must be a non-negative number.");

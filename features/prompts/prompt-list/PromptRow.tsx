@@ -1,11 +1,37 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import { setPromptActiveAction } from "@/app/actions";
+import { useCredits } from "@/app/credits-provider";
+import { CreditsNeededModal } from "@/features/prompts/CreditsNeededModal";
 import { ActiveToggle } from "@/features/prompts/prompt-list/ActiveToggle";
+import {
+  canAffordSample,
+  estimateSampleChargeUsd,
+} from "@/features/shared/schedule/schedule";
 import { countryLabel, type Prompt } from "@/lib/prompt-fields";
 import styles from "@/features/prompts/prompts.module.css";
 
-export function PromptRow({ prompt }: { prompt: Prompt }) {
+export function PromptRow({
+  prompt,
+  activeCount,
+}: {
+  prompt: Prompt;
+  activeCount: number;
+}) {
+  const { credits } = useCredits();
+  const [gateOpen, setGateOpen] = useState(false);
+  const nextActive = activeCount + 1;
+  const neededUsd = estimateSampleChargeUsd(nextActive);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (prompt.active) return;
+    if (!canAffordSample(credits.balanceUsd, nextActive)) {
+      event.preventDefault();
+      setGateOpen(true);
+    }
+  }
+
   return (
     <li className={prompt.active ? styles.row : styles.rowInactive}>
       <div className={styles.promptHead}>
@@ -16,7 +42,7 @@ export function PromptRow({ prompt }: { prompt: Prompt }) {
             <span>{prompt.language}</span>
           </div>
         </div>
-        <form action={setPromptActiveAction}>
+        <form action={setPromptActiveAction} onSubmit={onSubmit}>
           <input type="hidden" name="id" value={prompt.id} />
           <input
             type="hidden"
@@ -26,6 +52,14 @@ export function PromptRow({ prompt }: { prompt: Prompt }) {
           <ActiveToggle active={prompt.active} />
         </form>
       </div>
+      {gateOpen ? (
+        <CreditsNeededModal
+          nextActiveCount={nextActive}
+          neededUsd={neededUsd}
+          balanceUsd={credits.balanceUsd}
+          onClose={() => setGateOpen(false)}
+        />
+      ) : null}
     </li>
   );
 }

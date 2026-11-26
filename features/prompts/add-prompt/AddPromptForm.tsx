@@ -51,13 +51,16 @@ export function AddPromptForm({
 
   useEffect(() => {
     if (wasPending.current && !addPending) {
-      if (!addState?.error && pendingSuggestionAdd.current) {
-        onSuggestionAdded?.();
+      if (!addState?.error) {
+        setDraft("");
+        if (pendingSuggestionAdd.current) {
+          onSuggestionAdded?.();
+        }
       }
       pendingSuggestionAdd.current = false;
     }
     wasPending.current = addPending;
-  }, [addPending, addState, onSuggestionAdded]);
+  }, [addPending, addState, onSuggestionAdded, setDraft]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     if (!canAffordSample(credits.balanceUsd, nextActive)) {

@@ -34,10 +34,6 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
     { href: "/settings/brand", label: "Settings" },
     { label: "Competitors" },
   ],
-  "/settings/integrations": [
-    { href: "/settings/brand", label: "Settings" },
-    { label: "Integrations" },
-  ],
 };
 
 export function Breadcrumb() {

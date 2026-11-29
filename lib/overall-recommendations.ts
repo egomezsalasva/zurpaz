@@ -12,6 +12,7 @@ import {
   workspaces,
 } from "@/lib/db/schema";
 import { closeGitlabIssue } from "@/lib/gitlab";
+import { GITLAB_ENABLED } from "@/lib/gitlab-feature";
 import { CHATGPT_MODEL } from "@/lib/models";
 import type {
   OverallRecommendationBoard,
@@ -220,6 +221,7 @@ export async function updateOverallTaskStatus(input: {
   await touchBoardUpdatedAt(now);
 
   if (
+    GITLAB_ENABLED &&
     source === "local" &&
     linkedGitlab &&
     (input.status === "done" || input.status === "closed")

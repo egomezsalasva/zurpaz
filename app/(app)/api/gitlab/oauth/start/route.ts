@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import {
   getGitlabAppConfig,
   gitlabAuthorizeUrl,
@@ -10,6 +11,8 @@ import {
 const STATE_COOKIE = "gitlab_oauth_state";
 
 export async function GET(request: Request) {
+  if (!GITLAB_ENABLED) return gitlabDisabledResponse();
+
   const config = getGitlabAppConfig();
   if (!config) {
     return NextResponse.redirect(

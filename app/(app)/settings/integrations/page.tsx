@@ -1,11 +1,6 @@
-import { Suspense } from "react";
-import { SettingsIntegrations } from "@/features/settings/Integrations";
-import { PageLoading } from "@/features/shared/PageLoading";
+import { redirect } from "next/navigation";
 
+/** GitLab integrations UI is parked; keep the route so old links don't 404. */
 export default function SettingsIntegrationsPage() {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <SettingsIntegrations />
-    </Suspense>
-  );
+  redirect("/settings/brand");
 }

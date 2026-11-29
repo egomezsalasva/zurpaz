@@ -1,11 +1,13 @@
 import { connection } from "next/server";
 import { createGitlabIssue } from "@/lib/gitlab";
+import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import {
   linkOverallTaskGitlab,
   readOverallBoard,
 } from "@/lib/overall-recommendations";
 
 export async function POST(request: Request) {
+  if (!GITLAB_ENABLED) return gitlabDisabledResponse();
   await connection();
 
   let payload: unknown;

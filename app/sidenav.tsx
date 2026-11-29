@@ -27,7 +27,6 @@ const SETTINGS_CHILDREN = [
   { href: "/settings/brand", label: "Brand" },
   { href: "/settings/competitors", label: "Competitors" },
   { href: "/settings/models", label: "Models" },
-  { href: "/settings/integrations", label: "Integrations" },
 ] as const;
 
 type AccordionId = "dashboard" | "recommendations" | "settings";

@@ -1,7 +1,9 @@
 import { connection } from "next/server";
+import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import { listGitlabProjects } from "@/lib/gitlab";
 
 export async function GET() {
+  if (!GITLAB_ENABLED) return gitlabDisabledResponse();
   await connection();
   try {
     const projects = await listGitlabProjects();

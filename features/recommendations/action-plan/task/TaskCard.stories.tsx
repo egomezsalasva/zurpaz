@@ -24,11 +24,8 @@ const meta = {
   component: TaskCard,
   args: {
     busy: false,
-    gitlabConnected: true,
     onDone: () => undefined,
     onClose: () => undefined,
-    onGitlab: () => undefined,
-    onUnlinkGitlab: async () => true,
     onSave: async () => true,
   },
 } satisfies Meta<typeof TaskCard>;
@@ -42,29 +39,13 @@ export const Open: Story = {
   },
 };
 
-export const WithGitlabLink: Story = {
+export const DocsPriority: Story = {
   args: {
     task: task({
       id: "2",
       title: "Fix docs crawl gaps",
       category: "docs",
       priority: "medium",
-      gitlab: {
-        projectId: 1,
-        issueIid: 42,
-        webUrl: "https://gitlab.com/example/project/-/issues/42",
-      },
-    }),
-  },
-};
-
-export const GitlabDisconnected: Story = {
-  args: {
-    gitlabConnected: false,
-    task: task({
-      id: "3",
-      title: "Refresh listing profiles",
-      category: "listings",
     }),
   },
 };

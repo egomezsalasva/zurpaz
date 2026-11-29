@@ -29,7 +29,6 @@ export function ActionPlan({
   busyExpand,
   discovering,
   updatingId,
-  gitlabReady,
   schedule,
   actionPlanReady,
   actionPlanRequirements,
@@ -39,8 +38,6 @@ export function ActionPlan({
   onSetListTab,
   onDone,
   onClose,
-  onGitlab,
-  onUnlinkGitlab,
   onSave,
   onReopen,
 }: {
@@ -51,7 +48,6 @@ export function ActionPlan({
   busyExpand: boolean;
   discovering: boolean;
   updatingId: string | null;
-  gitlabReady: boolean;
   schedule: ScheduleCadence;
   actionPlanReady: boolean;
   actionPlanRequirements: ActionRequirement[];
@@ -61,8 +57,6 @@ export function ActionPlan({
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (id: string) => void;
   onClose: (id: string) => void;
-  onGitlab: (id: string) => void;
-  onUnlinkGitlab: (id: string) => Promise<boolean>;
   onSave: (
     id: string,
     content: { title: string; why: string; action: string },
@@ -169,11 +163,8 @@ export function ActionPlan({
                       key={task.id}
                       task={task}
                       busy={updatingId === task.id}
-                      gitlabConnected={gitlabReady}
                       onDone={() => onDone(task.id)}
                       onClose={() => onClose(task.id)}
-                      onGitlab={() => onGitlab(task.id)}
-                      onUnlinkGitlab={() => onUnlinkGitlab(task.id)}
                       onSave={(content) => onSave(task.id, content)}
                     />
                   ))}

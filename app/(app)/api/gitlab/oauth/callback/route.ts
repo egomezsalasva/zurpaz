@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import {
   exchangeGitlabCode,
   gitlabRedirectUri,
@@ -9,6 +10,8 @@ import {
 const STATE_COOKIE = "gitlab_oauth_state";
 
 export async function GET(request: Request) {
+  if (!GITLAB_ENABLED) return gitlabDisabledResponse();
+
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

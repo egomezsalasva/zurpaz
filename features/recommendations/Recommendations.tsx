@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type {
   OverallRecommendationBoard,
@@ -14,12 +14,6 @@ import type {
   OpportunitySource,
   RecommendationSnapshot,
 } from "@/lib/recommendation-sources";
-import {
-  createGitlabIssueForTask,
-  fetchGitlabStatus,
-  syncGitlabIssues,
-  type GitlabStatusRepo,
-} from "@/lib/gitlab-connection";
 import { combinedOpportunitySources } from "@/lib/recommendation-sources";
 import { ActionPlan } from "@/features/recommendations/action-plan/ActionPlan";
 import {
@@ -30,12 +24,9 @@ import {
 } from "@/features/recommendations/api/recommendations-api";
 import { RecommendationsOverview } from "@/features/recommendations/overview/RecommendationsOverview";
 import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
-import { Modal } from "@/features/shared/modal/Modal";
 import { type ScheduleCadence } from "@/features/shared/schedule/schedule";
 import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import styles from "@/app/page.module.css";
-import reco from "@/features/recommendations/recommendations.module.css";
-import shared from "@/features/shared/shared.module.css";
 
 const BRAND_NAME_REQUIREMENT = {
   label: "Set your brand name",
@@ -137,58 +128,6 @@ export function Recommendations({
     page === "sources"
       ? "/recommendations/sources"
       : "/recommendations/action-plan";
-  const [gitlabReady, setGitlabReady] = useState(false);
-  const [gitlabConnected, setGitlabConnected] = useState(false);
-  const [gitlabRepos, setGitlabRepos] = useState<GitlabStatusRepo[]>([]);
-  const [gitlabTaskId, setGitlabTaskId] = useState<string | null>(null);
-  const [gitlabProjectId, setGitlabProjectId] = useState<number | null>(null);
-  const [gitlabCreating, setGitlabCreating] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void fetchGitlabStatus()
-      .then((status) => {
-        if (cancelled) return;
-        setGitlabRepos(status.selectedRepos);
-        setGitlabConnected(status.connected);
-        setGitlabReady(status.connected && status.selectedRepos.length > 0);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setGitlabConnected(false);
-          setGitlabReady(false);
-          setGitlabRepos([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (page !== "action-plan" || !gitlabConnected) return;
-    let cancelled = false;
-
-    async function syncFromGitlab() {
-      try {
-        const payload = await syncGitlabIssues();
-        if (cancelled) return;
-        if (payload.board && isBoard(payload.board)) {
-          setBoard(payload.board);
-        }
-      } catch {
-        // Ignore sync failures; the board stays as last known.
-      }
-    }
-
-    void syncFromGitlab();
-    const timer = window.setInterval(() => {
-      void syncFromGitlab();
-    }, 30_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [page, gitlabConnected]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [schedules, setSchedules] = useState<
     Record<"action-plan" | "sources", ScheduleCadence>
@@ -387,73 +326,6 @@ export function Recommendations({
     }
   }
 
-  function startGitlabIssue(taskId: string) {
-    if (gitlabCreating || updatingId) return;
-    const task = board?.tasks.find((item) => item.id === taskId);
-    if (!task || task.gitlab) return;
-    if (gitlabRepos.length === 1) {
-      void createGitlabIssue(taskId, gitlabRepos[0].id);
-      return;
-    }
-    setGitlabTaskId(taskId);
-    setGitlabProjectId(gitlabRepos[0]?.id ?? null);
-  }
-
-  async function createGitlabIssue(taskId: string, projectId: number) {
-    if (gitlabCreating) return;
-    setGitlabCreating(true);
-    setUpdatingId(taskId);
-    setError("");
-    try {
-      const payload = await createGitlabIssueForTask({ taskId, projectId });
-      if (!isBoard(payload.board)) {
-        setError("Unexpected response from the GitLab issues API.");
-        return;
-      }
-      setBoard(payload.board as OverallRecommendationBoard);
-      setGitlabTaskId(null);
-      setGitlabProjectId(null);
-    } catch (createError) {
-      setError(
-        createError instanceof Error
-          ? createError.message
-          : "Could not create GitLab issue.",
-      );
-    } finally {
-      setGitlabCreating(false);
-      setUpdatingId(null);
-    }
-  }
-
-  async function unlinkGitlabIssue(id: string) {
-    if (updatingId) return false;
-    setUpdatingId(id);
-    setError("");
-    try {
-      const response = await fetch("/api/recommendations/overall", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, unlinkGitlab: true }),
-      });
-      const payload: unknown = await response.json();
-      if (!response.ok) {
-        setError(readError(payload));
-        return false;
-      }
-      if (!isBoard(payload)) {
-        setError("Unexpected response from the recommendations API.");
-        return false;
-      }
-      setBoard(payload);
-      return true;
-    } catch {
-      setError("Could not unlink that GitLab issue.");
-      return false;
-    } finally {
-      setUpdatingId(null);
-    }
-  }
-
   async function saveTaskContent(
     id: string,
     content: { title: string; why: string; action: string },
@@ -511,7 +383,6 @@ export function Recommendations({
           busyExpand={busy === "expand"}
           discovering={discovering}
           updatingId={updatingId}
-          gitlabReady={gitlabReady}
           schedule={schedule}
           actionPlanReady={actionPlanReady}
           actionPlanRequirements={actionPlanRequirements}
@@ -524,8 +395,6 @@ export function Recommendations({
           onSetListTab={setListTab}
           onDone={(id) => void setTaskStatus(id, "done")}
           onClose={(id) => void setTaskStatus(id, "closed")}
-          onGitlab={startGitlabIssue}
-          onUnlinkGitlab={unlinkGitlabIssue}
           onSave={saveTaskContent}
           onReopen={(id) => void setTaskStatus(id, "open")}
         />
@@ -574,78 +443,6 @@ export function Recommendations({
             setScheduleOpen(false);
           }}
         />
-      ) : null}
-
-      {gitlabTaskId ? (
-        <Modal
-          title="Create GitLab issue"
-          titleId="gitlab-issue-title"
-          copy="Choose which selected repository should get this issue."
-          closeDisabled={gitlabCreating}
-          onClose={() => {
-            setGitlabTaskId(null);
-            setGitlabProjectId(null);
-          }}
-          actions={
-            <>
-              <button
-                type="button"
-                className={shared.modalSecondary}
-                disabled={gitlabCreating}
-                onClick={() => {
-                  setGitlabTaskId(null);
-                  setGitlabProjectId(null);
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={shared.modalPrimary}
-                disabled={gitlabCreating || gitlabProjectId === null}
-                onClick={() => {
-                  if (gitlabTaskId && gitlabProjectId !== null) {
-                    void createGitlabIssue(gitlabTaskId, gitlabProjectId);
-                  }
-                }}
-              >
-                <img
-                  src="/brands/gitlab.svg"
-                  alt=""
-                  width={14}
-                  height={14}
-                  className={reco.recoGitlabLogo}
-                />
-                {gitlabCreating ? "Creating…" : "Create issue"}
-              </button>
-            </>
-          }
-        >
-          <div className={shared.optionList} role="radiogroup">
-            {gitlabRepos.map((repo) => {
-              const checked = gitlabProjectId === repo.id;
-              return (
-                <label
-                  key={repo.id}
-                  className={`${shared.optionRow}${
-                    checked ? ` ${shared.optionRowActive}` : ""
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="gitlab-issue-project"
-                    checked={checked}
-                    disabled={gitlabCreating}
-                    onChange={() => setGitlabProjectId(repo.id)}
-                  />
-                  <span className={shared.optionRowLabel}>
-                    {repo.pathWithNamespace}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </Modal>
       ) : null}
     </div>
   );

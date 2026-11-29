@@ -10,12 +10,16 @@ export function RequestAccessButton() {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   function reset() {
     setName("");
     setCompany("");
     setEmail("");
     setSent(false);
+    setSubmitting(false);
+    setError("");
   }
 
   function close() {
@@ -23,10 +27,34 @@ export function RequestAccessButton() {
     reset();
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Email delivery comes later; UI only for now.
-    setSent(true);
+    if (submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const response = await fetch("/api/request-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, company, email }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          typeof data === "object" &&
+          data !== null &&
+          typeof (data as { error?: unknown }).error === "string"
+            ? (data as { error: string }).error
+            : "Could not send request.";
+        setError(message);
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("Could not send request.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -54,6 +82,7 @@ export function RequestAccessButton() {
             )
           }
           onClose={close}
+          closeDisabled={submitting}
           actions={
             sent ? (
               <button
@@ -69,6 +98,7 @@ export function RequestAccessButton() {
                   type="button"
                   className={styles.requestAccessSecondary}
                   onClick={close}
+                  disabled={submitting}
                 >
                   Cancel
                 </button>
@@ -76,8 +106,9 @@ export function RequestAccessButton() {
                   type="submit"
                   form="request-access-form"
                   className={styles.requestAccessPrimary}
+                  disabled={submitting}
                 >
-                  Submit
+                  {submitting ? "Sending…" : "Submit"}
                 </button>
               </>
             )
@@ -98,6 +129,7 @@ export function RequestAccessButton() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  disabled={submitting}
                 />
               </label>
               <label className={styles.requestAccessField}>
@@ -109,6 +141,7 @@ export function RequestAccessButton() {
                   required
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
+                  disabled={submitting}
                 />
               </label>
               <label className={styles.requestAccessField}>
@@ -121,8 +154,12 @@ export function RequestAccessButton() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={submitting}
                 />
               </label>
+              {error ? (
+                <p className={styles.requestAccessError}>{error}</p>
+              ) : null}
             </form>
           )}
         </Modal>

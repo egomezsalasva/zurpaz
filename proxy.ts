@@ -6,6 +6,8 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   // Pending org sessions are treated as signed-out; task UI must stay public.
   "/session-tasks(.*)",
+  // Marketing Request Access → Resend (no Clerk session).
+  "/api/request-access",
   // Inngest authenticates with INNGEST_SIGNING_KEY, not Clerk.
   "/api/inngest",
 ]);

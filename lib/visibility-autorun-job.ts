@@ -53,8 +53,8 @@ export type AutorunPrepareResult =
   | AutorunPrepareOk
   | { ok: false; status: "skipped" | "not_due"; reason: string };
 
-/** Due workspaces for the dispatcher (IDs only). */
-export async function listDueVisibilityAutorunWorkspaces(
+/** Due workspaces for the autorun dispatcher (IDs only). */
+export async function listDueAutorunWorkspaces(
   now: Date = new Date(),
 ): Promise<DueWorkspaceRef[]> {
   try {

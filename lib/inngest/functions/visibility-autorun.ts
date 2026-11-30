@@ -3,7 +3,7 @@ import { inngest } from "@/lib/inngest/client";
 import { isRetryableRateLimitError } from "@/lib/rate-limit";
 import {
   finalizeVisibilityAutorun,
-  listDueVisibilityAutorunWorkspaces,
+  listDueAutorunWorkspaces,
   prepareVisibilityAutorun,
   runVisibilityAutorunPrompt,
 } from "@/lib/visibility-autorun-job";
@@ -15,13 +15,13 @@ export const VISIBILITY_AUTORUN_WORKSPACE_EVENT =
 export const visibilityAutorunDispatch = inngest.createFunction(
   {
     id: "visibility-autorun-dispatch",
-    name: "Visibility autorun dispatch",
+    name: "Autorun dispatch",
     triggers: [{ cron: "0 * * * *" }],
   },
   async ({ step }) => {
-    const due = await step.run("list-due", async () => {
+    const due = await step.run("list-due-autorun-workspaces", async () => {
       try {
-        return await listDueVisibilityAutorunWorkspaces();
+        return await listDueAutorunWorkspaces();
       } catch (error) {
         if (error instanceof Error && error.message.startsWith("Neon:")) {
           throw new NonRetriableError(error.message, { cause: error });
@@ -58,7 +58,7 @@ export const visibilityAutorunDispatch = inngest.createFunction(
 export const visibilityAutorunWorkspace = inngest.createFunction(
   {
     id: "visibility-autorun-workspace",
-    name: "Visibility autorun workspace",
+    name: "Autorun workspace",
     triggers: [{ event: VISIBILITY_AUTORUN_WORKSPACE_EVENT }],
     concurrency: [{ key: "event.data.workspaceId", limit: 1 }],
     retries: 5,

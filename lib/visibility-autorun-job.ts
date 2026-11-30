@@ -47,6 +47,8 @@ export type AutorunPrepareOk = {
   brand: BrandSettings;
   prompts: Prompt[];
   nowIso: string;
+  /** Slot that made this run due; used to advance without clock drift. */
+  scheduledNextAtIso: string | null;
 };
 
 export type AutorunPrepareResult =
@@ -147,6 +149,8 @@ export async function prepareVisibilityAutorun(
     brand: brandFromWorkspace(workspace),
     prompts: activePrompts,
     nowIso: now.toISOString(),
+    scheduledNextAtIso:
+      workspace.visibilityAutorunNextAt?.toISOString() ?? null,
   };
 }
 
@@ -307,6 +311,7 @@ export async function finalizeVisibilityAutorun(input: {
   cadence: ScheduleCadence;
   nowIso: string;
   completedRuns: number;
+  scheduledNextAtIso: string | null;
 }): Promise<AutorunWorkspaceResult & { scrubbedEngines?: Engine[] }> {
   if (input.completedRuns === 0) {
     return {
@@ -322,7 +327,14 @@ export async function finalizeVisibilityAutorun(input: {
   });
 
   const now = new Date(input.nowIso);
-  const { lastAt, nextAt } = scheduleAfterAutorun(input.cadence, now);
+  const scheduledNextAt = input.scheduledNextAtIso
+    ? new Date(input.scheduledNextAtIso)
+    : null;
+  const { lastAt, nextAt } = scheduleAfterAutorun(
+    input.cadence,
+    scheduledNextAt,
+    now,
+  );
   const db = getAdminDb();
   await db
     .update(workspaces)

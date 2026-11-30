@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { inngest } from "@/lib/inngest/client";
 import { VISIBILITY_AUTORUN_WORKSPACE_EVENT } from "@/lib/inngest/functions/visibility-autorun";
-import { isScheduleCadence, nextAutorunAt } from "@/lib/visibility-autorun";
+import { cadenceIntervalMs, isScheduleCadence } from "@/lib/visibility-autorun";
 import { withWorkspace } from "@/lib/workspace";
 
 export type VisibilityScheduleState = {
@@ -57,13 +57,19 @@ export async function updateVisibilitySchedule(
   });
 }
 
-/** After a successful autorun sample, advance the schedule. */
+/**
+ * After a successful autorun sample, advance from the scheduled slot — not
+ * completion time — so hourly cron delay does not drift the daily clock.
+ */
 export function scheduleAfterAutorun(
   cadence: ScheduleCadence,
+  scheduledNextAt: Date | null | undefined,
   now: Date = new Date(),
 ): { lastAt: Date; nextAt: Date } {
-  return {
-    lastAt: now,
-    nextAt: nextAutorunAt(cadence, now),
-  };
+  const interval = cadenceIntervalMs(cadence);
+  let next = scheduledNextAt ?? now;
+  do {
+    next = new Date(next.getTime() + interval);
+  } while (next.getTime() <= now.getTime());
+  return { lastAt: now, nextAt: next };
 }

@@ -117,6 +117,7 @@ export const visibilityAutorunWorkspace = inngest.createFunction(
         cadence: prepared.cadence,
         nowIso: prepared.nowIso,
         completedRuns,
+        scheduledNextAtIso: prepared.scheduledNextAtIso,
       }),
     );
 

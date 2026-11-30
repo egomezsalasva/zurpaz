@@ -11,6 +11,7 @@ import {
   estimateSampleChargeUsd,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
+import { rethrowNeonQuota } from "@/lib/neon-quota";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
 import {
   isQuotaOrBillingMessage,
@@ -56,22 +57,26 @@ export type AutorunPrepareResult =
 export async function listDueVisibilityAutorunWorkspaces(
   now: Date = new Date(),
 ): Promise<DueWorkspaceRef[]> {
-  const db = getAdminDb();
-  const rows = await db
-    .select({
-      id: workspaces.id,
-      clerkOrgId: workspaces.clerkOrgId,
-      visibilitySchedule: workspaces.visibilitySchedule,
-      visibilityAutorunNextAt: workspaces.visibilityAutorunNextAt,
-      visibilityAutorunLastAt: workspaces.visibilityAutorunLastAt,
-    })
-    .from(workspaces)
-    .orderBy(asc(workspaces.visibilityAutorunNextAt));
+  try {
+    const db = getAdminDb();
+    const rows = await db
+      .select({
+        id: workspaces.id,
+        clerkOrgId: workspaces.clerkOrgId,
+        visibilitySchedule: workspaces.visibilitySchedule,
+        visibilityAutorunNextAt: workspaces.visibilityAutorunNextAt,
+        visibilityAutorunLastAt: workspaces.visibilityAutorunLastAt,
+      })
+      .from(workspaces)
+      .orderBy(asc(workspaces.visibilityAutorunNextAt));
 
-  return rows
-    .filter((row) => isWorkspaceAutorunDue(row, now))
-    .slice(0, MAX_DISPATCH_PER_TICK)
-    .map((row) => ({ id: row.id, clerkOrgId: row.clerkOrgId }));
+    return rows
+      .filter((row) => isWorkspaceAutorunDue(row, now))
+      .slice(0, MAX_DISPATCH_PER_TICK)
+      .map((row) => ({ id: row.id, clerkOrgId: row.clerkOrgId }));
+  } catch (error) {
+    rethrowNeonQuota(error);
+  }
 }
 
 /** Load due/credits/prompts for a durable autorun (Inngest prepare step). */

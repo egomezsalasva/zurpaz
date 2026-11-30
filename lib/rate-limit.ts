@@ -37,6 +37,8 @@ export function isRateLimitError(error: unknown): error is RateLimitError {
  * engines, later prompts, or autorun finalize.
  */
 export function isQuotaOrBillingMessage(message: string): boolean {
+  // Neon plan caps use the Neon: prefix — not engine billing.
+  if (/^Neon:/i.test(message.trim())) return false;
   return /insufficient[_\s-]?quota|exceeded your current quota|quota[_\s-]?exceeded|billing_not_active|\bbilling\b|payment required|check your plan|spend limit|out of credits|insufficient credits|credit balance/i.test(
     message,
   );

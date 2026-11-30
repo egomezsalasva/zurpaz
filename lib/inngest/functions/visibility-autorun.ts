@@ -19,9 +19,16 @@ export const visibilityAutorunDispatch = inngest.createFunction(
     triggers: [{ cron: "0 * * * *" }],
   },
   async ({ step }) => {
-    const due = await step.run("list-due", async () =>
-      listDueVisibilityAutorunWorkspaces(),
-    );
+    const due = await step.run("list-due", async () => {
+      try {
+        return await listDueVisibilityAutorunWorkspaces();
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("Neon:")) {
+          throw new NonRetriableError(error.message, { cause: error });
+        }
+        throw error;
+      }
+    });
 
     if (due.length === 0) {
       return { dispatched: 0, workspaceIds: [] as string[] };

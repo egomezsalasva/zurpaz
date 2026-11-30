@@ -55,6 +55,14 @@ describe("quota / billing vs retryable 429", () => {
     );
   });
 
+  it("does not treat Neon plan-quota messages as engine billing", () => {
+    expect(
+      isQuotaOrBillingMessage(
+        "Neon: project quota exceeded (DB unavailable until reset or upgrade).",
+      ),
+    ).toBe(false);
+  });
+
   it("treats quota 429 / 402 as non-retryable", () => {
     expect(
       isRetryableRateLimit(

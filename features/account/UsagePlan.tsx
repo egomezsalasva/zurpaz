@@ -29,7 +29,9 @@ export function UsagePlan({
           {formatCredit(credits.balanceUsd)} left
         </p>
         <p className={account.statHint}>
-          Starting balance {formatCredit(credits.startingBalanceUsd)}
+          {credits.startingBalanceUsd > 0
+            ? `First credit added ${formatCredit(credits.startingBalanceUsd)}`
+            : "New workspaces start at $0. Use Get credit to top up."}
         </p>
       </section>
 

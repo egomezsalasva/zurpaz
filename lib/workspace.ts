@@ -70,7 +70,12 @@ async function upsertWorkspace(
 
   const inserted = await db
     .insert(workspaces)
-    .values({ clerkOrgId, name })
+    .values({
+      clerkOrgId,
+      name,
+      creditsBalanceUsd: "0",
+      startingBalanceUsd: "0",
+    })
     .onConflictDoNothing()
     .returning();
 

@@ -34,7 +34,6 @@ export const workspaces = pgTable(
     })
       .notNull()
       .default("0"),
-    /** Stripe Customer id for Checkout reuse; set on first top-up. */
     stripeCustomerId: text("stripe_customer_id").unique(),
     brand: jsonb("brand")
       .$type<BrandSettings>()
@@ -173,7 +172,6 @@ export const runs = pgTable("runs", {
   } | null>(),
 });
 
-/** Append-only credit history: Stripe purchases, internal trials, run debits. */
 export type CreditLedgerEntryType = "purchase" | "trial" | "debit";
 
 export const creditLedger = pgTable(
@@ -185,12 +183,10 @@ export const creditLedger = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     clerkOrgId: text("clerk_org_id").notNull(),
     entryType: text("entry_type").$type<CreditLedgerEntryType>().notNull(),
-    /** Always positive; sign is implied by entryType. */
     amountUsd: numeric("amount_usd", { precision: 12, scale: 6 }).notNull(),
     stripeCheckoutSessionId: text("stripe_checkout_session_id").unique(),
     stripePaymentIntentId: text("stripe_payment_intent_id").unique(),
     stripeVerifiedAt: timestamp("stripe_verified_at", { withTimezone: true }),
-    /** Optional link for debit rows. */
     runId: uuid("run_id").references(() => runs.id, { onDelete: "set null" }),
     note: text("note"),
     createdBy: text("created_by"),

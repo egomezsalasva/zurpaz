@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { normalizeBrand } from "@/lib/brand";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/rate-limit";
 import { ENGINES, type Engine, isEngine, type Run } from "@/lib/run-fields";
 import {
+  cadenceIntervalMs,
   isScheduleCadence,
   isWorkspaceAutorunDue,
 } from "@/lib/visibility-autorun";
@@ -61,6 +62,13 @@ export async function listDueAutorunWorkspaces(
 ): Promise<DueWorkspaceRef[]> {
   try {
     const db = getAdminDb();
+    const dailyCutoff = new Date(now.getTime() - cadenceIntervalMs("daily"));
+    const weeklyCutoff = new Date(now.getTime() - cadenceIntervalMs("weekly"));
+    const biweeklyCutoff = new Date(
+      now.getTime() - cadenceIntervalMs("biweekly"),
+    );
+
+    // Filter + limit in SQL so hourly ticks do not pull the full workspace table.
     const rows = await db
       .select({
         id: workspaces.id,
@@ -70,11 +78,30 @@ export async function listDueAutorunWorkspaces(
         visibilityAutorunLastAt: workspaces.visibilityAutorunLastAt,
       })
       .from(workspaces)
-      .orderBy(asc(workspaces.visibilityAutorunNextAt));
+      .where(
+        or(
+          isNull(workspaces.visibilityAutorunNextAt),
+          lte(workspaces.visibilityAutorunNextAt, now),
+          isNull(workspaces.visibilityAutorunLastAt),
+          and(
+            eq(workspaces.visibilitySchedule, "weekly"),
+            lte(workspaces.visibilityAutorunLastAt, weeklyCutoff),
+          ),
+          and(
+            eq(workspaces.visibilitySchedule, "biweekly"),
+            lte(workspaces.visibilityAutorunLastAt, biweeklyCutoff),
+          ),
+          and(
+            eq(workspaces.visibilitySchedule, "daily"),
+            lte(workspaces.visibilityAutorunLastAt, dailyCutoff),
+          ),
+        ),
+      )
+      .orderBy(sql`${workspaces.visibilityAutorunNextAt} ASC NULLS FIRST`)
+      .limit(MAX_DISPATCH_PER_TICK);
 
     return rows
       .filter((row) => isWorkspaceAutorunDue(row, now))
-      .slice(0, MAX_DISPATCH_PER_TICK)
       .map((row) => ({ id: row.id, clerkOrgId: row.clerkOrgId }));
   } catch (error) {
     rethrowNeonQuota(error);

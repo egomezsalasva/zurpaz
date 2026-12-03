@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   jsonb,
   numeric,
   pgTable,
@@ -15,68 +16,78 @@ import type {
 } from "@/lib/overall-recommendation-fields";
 import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
 
-export const workspaces = pgTable("workspaces", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  clerkOrgId: text("clerk_org_id").notNull().unique(),
-  name: text("name"),
-  creditsBalanceUsd: numeric("credits_balance_usd", {
-    precision: 12,
-    scale: 6,
-  })
-    .notNull()
-    .default("5"),
-  startingBalanceUsd: numeric("starting_balance_usd", {
-    precision: 12,
-    scale: 6,
-  })
-    .notNull()
-    .default("5"),
-  brand: jsonb("brand")
-    .$type<BrandSettings>()
-    .notNull()
-    .default({
-      companyName: DEFAULT_BRAND.companyName,
-      productNames: [...DEFAULT_BRAND.productNames],
-      domains: [...DEFAULT_BRAND.domains],
-      competitors: [...DEFAULT_BRAND.competitors],
-      color: DEFAULT_BRAND.color,
+export const workspaces = pgTable(
+  "workspaces",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clerkOrgId: text("clerk_org_id").notNull().unique(),
+    name: text("name"),
+    creditsBalanceUsd: numeric("credits_balance_usd", {
+      precision: 12,
+      scale: 6,
+    })
+      .notNull()
+      .default("5"),
+    startingBalanceUsd: numeric("starting_balance_usd", {
+      precision: 12,
+      scale: 6,
+    })
+      .notNull()
+      .default("5"),
+    brand: jsonb("brand")
+      .$type<BrandSettings>()
+      .notNull()
+      .default({
+        companyName: DEFAULT_BRAND.companyName,
+        productNames: [...DEFAULT_BRAND.productNames],
+        domains: [...DEFAULT_BRAND.domains],
+        competitors: [...DEFAULT_BRAND.competitors],
+        color: DEFAULT_BRAND.color,
+      }),
+    /** Daily AI prompt suggestion cache for this workspace. */
+    suggestedPrompt: jsonb("suggested_prompt").$type<{
+      day: string;
+      text: string;
+      brandKey?: string;
+      /** Set when the suggestion was added as a prompt; hides it until the next day. */
+      used?: boolean;
+    } | null>(),
+    /** Action-plan board meta (tasks live in recommendation_tasks). */
+    recommendationBoard: jsonb(
+      "recommendation_board",
+    ).$type<OverallRecommendationBoardMeta | null>(),
+    /** Discovered opportunity sources + per-host done/closed statuses. */
+    opportunitySources: jsonb(
+      "opportunity_sources",
+    ).$type<DiscoveredSourcesStore | null>(),
+    /** GitLab OAuth connection; access/refresh tokens are encrypted at rest. */
+    gitlabConnection: jsonb(
+      "gitlab_connection",
+    ).$type<GitlabConnection | null>(),
+    /** How often visibility autorun should execute active prompts. */
+    visibilitySchedule: text("visibility_schedule")
+      .$type<"daily" | "weekly" | "biweekly">()
+      .notNull()
+      .default("daily"),
+    visibilityAutorunLastAt: timestamp("visibility_autorun_last_at", {
+      withTimezone: true,
     }),
-  /** Daily AI prompt suggestion cache for this workspace. */
-  suggestedPrompt: jsonb("suggested_prompt").$type<{
-    day: string;
-    text: string;
-    brandKey?: string;
-    /** Set when the suggestion was added as a prompt; hides it until the next day. */
-    used?: boolean;
-  } | null>(),
-  /** Action-plan board meta (tasks live in recommendation_tasks). */
-  recommendationBoard: jsonb(
-    "recommendation_board",
-  ).$type<OverallRecommendationBoardMeta | null>(),
-  /** Discovered opportunity sources + per-host done/closed statuses. */
-  opportunitySources: jsonb(
-    "opportunity_sources",
-  ).$type<DiscoveredSourcesStore | null>(),
-  /** GitLab OAuth connection; access/refresh tokens are encrypted at rest. */
-  gitlabConnection: jsonb("gitlab_connection").$type<GitlabConnection | null>(),
-  /** How often visibility autorun should execute active prompts. */
-  visibilitySchedule: text("visibility_schedule")
-    .$type<"daily" | "weekly" | "biweekly">()
-    .notNull()
-    .default("daily"),
-  visibilityAutorunLastAt: timestamp("visibility_autorun_last_at", {
-    withTimezone: true,
-  }),
-  visibilityAutorunNextAt: timestamp("visibility_autorun_next_at", {
-    withTimezone: true,
-  }),
-  onboardingCompletedAt: timestamp("onboarding_completed_at", {
-    withTimezone: true,
-  }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+    visibilityAutorunNextAt: timestamp("visibility_autorun_next_at", {
+      withTimezone: true,
+    }),
+    onboardingCompletedAt: timestamp("onboarding_completed_at", {
+      withTimezone: true,
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("workspaces_visibility_autorun_next_at_idx").on(
+      table.visibilityAutorunNextAt,
+    ),
+  ],
+);
 
 export const recommendationTasks = pgTable("recommendation_tasks", {
   id: uuid("id").defaultRandom().primaryKey(),

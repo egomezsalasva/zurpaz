@@ -1,0 +1,119 @@
+import { eq } from "drizzle-orm";
+import { chargeUsd, roundUsd } from "@/lib/cost";
+import type { Credits } from "@/lib/credit-fields";
+import { getDb } from "@/lib/db";
+import {
+  creditLedger,
+  runs,
+  workspaces,
+  type Workspace,
+} from "@/lib/db/schema";
+
+export type SpendableBudget = {
+  verifiedPurchasesUsd: number;
+  trialUsd: number;
+  debitUsd: number;
+  runChargeUsd: number;
+  spentUsd: number;
+  spendableUsd: number;
+  cacheBalanceUsd: number;
+};
+
+function creditsFromWorkspace(workspace: Workspace): Credits {
+  return {
+    balanceUsd: roundUsd(Number(workspace.creditsBalanceUsd)),
+    startingBalanceUsd: roundUsd(Number(workspace.startingBalanceUsd)),
+  };
+}
+
+export async function getSpendableBudget(
+  workspace: Workspace,
+): Promise<SpendableBudget> {
+  const db = getDb();
+  const [ledgerRows, runRows] = await Promise.all([
+    db
+      .select({
+        entryType: creditLedger.entryType,
+        amountUsd: creditLedger.amountUsd,
+        stripeVerifiedAt: creditLedger.stripeVerifiedAt,
+      })
+      .from(creditLedger)
+      .where(eq(creditLedger.workspaceId, workspace.id)),
+    db
+      .select({
+        costUsd: runs.costUsd,
+        feeUsd: runs.feeUsd,
+      })
+      .from(runs)
+      .where(eq(runs.workspaceId, workspace.id)),
+  ]);
+
+  let verifiedPurchasesUsd = 0;
+  let trialUsd = 0;
+  let debitUsd = 0;
+  for (const row of ledgerRows) {
+    const amount = roundUsd(Number(row.amountUsd));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (row.entryType === "purchase" && row.stripeVerifiedAt) {
+      verifiedPurchasesUsd = roundUsd(verifiedPurchasesUsd + amount);
+    } else if (row.entryType === "trial") {
+      trialUsd = roundUsd(trialUsd + amount);
+    } else if (row.entryType === "debit") {
+      debitUsd = roundUsd(debitUsd + amount);
+    }
+  }
+
+  let runChargeUsd = 0;
+  for (const row of runRows) {
+    if (row.costUsd == null) continue;
+    const cost = Number(row.costUsd);
+    if (!Number.isFinite(cost) || cost < 0) continue;
+    if (row.feeUsd != null) {
+      const fee = Number(row.feeUsd);
+      if (Number.isFinite(fee)) {
+        runChargeUsd = roundUsd(runChargeUsd + cost + fee);
+        continue;
+      }
+    }
+    runChargeUsd = roundUsd(runChargeUsd + chargeUsd(cost));
+  }
+
+  const spentUsd = roundUsd(Math.max(debitUsd, runChargeUsd));
+  const spendableUsd = Math.max(
+    0,
+    roundUsd(verifiedPurchasesUsd + trialUsd - spentUsd),
+  );
+  const cacheBalanceUsd = roundUsd(Number(workspace.creditsBalanceUsd));
+
+  return {
+    verifiedPurchasesUsd,
+    trialUsd,
+    debitUsd,
+    runChargeUsd,
+    spentUsd,
+    spendableUsd,
+    cacheBalanceUsd,
+  };
+}
+
+/** Lower cache balance when it exceeds ledger-backed spendable. */
+export async function clampCreditsToSpendable(
+  workspace: Workspace,
+): Promise<{ credits: Credits; budget: SpendableBudget }> {
+  const budget = await getSpendableBudget(workspace);
+  if (budget.cacheBalanceUsd <= budget.spendableUsd) {
+    return { credits: creditsFromWorkspace(workspace), budget };
+  }
+
+  const db = getDb();
+  const updated = await db
+    .update(workspaces)
+    .set({ creditsBalanceUsd: budget.spendableUsd.toFixed(6) })
+    .where(eq(workspaces.id, workspace.id))
+    .returning();
+
+  return {
+    credits: creditsFromWorkspace(updated[0] ?? workspace),
+    budget: { ...budget, cacheBalanceUsd: budget.spendableUsd },
+  };
+}

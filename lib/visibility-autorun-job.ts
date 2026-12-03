@@ -4,7 +4,13 @@ import { normalizeBrand } from "@/lib/brand";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
 import { getAdminDb } from "@/lib/db/admin";
-import { prompts, runs, type Workspace, workspaces } from "@/lib/db/schema";
+import {
+  creditLedger,
+  prompts,
+  runs,
+  type Workspace,
+  workspaces,
+} from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
 import {
   canAffordSample,
@@ -190,14 +196,23 @@ export async function runVisibilityAutorunPrompt(input: {
 }): Promise<{ completedRuns: number }> {
   const db = getAdminDb();
   const rows = await db
-    .select({ creditsBalanceUsd: workspaces.creditsBalanceUsd })
+    .select({
+      creditsBalanceUsd: workspaces.creditsBalanceUsd,
+      clerkOrgId: workspaces.clerkOrgId,
+    })
     .from(workspaces)
     .where(eq(workspaces.id, input.workspaceId))
     .limit(1);
-  let creditsBalance = roundUsd(Number(rows[0]?.creditsBalanceUsd));
-  if (!Number.isFinite(creditsBalance) || creditsBalance <= 0) {
+  const workspaceRow = rows[0];
+  let creditsBalance = roundUsd(Number(workspaceRow?.creditsBalanceUsd));
+  if (
+    !workspaceRow ||
+    !Number.isFinite(creditsBalance) ||
+    creditsBalance <= 0
+  ) {
     return { completedRuns: 0 };
   }
+  const clerkOrgId = workspaceRow.clerkOrgId;
 
   const pendingEngines = await enginesStillNeeded(input);
   const alreadyDone = ENGINES.length - pendingEngines.length;
@@ -210,17 +225,34 @@ export async function runVisibilityAutorunPrompt(input: {
   const enqueueCharge = (amountUsd: number): Promise<void> => {
     chargeChain = chargeChain.then(async () => {
       const amount = roundUsd(amountUsd);
-      const nextBalance = roundUsd(creditsBalance - amount);
-      if (nextBalance < 0) {
+      if (amount === 0) return;
+      const amountSql = amount.toFixed(6);
+      const updated = await db
+        .update(workspaces)
+        .set({
+          creditsBalanceUsd: sql`${workspaces.creditsBalanceUsd} - ${amountSql}::numeric`,
+        })
+        .where(
+          and(
+            eq(workspaces.id, input.workspaceId),
+            sql`${workspaces.creditsBalanceUsd} >= ${amountSql}::numeric`,
+          ),
+        )
+        .returning({
+          creditsBalanceUsd: workspaces.creditsBalanceUsd,
+        });
+      if (!updated[0]) {
         throw new Error(
           `Insufficient credits (balance=${creditsBalance}, debit=${amount}).`,
         );
       }
-      creditsBalance = nextBalance;
-      await db
-        .update(workspaces)
-        .set({ creditsBalanceUsd: creditsBalance.toFixed(6) })
-        .where(eq(workspaces.id, input.workspaceId));
+      creditsBalance = roundUsd(Number(updated[0].creditsBalanceUsd));
+      await db.insert(creditLedger).values({
+        workspaceId: input.workspaceId,
+        clerkOrgId,
+        entryType: "debit",
+        amountUsd: amountSql,
+      });
     });
     return chargeChain;
   };

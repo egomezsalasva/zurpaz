@@ -41,12 +41,18 @@ export async function updateVisibilitySchedule(
       })
       .where(eq(workspaces.id, workspace.id))
       .returning();
-    const row = updated[0]!;
-    // Kick Inngest so the org does not wait for the next hourly tick.
-    await inngest.send({
-      name: VISIBILITY_AUTORUN_WORKSPACE_EVENT,
-      data: { workspaceId: workspace.id },
-    });
+    const row = updated[0];
+    if (!row) {
+      throw new Error("Could not save schedule.");
+    }
+    try {
+      await inngest.send({
+        name: VISIBILITY_AUTORUN_WORKSPACE_EVENT,
+        data: { workspaceId: workspace.id },
+      });
+    } catch (error) {
+      console.error("visibility schedule saved; autorun kick failed", error);
+    }
     return {
       cadence: isScheduleCadence(row.visibilitySchedule)
         ? row.visibilitySchedule

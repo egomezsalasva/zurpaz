@@ -1,5 +1,5 @@
 import { clerkClient } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credit-fields";
 import { getDb } from "@/lib/db";
@@ -61,9 +61,14 @@ export async function applyTrialCredit(
   return creditsFromWorkspace(updated[0]!);
 }
 
-export async function consumePendingTrialCredit(
+async function consumePendingTrialCreditLocked(
   workspace: Workspace,
 ): Promise<Workspace> {
+  const db = getDb();
+  await db.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${workspace.clerkOrgId}))`,
+  );
+
   const client = await clerkClient();
   const org = await client.organizations.getOrganization({
     organizationId: workspace.clerkOrgId,
@@ -71,21 +76,31 @@ export async function consumePendingTrialCredit(
   const amount = parseTrialCreditUsd(org.privateMetadata?.[TRIAL_METADATA_KEY]);
   if (amount == null) return workspace;
 
-  await applyTrialCredit(workspace, amount, {
-    createdBy: "system",
-  });
-
   await client.organizations.updateOrganizationMetadata(workspace.clerkOrgId, {
     privateMetadata: {
       [TRIAL_METADATA_KEY]: null,
     },
   });
 
-  const db = getDb();
+  await applyTrialCredit(workspace, amount, {
+    createdBy: "system",
+  });
+
   const rows = await db
     .select()
     .from(workspaces)
     .where(eq(workspaces.id, workspace.id))
     .limit(1);
   return rows[0] ?? workspace;
+}
+
+export async function consumePendingTrialCredit(
+  workspace: Workspace,
+): Promise<Workspace> {
+  try {
+    return await consumePendingTrialCreditLocked(workspace);
+  } catch (error) {
+    console.error("pending trial credit consume failed", error);
+    return workspace;
+  }
 }

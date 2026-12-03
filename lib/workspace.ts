@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getDb, withClerkOrgRls } from "@/lib/db";
 import { workspaces, type Workspace } from "@/lib/db/schema";
 import { temporaryOrgName } from "@/lib/org-name";
+import { consumePendingTrialCredit } from "@/lib/trial-credit";
 
 export type EnsureWorkspaceResult = {
   workspace: Workspace;
@@ -107,7 +108,9 @@ export async function withWorkspace<T>(
   const { clerkOrgId, name } = await resolveClerkOrg(userId, orgId ?? null);
 
   return withClerkOrgRls(clerkOrgId, async () => {
-    const workspace = await upsertWorkspace(clerkOrgId, name);
+    const workspace = await consumePendingTrialCredit(
+      await upsertWorkspace(clerkOrgId, name),
+    );
     return fn({
       workspace,
       orgIdToActivate: orgId ? null : clerkOrgId,

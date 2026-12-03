@@ -10,6 +10,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/request-access",
   // Inngest authenticates with INNGEST_SIGNING_KEY, not Clerk.
   "/api/inngest",
+  // Stripe authenticates with STRIPE_WEBHOOK_SECRET, not Clerk.
+  "/api/stripe/webhook",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

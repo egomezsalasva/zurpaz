@@ -117,3 +117,22 @@ export async function clampCreditsToSpendable(
     budget: { ...budget, cacheBalanceUsd: budget.spendableUsd },
   };
 }
+
+/** Throws when ledger-backed spendable cannot cover `neededUsd`. */
+export async function assertSpendableAtLeast(
+  workspace: Workspace,
+  neededUsd: number,
+): Promise<{ credits: Credits; budget: SpendableBudget }> {
+  const needed = roundUsd(neededUsd);
+  const clamped = await clampCreditsToSpendable(workspace);
+  if (clamped.budget.spendableUsd >= needed) return clamped;
+  throw new Error(
+    `Insufficient credits (balance=${clamped.budget.spendableUsd}, needed≈${needed}).`,
+  );
+}
+
+export function isInsufficientCreditsError(error: unknown): boolean {
+  return (
+    error instanceof Error && error.message.startsWith("Insufficient credits")
+  );
+}

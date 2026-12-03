@@ -1,5 +1,10 @@
 import { connection } from "next/server";
+import { estimatedChargePerEngineCallUsd } from "@/features/shared/schedule/schedule";
 import { readBrand } from "@/lib/brand";
+import {
+  assertSpendableAtLeast,
+  isInsufficientCreditsError,
+} from "@/lib/credit-spendable";
 import { debitCredits } from "@/lib/credits";
 import { executeEngineRun, publicRunError } from "@/lib/execute-run";
 import { readPrompts } from "@/lib/prompts";
@@ -7,6 +12,7 @@ import { isRetryableRateLimitError } from "@/lib/rate-limit";
 import { replaceFailedRun } from "@/lib/replace-failed-run";
 import { type Engine, isEngine } from "@/lib/run-fields";
 import { appendRun } from "@/lib/runs";
+import { withWorkspace } from "@/lib/workspace";
 
 export const maxDuration = 180;
 
@@ -44,6 +50,13 @@ export async function POST(request: Request) {
   }
 
   try {
+    await withWorkspace(async ({ workspace }) => {
+      await assertSpendableAtLeast(
+        workspace,
+        estimatedChargePerEngineCallUsd(),
+      );
+    });
+
     const brand = await readBrand();
     let credits = null;
     const run = await executeEngineRun({
@@ -68,6 +81,12 @@ export async function POST(request: Request) {
       ...(job.replaceRunId ? { replacedRunId: job.replaceRunId } : {}),
     });
   } catch (error) {
+    if (isInsufficientCreditsError(error)) {
+      return Response.json(
+        { error: publicRunError(error), code: "payment_required" },
+        { status: 402 },
+      );
+    }
     const status = isRetryableRateLimitError(error) ? 429 : 500;
     return Response.json({ error: publicRunError(error) }, { status });
   }

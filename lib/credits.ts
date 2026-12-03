@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credit-fields";
+import { clampCreditsToSpendable } from "@/lib/credit-spendable";
 import { getDb } from "@/lib/db";
 import { creditLedger, workspaces, type Workspace } from "@/lib/db/schema";
 import { withWorkspace } from "@/lib/workspace";
@@ -15,9 +16,10 @@ function creditsFromWorkspace(workspace: Workspace): Credits {
 }
 
 export async function readCredits(): Promise<Credits> {
-  return withWorkspace(async ({ workspace }) =>
-    creditsFromWorkspace(workspace),
-  );
+  return withWorkspace(async ({ workspace }) => {
+    const { credits } = await clampCreditsToSpendable(workspace);
+    return credits;
+  });
 }
 
 export async function debitCredits(
@@ -30,7 +32,14 @@ export async function debitCredits(
   const amount = roundUsd(amountUsd);
 
   return withWorkspace(async ({ workspace }) => {
-    if (amount === 0) return creditsFromWorkspace(workspace);
+    const { credits, budget } = await clampCreditsToSpendable(workspace);
+    if (amount === 0) return credits;
+
+    if (budget.spendableUsd < amount) {
+      throw new Error(
+        `Insufficient credits (balance=${budget.spendableUsd}, debit=${amount}).`,
+      );
+    }
 
     const amountSql = amount.toFixed(6);
     const db = getDb();
@@ -48,9 +57,8 @@ export async function debitCredits(
       .returning();
 
     if (!updated[0]) {
-      const balance = roundUsd(Number(workspace.creditsBalanceUsd));
       throw new Error(
-        `Insufficient credits (balance=${balance}, debit=${amount}).`,
+        `Insufficient credits (balance=${budget.spendableUsd}, debit=${amount}).`,
       );
     }
 

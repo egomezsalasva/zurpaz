@@ -173,6 +173,40 @@ export const runs = pgTable("runs", {
   } | null>(),
 });
 
+/** Append-only credit history: Stripe purchases, internal trials, run debits. */
+export type CreditLedgerEntryType = "purchase" | "trial" | "debit";
+
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clerkOrgId: text("clerk_org_id").notNull(),
+    entryType: text("entry_type").$type<CreditLedgerEntryType>().notNull(),
+    /** Always positive; sign is implied by entryType. */
+    amountUsd: numeric("amount_usd", { precision: 12, scale: 6 }).notNull(),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id").unique(),
+    stripePaymentIntentId: text("stripe_payment_intent_id").unique(),
+    stripeVerifiedAt: timestamp("stripe_verified_at", { withTimezone: true }),
+    /** Optional link for debit rows. */
+    runId: uuid("run_id").references(() => runs.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("credit_ledger_workspace_created_at_idx").on(
+      table.workspaceId,
+      table.createdAt,
+    ),
+    index("credit_ledger_clerk_org_id_idx").on(table.clerkOrgId),
+  ],
+);
+
 export type Workspace = typeof workspaces.$inferSelect;
 export type NewWorkspace = typeof workspaces.$inferInsert;
 export type PromptRow = typeof prompts.$inferSelect;
@@ -184,3 +218,5 @@ export type NewRecommendationTaskRow = typeof recommendationTasks.$inferInsert;
 export type RecommendationEventRow = typeof recommendationEvents.$inferSelect;
 export type NewRecommendationEventRow =
   typeof recommendationEvents.$inferInsert;
+export type CreditLedgerRow = typeof creditLedger.$inferSelect;
+export type NewCreditLedgerRow = typeof creditLedger.$inferInsert;

@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { chargeUsd, roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credit-fields";
-import { getDb } from "@/lib/db";
+import { getDb, type Db } from "@/lib/db";
+import type { getAdminDb } from "@/lib/db/admin";
 import {
   creditLedger,
   runs,
@@ -19,6 +20,9 @@ export type SpendableBudget = {
   cacheBalanceUsd: number;
 };
 
+/** RLS app db or admin/bypass client (autorun / webhooks). */
+export type SpendableDb = Db | ReturnType<typeof getAdminDb>;
+
 function creditsFromWorkspace(workspace: Workspace): Credits {
   return {
     balanceUsd: roundUsd(Number(workspace.creditsBalanceUsd)),
@@ -28,8 +32,8 @@ function creditsFromWorkspace(workspace: Workspace): Credits {
 
 export async function getSpendableBudget(
   workspace: Workspace,
+  db: SpendableDb = getDb(),
 ): Promise<SpendableBudget> {
-  const db = getDb();
   const [ledgerRows, runRows] = await Promise.all([
     db
       .select({
@@ -99,13 +103,13 @@ export async function getSpendableBudget(
 /** Lower cache balance when it exceeds ledger-backed spendable. */
 export async function clampCreditsToSpendable(
   workspace: Workspace,
+  db: SpendableDb = getDb(),
 ): Promise<{ credits: Credits; budget: SpendableBudget }> {
-  const budget = await getSpendableBudget(workspace);
+  const budget = await getSpendableBudget(workspace, db);
   if (budget.cacheBalanceUsd <= budget.spendableUsd) {
     return { credits: creditsFromWorkspace(workspace), budget };
   }
 
-  const db = getDb();
   const updated = await db
     .update(workspaces)
     .set({ creditsBalanceUsd: budget.spendableUsd.toFixed(6) })
@@ -122,9 +126,10 @@ export async function clampCreditsToSpendable(
 export async function assertSpendableAtLeast(
   workspace: Workspace,
   neededUsd: number,
+  db: SpendableDb = getDb(),
 ): Promise<{ credits: Credits; budget: SpendableBudget }> {
   const needed = roundUsd(neededUsd);
-  const clamped = await clampCreditsToSpendable(workspace);
+  const clamped = await clampCreditsToSpendable(workspace, db);
   if (clamped.budget.spendableUsd >= needed) return clamped;
   throw new Error(
     `Insufficient credits (balance=${clamped.budget.spendableUsd}, needed≈${needed}).`,

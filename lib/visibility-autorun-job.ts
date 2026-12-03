@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  canAffordSample,
+  estimateSampleChargeUsd,
+  type ScheduleCadence,
+} from "@/features/shared/schedule/schedule";
 import { normalizeBrand } from "@/lib/brand";
 import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
+import { clampCreditsToSpendable } from "@/lib/credit-spendable";
 import { getAdminDb } from "@/lib/db/admin";
 import {
   creditLedger,
@@ -12,11 +18,6 @@ import {
   workspaces,
 } from "@/lib/db/schema";
 import { executeEngineRun } from "@/lib/execute-run";
-import {
-  canAffordSample,
-  estimateSampleChargeUsd,
-  type ScheduleCadence,
-} from "@/features/shared/schedule/schedule";
 import { rethrowNeonQuota } from "@/lib/neon-quota";
 import { isLanguage, type Prompt } from "@/lib/prompt-fields";
 import {
@@ -160,7 +161,8 @@ export async function prepareVisibilityAutorun(
     };
   }
 
-  const balance = roundUsd(Number(workspace.creditsBalanceUsd));
+  const { budget } = await clampCreditsToSpendable(workspace, db);
+  const balance = budget.spendableUsd;
   const needed = estimateSampleChargeUsd(activePrompts.length);
   if (!canAffordSample(balance, activePrompts.length)) {
     return {
@@ -196,20 +198,18 @@ export async function runVisibilityAutorunPrompt(input: {
 }): Promise<{ completedRuns: number }> {
   const db = getAdminDb();
   const rows = await db
-    .select({
-      creditsBalanceUsd: workspaces.creditsBalanceUsd,
-      clerkOrgId: workspaces.clerkOrgId,
-    })
+    .select()
     .from(workspaces)
     .where(eq(workspaces.id, input.workspaceId))
     .limit(1);
   const workspaceRow = rows[0];
-  let creditsBalance = roundUsd(Number(workspaceRow?.creditsBalanceUsd));
-  if (
-    !workspaceRow ||
-    !Number.isFinite(creditsBalance) ||
-    creditsBalance <= 0
-  ) {
+  if (!workspaceRow) {
+    return { completedRuns: 0 };
+  }
+
+  const { budget } = await clampCreditsToSpendable(workspaceRow, db);
+  let creditsBalance = budget.spendableUsd;
+  if (!Number.isFinite(creditsBalance) || creditsBalance <= 0) {
     return { completedRuns: 0 };
   }
   const clerkOrgId = workspaceRow.clerkOrgId;
@@ -226,6 +226,23 @@ export async function runVisibilityAutorunPrompt(input: {
     chargeChain = chargeChain.then(async () => {
       const amount = roundUsd(amountUsd);
       if (amount === 0) return;
+      const latest = await db
+        .select()
+        .from(workspaces)
+        .where(eq(workspaces.id, input.workspaceId))
+        .limit(1);
+      const current = latest[0];
+      if (!current) {
+        throw new Error(
+          `Insufficient credits (balance=${creditsBalance}, debit=${amount}).`,
+        );
+      }
+      const clamped = await clampCreditsToSpendable(current, db);
+      if (clamped.budget.spendableUsd < amount) {
+        throw new Error(
+          `Insufficient credits (balance=${clamped.budget.spendableUsd}, debit=${amount}).`,
+        );
+      }
       const amountSql = amount.toFixed(6);
       const updated = await db
         .update(workspaces)
@@ -243,7 +260,7 @@ export async function runVisibilityAutorunPrompt(input: {
         });
       if (!updated[0]) {
         throw new Error(
-          `Insufficient credits (balance=${creditsBalance}, debit=${amount}).`,
+          `Insufficient credits (balance=${clamped.budget.spendableUsd}, debit=${amount}).`,
         );
       }
       creditsBalance = roundUsd(Number(updated[0].creditsBalanceUsd));

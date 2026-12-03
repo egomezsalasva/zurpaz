@@ -21,6 +21,44 @@
   color: var(--color-text-muted);
 }
 
+.ledgerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledgerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.ledgerRow:last-child {
+  border-bottom: none;
+}
+
+.ledgerType {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.ledgerAmount {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.ledgerWhen {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .inviteRow {
   display: flex;
   flex-wrap: wrap;

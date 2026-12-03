@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { UsagePlan } from "@/features/account/UsagePlan";
 import { PageLoading } from "@/features/shared/PageLoading";
+import { listCreditLedgerEntries } from "@/lib/credit-ledger";
 import { readPrompts } from "@/lib/prompts";
 import { readVisibilitySchedule } from "@/lib/visibility-schedule";
 import styles from "@/app/page.module.css";
@@ -15,15 +16,17 @@ export default function AccountUsagePage() {
 
 async function UsageContent() {
   try {
-    const [prompts, schedule] = await Promise.all([
+    const [prompts, schedule, ledgerEntries] = await Promise.all([
       readPrompts(),
       readVisibilitySchedule(),
+      listCreditLedgerEntries({ limit: 50 }),
     ]);
     const activePromptCount = prompts.filter((prompt) => prompt.active).length;
     return (
       <UsagePlan
         activePromptCount={activePromptCount}
         cadence={schedule.cadence}
+        ledgerEntries={ledgerEntries}
       />
     );
   } catch (error) {

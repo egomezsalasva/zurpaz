@@ -48,3 +48,6 @@ storybook-static
 
 # allow committing the example env template
 !.env.example
+
+# local codebase review notes (not committed)
+.plan/

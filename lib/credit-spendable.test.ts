@@ -4,18 +4,42 @@ import {
   computeSpendableBudget,
   isInsufficientCreditsError,
 } from "@/lib/credit-spendable";
+import { signTrialGrant } from "@/lib/trial-credit-signature";
+
+const secret = "test-trial-secret";
+const workspaceId = "ws_1";
+const clerkOrgId = "org_1";
+
+function signedTrial(amountUsd: number) {
+  return {
+    entryType: "trial" as const,
+    amountUsd: String(amountUsd),
+    stripeVerifiedAt: null,
+    grantSignature: signTrialGrant({
+      workspaceId,
+      clerkOrgId,
+      amountUsd,
+      secret,
+    }),
+    workspaceId,
+    clerkOrgId,
+  };
+}
 
 describe("computeSpendableBudget", () => {
-  it("counts verified purchases and trials minus the larger of debits or run charges", () => {
+  it("counts verified purchases and signed trials minus the larger of debits or run charges", () => {
     const budget = computeSpendableBudget({
       cacheBalanceUsd: 100,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
       ledgerRows: [
         {
           entryType: "purchase",
           amountUsd: "2",
           stripeVerifiedAt: new Date("2026-12-03T00:00:00Z"),
         },
-        { entryType: "trial", amountUsd: "5", stripeVerifiedAt: null },
+        signedTrial(5),
         { entryType: "debit", amountUsd: "1", stripeVerifiedAt: null },
       ],
       runRows: [{ costUsd: "0.5", feeUsd: "0.15" }],
@@ -30,26 +54,38 @@ describe("computeSpendableBudget", () => {
     expect(budget.cacheBalanceUsd).toBe(100);
   });
 
-  it("ignores unverified purchases", () => {
+  it("ignores unverified purchases and unsigned trials", () => {
     const budget = computeSpendableBudget({
       cacheBalanceUsd: 50,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
       ledgerRows: [
         { entryType: "purchase", amountUsd: "20", stripeVerifiedAt: null },
-        { entryType: "trial", amountUsd: "5", stripeVerifiedAt: null },
+        {
+          entryType: "trial",
+          amountUsd: "5",
+          stripeVerifiedAt: null,
+          grantSignature: null,
+        },
       ],
       runRows: [],
     });
 
     expect(budget.verifiedPurchasesUsd).toBe(0);
-    expect(budget.spendableUsd).toBe(5);
+    expect(budget.trialUsd).toBe(0);
+    expect(budget.spendableUsd).toBe(0);
   });
 
   it("uses run charges when they exceed ledger debits", () => {
     const provider = 1;
     const budget = computeSpendableBudget({
       cacheBalanceUsd: 10,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
       ledgerRows: [
-        { entryType: "trial", amountUsd: "5", stripeVerifiedAt: null },
+        signedTrial(5),
         { entryType: "debit", amountUsd: "0.1", stripeVerifiedAt: null },
       ],
       runRows: [{ costUsd: provider, feeUsd: null }],

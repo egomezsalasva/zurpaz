@@ -9,6 +9,7 @@ import {
   workspaces,
   type Workspace,
 } from "@/lib/db/schema";
+import { verifyTrialGrantSignature } from "@/lib/trial-credit-signature";
 
 export type SpendableBudget = {
   verifiedPurchasesUsd: number;
@@ -34,6 +35,9 @@ export type SpendableLedgerRow = {
   entryType: string;
   amountUsd: string | number;
   stripeVerifiedAt: Date | string | null;
+  grantSignature?: string | null;
+  workspaceId?: string;
+  clerkOrgId?: string;
 };
 
 export type SpendableRunRow = {
@@ -46,6 +50,9 @@ export function computeSpendableBudget(input: {
   cacheBalanceUsd: number;
   ledgerRows: SpendableLedgerRow[];
   runRows: SpendableRunRow[];
+  workspaceId: string;
+  clerkOrgId: string;
+  trialSecret?: string | null;
 }): SpendableBudget {
   let verifiedPurchasesUsd = 0;
   let trialUsd = 0;
@@ -56,6 +63,19 @@ export function computeSpendableBudget(input: {
     if (row.entryType === "purchase" && row.stripeVerifiedAt) {
       verifiedPurchasesUsd = roundUsd(verifiedPurchasesUsd + amount);
     } else if (row.entryType === "trial") {
+      const workspaceId = row.workspaceId ?? input.workspaceId;
+      const clerkOrgId = row.clerkOrgId ?? input.clerkOrgId;
+      if (
+        !verifyTrialGrantSignature({
+          workspaceId,
+          clerkOrgId,
+          amountUsd: amount,
+          signature: row.grantSignature,
+          secret: input.trialSecret,
+        })
+      ) {
+        continue;
+      }
       trialUsd = roundUsd(trialUsd + amount);
     } else if (row.entryType === "debit") {
       debitUsd = roundUsd(debitUsd + amount);
@@ -105,6 +125,9 @@ export async function getSpendableBudget(
         entryType: creditLedger.entryType,
         amountUsd: creditLedger.amountUsd,
         stripeVerifiedAt: creditLedger.stripeVerifiedAt,
+        grantSignature: creditLedger.grantSignature,
+        workspaceId: creditLedger.workspaceId,
+        clerkOrgId: creditLedger.clerkOrgId,
       })
       .from(creditLedger)
       .where(eq(creditLedger.workspaceId, workspace.id)),
@@ -121,6 +144,8 @@ export async function getSpendableBudget(
     cacheBalanceUsd: Number(workspace.creditsBalanceUsd),
     ledgerRows,
     runRows,
+    workspaceId: workspace.id,
+    clerkOrgId: workspace.clerkOrgId,
   });
 }
 

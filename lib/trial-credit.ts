@@ -4,6 +4,10 @@ import { roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credit-fields";
 import { getDb } from "@/lib/db";
 import { creditLedger, workspaces, type Workspace } from "@/lib/db/schema";
+import {
+  requireTrialCreditSecret,
+  signTrialGrant,
+} from "@/lib/trial-credit-signature";
 
 const TRIAL_METADATA_KEY = "trialCreditUsd";
 
@@ -38,6 +42,12 @@ export async function applyTrialCredit(
   const starting = roundUsd(Number(workspace.startingBalanceUsd));
   const nextBalance = roundUsd(balance + amount);
   const nextStarting = starting > 0 ? starting : amount;
+  const grantSignature = signTrialGrant({
+    workspaceId: workspace.id,
+    clerkOrgId: workspace.clerkOrgId,
+    amountUsd: amount,
+    secret: requireTrialCreditSecret(),
+  });
 
   const db = getDb();
   await db.insert(creditLedger).values({
@@ -45,6 +55,7 @@ export async function applyTrialCredit(
     clerkOrgId: workspace.clerkOrgId,
     entryType: "trial",
     amountUsd: amount.toFixed(6),
+    grantSignature,
     note: options?.note ?? null,
     createdBy: options?.createdBy ?? null,
   });

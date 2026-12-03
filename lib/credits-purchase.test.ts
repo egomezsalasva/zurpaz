@@ -4,6 +4,7 @@ import {
   parseCreditUsd,
   paymentIntentIdFromSession,
 } from "@/lib/credits-purchase";
+import Stripe from "stripe";
 
 function session(
   overrides: Partial<{
@@ -47,7 +48,7 @@ describe("paymentIntentIdFromSession", () => {
     expect(paymentIntentIdFromSession({ payment_intent: "pi_1" })).toBe("pi_1");
     expect(
       paymentIntentIdFromSession({
-        payment_intent: { id: "pi_2" } as { id: string },
+        payment_intent: { id: "pi_2" } as Stripe.PaymentIntent,
       }),
     ).toBe("pi_2");
     expect(paymentIntentIdFromSession({ payment_intent: null })).toBeNull();

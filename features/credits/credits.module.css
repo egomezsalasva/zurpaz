@@ -4,6 +4,13 @@
   gap: var(--space-5);
 }
 
+.payError {
+  margin: 0;
+  color: var(--color-danger, #b42318);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
 .paymentOption {
   display: flex;
   flex-direction: column;

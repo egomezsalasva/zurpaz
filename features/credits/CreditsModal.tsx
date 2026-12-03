@@ -62,6 +62,8 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
   const [savedCadence, setSavedCadence] = useState<ScheduleCadence | null>(
     null,
   );
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -137,12 +139,55 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
       : parsed !== null && parsed === Number(yearlyChoice)
         ? "year"
         : null;
+  const canPayOneTime =
+    mode === "one-time" && parsed !== null && parsed >= 1 && !paying;
+
+  async function startCheckout() {
+    if (!canPayOneTime || parsed === null) return;
+    setPaying(true);
+    setPayError("");
+    try {
+      const response = await fetch("/api/credits/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amountUsd: parsed }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          typeof data === "object" &&
+          data !== null &&
+          typeof (data as { error?: unknown }).error === "string"
+            ? (data as { error: string }).error
+            : "Could not start checkout.";
+        setPayError(message);
+        return;
+      }
+      const url =
+        typeof data === "object" && data !== null
+          ? (data as { url?: unknown }).url
+          : null;
+      if (typeof url !== "string" || !url) {
+        setPayError("Could not start checkout.");
+        return;
+      }
+      window.location.assign(url);
+    } catch {
+      setPayError("Could not start checkout.");
+    } finally {
+      setPaying(false);
+    }
+  }
 
   return (
     <Modal
       title="Get credit"
       titleId="get-credit-title"
-      copy="Add credit for visibility runs. Payments are coming soon."
+      copy={
+        mode === "one-time"
+          ? "Add credit for visibility runs."
+          : "Recurring billing is not available yet. Use a one-time payment."
+      }
       onClose={onClose}
       actions={
         <>
@@ -150,21 +195,36 @@ export function CreditsModal({ onClose }: { onClose: () => void }) {
             type="button"
             className={shared.modalSecondary}
             onClick={onClose}
+            disabled={paying}
           >
             Close
           </button>
           <button
             type="button"
             className={shared.modalPrimary}
-            disabled
-            title="Coming soon"
+            disabled={!canPayOneTime}
+            title={
+              mode === "recurring"
+                ? "Recurring payments coming soon"
+                : undefined
+            }
+            onClick={() => {
+              void startCheckout();
+            }}
           >
-            Pay · Coming soon
+            {paying
+              ? "Redirecting…"
+              : mode === "recurring"
+                ? "Pay · Coming soon"
+                : parsed !== null
+                  ? `Pay · $${parsed.toFixed(2)}`
+                  : "Pay"}
           </button>
         </>
       }
     >
       <div className={styles.body}>
+        {payError ? <p className={styles.payError}>{payError}</p> : null}
         <div
           className={shared.optionList}
           role="radiogroup"

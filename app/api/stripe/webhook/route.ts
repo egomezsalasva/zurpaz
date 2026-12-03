@@ -3,8 +3,6 @@ import type Stripe from "stripe";
 import { applyCheckoutSessionPurchase } from "@/lib/credits-purchase";
 import { constructStripeWebhookEvent } from "@/lib/stripe";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   await connection();
 

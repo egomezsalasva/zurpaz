@@ -67,6 +67,8 @@ export async function createCreditsCheckoutSession(input: {
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer: customerId,
+    // Account credit top-ups don't need Stripe Managed Payments (tax MoR).
+    managed_payments: { enabled: false },
     line_items: [
       {
         quantity: 1,

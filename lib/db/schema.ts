@@ -34,6 +34,8 @@ export const workspaces = pgTable(
     })
       .notNull()
       .default("0"),
+    /** Stripe Customer id for Checkout reuse; set on first top-up. */
+    stripeCustomerId: text("stripe_customer_id").unique(),
     brand: jsonb("brand")
       .$type<BrandSettings>()
       .notNull()

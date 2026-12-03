@@ -3,7 +3,8 @@ export type Credits = {
   startingBalanceUsd: number;
 };
 
+/** New workspaces start at $0 until internal trial or Stripe purchase. */
 export const DEFAULT_CREDITS: Credits = {
-  balanceUsd: 5,
-  startingBalanceUsd: 5,
+  balanceUsd: 0,
+  startingBalanceUsd: 0,
 };

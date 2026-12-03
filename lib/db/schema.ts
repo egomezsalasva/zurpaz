@@ -27,13 +27,13 @@ export const workspaces = pgTable(
       scale: 6,
     })
       .notNull()
-      .default("5"),
+      .default("0"),
     startingBalanceUsd: numeric("starting_balance_usd", {
       precision: 12,
       scale: 6,
     })
       .notNull()
-      .default("5"),
+      .default("0"),
     brand: jsonb("brand")
       .$type<BrandSettings>()
       .notNull()

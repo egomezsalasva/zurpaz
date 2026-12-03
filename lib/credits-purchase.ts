@@ -4,7 +4,7 @@ import { roundUsd } from "@/lib/cost";
 import { getAdminDb } from "@/lib/db/admin";
 import { creditLedger, workspaces } from "@/lib/db/schema";
 
-function parseCreditUsd(value: unknown): number | null {
+export function parseCreditUsd(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return roundUsd(value);
   }
@@ -15,8 +15,8 @@ function parseCreditUsd(value: unknown): number | null {
   return null;
 }
 
-function paymentIntentIdFromSession(
-  session: Stripe.Checkout.Session,
+export function paymentIntentIdFromSession(
+  session: Pick<Stripe.Checkout.Session, "payment_intent">,
 ): string | null {
   if (typeof session.payment_intent === "string") return session.payment_intent;
   if (session.payment_intent && typeof session.payment_intent === "object") {
@@ -25,21 +25,43 @@ function paymentIntentIdFromSession(
   return null;
 }
 
-/** Apply a paid Checkout session. Idempotent on Stripe payment / session ids. */
-export async function applyCheckoutSessionPurchase(
-  session: Stripe.Checkout.Session,
-): Promise<{ applied: boolean; reason?: string }> {
+export type CheckoutPurchaseReady = {
+  ok: true;
+  workspaceId: string;
+  clerkOrgId: string;
+  amountUsd: number;
+  paymentIntentId: string | null;
+  sessionId: string;
+};
+
+export type CheckoutPurchaseSkip = {
+  ok: false;
+  reason: "ignored_mode" | "not_paid" | "missing_metadata" | "missing_amount";
+};
+
+/** Validate a Checkout session before DB grant (no I/O). */
+export function inspectCheckoutSessionPurchase(
+  session: Pick<
+    Stripe.Checkout.Session,
+    | "id"
+    | "mode"
+    | "payment_status"
+    | "metadata"
+    | "amount_total"
+    | "payment_intent"
+  >,
+): CheckoutPurchaseReady | CheckoutPurchaseSkip {
   if (session.mode !== "payment") {
-    return { applied: false, reason: "ignored_mode" };
+    return { ok: false, reason: "ignored_mode" };
   }
   if (session.payment_status !== "paid") {
-    return { applied: false, reason: "not_paid" };
+    return { ok: false, reason: "not_paid" };
   }
 
   const workspaceId = session.metadata?.workspace_id?.trim();
   const clerkOrgId = session.metadata?.clerk_org_id?.trim();
   if (!workspaceId || !clerkOrgId) {
-    return { applied: false, reason: "missing_metadata" };
+    return { ok: false, reason: "missing_metadata" };
   }
 
   const fromMeta = parseCreditUsd(session.metadata?.credit_usd);
@@ -47,13 +69,37 @@ export async function applyCheckoutSessionPurchase(
     typeof session.amount_total === "number" && session.amount_total > 0
       ? roundUsd(session.amount_total / 100)
       : null;
-  const amount = fromMeta ?? fromTotal;
-  if (amount == null) {
-    return { applied: false, reason: "missing_amount" };
+  const amountUsd = fromMeta ?? fromTotal;
+  if (amountUsd == null) {
+    return { ok: false, reason: "missing_amount" };
   }
 
-  const paymentIntentId = paymentIntentIdFromSession(session);
-  const sessionId = session.id;
+  return {
+    ok: true,
+    workspaceId,
+    clerkOrgId,
+    amountUsd,
+    paymentIntentId: paymentIntentIdFromSession(session),
+    sessionId: session.id,
+  };
+}
+
+/** Apply a paid Checkout session. Idempotent on Stripe payment / session ids. */
+export async function applyCheckoutSessionPurchase(
+  session: Stripe.Checkout.Session,
+): Promise<{ applied: boolean; reason?: string }> {
+  const inspected = inspectCheckoutSessionPurchase(session);
+  if (!inspected.ok) {
+    return { applied: false, reason: inspected.reason };
+  }
+
+  const {
+    workspaceId,
+    clerkOrgId,
+    amountUsd: amount,
+    paymentIntentId,
+    sessionId,
+  } = inspected;
   const verifiedAt = new Date();
   const amountSql = amount.toFixed(6);
   const db = getAdminDb();

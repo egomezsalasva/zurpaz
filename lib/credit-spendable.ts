@@ -30,6 +30,71 @@ function creditsFromWorkspace(workspace: Workspace): Credits {
   };
 }
 
+export type SpendableLedgerRow = {
+  entryType: string;
+  amountUsd: string | number;
+  stripeVerifiedAt: Date | string | null;
+};
+
+export type SpendableRunRow = {
+  costUsd: string | number | null;
+  feeUsd: string | number | null;
+};
+
+/** Pure spendable math (ledger + runs vs cache). */
+export function computeSpendableBudget(input: {
+  cacheBalanceUsd: number;
+  ledgerRows: SpendableLedgerRow[];
+  runRows: SpendableRunRow[];
+}): SpendableBudget {
+  let verifiedPurchasesUsd = 0;
+  let trialUsd = 0;
+  let debitUsd = 0;
+  for (const row of input.ledgerRows) {
+    const amount = roundUsd(Number(row.amountUsd));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (row.entryType === "purchase" && row.stripeVerifiedAt) {
+      verifiedPurchasesUsd = roundUsd(verifiedPurchasesUsd + amount);
+    } else if (row.entryType === "trial") {
+      trialUsd = roundUsd(trialUsd + amount);
+    } else if (row.entryType === "debit") {
+      debitUsd = roundUsd(debitUsd + amount);
+    }
+  }
+
+  let runChargeUsd = 0;
+  for (const row of input.runRows) {
+    if (row.costUsd == null) continue;
+    const cost = Number(row.costUsd);
+    if (!Number.isFinite(cost) || cost < 0) continue;
+    if (row.feeUsd != null) {
+      const fee = Number(row.feeUsd);
+      if (Number.isFinite(fee)) {
+        runChargeUsd = roundUsd(runChargeUsd + cost + fee);
+        continue;
+      }
+    }
+    runChargeUsd = roundUsd(runChargeUsd + chargeUsd(cost));
+  }
+
+  const spentUsd = roundUsd(Math.max(debitUsd, runChargeUsd));
+  const spendableUsd = Math.max(
+    0,
+    roundUsd(verifiedPurchasesUsd + trialUsd - spentUsd),
+  );
+  const cacheBalanceUsd = roundUsd(input.cacheBalanceUsd);
+
+  return {
+    verifiedPurchasesUsd,
+    trialUsd,
+    debitUsd,
+    runChargeUsd,
+    spentUsd,
+    spendableUsd,
+    cacheBalanceUsd,
+  };
+}
+
 export async function getSpendableBudget(
   workspace: Workspace,
   db: SpendableDb = getDb(),
@@ -52,52 +117,11 @@ export async function getSpendableBudget(
       .where(eq(runs.workspaceId, workspace.id)),
   ]);
 
-  let verifiedPurchasesUsd = 0;
-  let trialUsd = 0;
-  let debitUsd = 0;
-  for (const row of ledgerRows) {
-    const amount = roundUsd(Number(row.amountUsd));
-    if (!Number.isFinite(amount) || amount <= 0) continue;
-    if (row.entryType === "purchase" && row.stripeVerifiedAt) {
-      verifiedPurchasesUsd = roundUsd(verifiedPurchasesUsd + amount);
-    } else if (row.entryType === "trial") {
-      trialUsd = roundUsd(trialUsd + amount);
-    } else if (row.entryType === "debit") {
-      debitUsd = roundUsd(debitUsd + amount);
-    }
-  }
-
-  let runChargeUsd = 0;
-  for (const row of runRows) {
-    if (row.costUsd == null) continue;
-    const cost = Number(row.costUsd);
-    if (!Number.isFinite(cost) || cost < 0) continue;
-    if (row.feeUsd != null) {
-      const fee = Number(row.feeUsd);
-      if (Number.isFinite(fee)) {
-        runChargeUsd = roundUsd(runChargeUsd + cost + fee);
-        continue;
-      }
-    }
-    runChargeUsd = roundUsd(runChargeUsd + chargeUsd(cost));
-  }
-
-  const spentUsd = roundUsd(Math.max(debitUsd, runChargeUsd));
-  const spendableUsd = Math.max(
-    0,
-    roundUsd(verifiedPurchasesUsd + trialUsd - spentUsd),
-  );
-  const cacheBalanceUsd = roundUsd(Number(workspace.creditsBalanceUsd));
-
-  return {
-    verifiedPurchasesUsd,
-    trialUsd,
-    debitUsd,
-    runChargeUsd,
-    spentUsd,
-    spendableUsd,
-    cacheBalanceUsd,
-  };
+  return computeSpendableBudget({
+    cacheBalanceUsd: Number(workspace.creditsBalanceUsd),
+    ledgerRows,
+    runRows,
+  });
 }
 
 /** Lower cache balance when it exceeds ledger-backed spendable. */

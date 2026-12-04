@@ -24,6 +24,7 @@ import {
 } from "@/features/recommendations/api/recommendations-api";
 import { RecommendationsOverview } from "@/features/recommendations/overview/RecommendationsOverview";
 import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
+import { useCredits } from "@/app/credits-provider";
 import styles from "@/app/page.module.css";
 
 const BRAND_NAME_REQUIREMENT = {
@@ -69,6 +70,8 @@ export function Recommendations({
   hasActivePrompts: boolean;
   competitorCount: number;
 }) {
+  const { credits } = useCredits();
+  const hasCredit = credits.balanceUsd > 0;
   const hasCompetitors = competitorCount > 0;
   const snapshotReady = Boolean(snapshot);
   const sourcesRequirements = [
@@ -163,7 +166,7 @@ export function Recommendations({
   );
 
   async function generate(mode: "expand" | "strategy") {
-    if (!snapshot || busy || discovering) return;
+    if (!snapshot || busy || discovering || !hasCredit) return;
     setBusy(mode);
     setError("");
     try {
@@ -190,7 +193,7 @@ export function Recommendations({
   }
 
   async function discoverSources() {
-    if (discovering || busy) return;
+    if (discovering || busy || !hasCredit) return;
     setDiscovering(true);
     setDiscoverStatus("Starting discovery…");
     setError("");
@@ -374,6 +377,7 @@ export function Recommendations({
           actionPlanReady={actionPlanReady}
           actionPlanRequirements={actionPlanRequirements}
           hasBrandDomain={hasBrandDomain}
+          hasCredit={hasCredit}
           onExpand={() => void generate("expand")}
           onSetListTab={setListTab}
           onDone={(id) => void setTaskStatus(id, "done")}
@@ -394,6 +398,7 @@ export function Recommendations({
           updatingSourceHost={updatingSourceHost}
           sourcesReady={sourcesReady}
           sourcesRequirements={sourcesRequirements}
+          hasCredit={hasCredit}
           onDiscover={() => void discoverSources()}
           onSetListTab={setListTab}
           onDone={(host) => void setSourceStatus(host, "done")}

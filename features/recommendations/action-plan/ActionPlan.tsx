@@ -27,6 +27,7 @@ export function ActionPlan({
   actionPlanReady,
   actionPlanRequirements,
   hasBrandDomain,
+  hasCredit,
   onExpand,
   onSetListTab,
   onDone,
@@ -44,6 +45,7 @@ export function ActionPlan({
   actionPlanReady: boolean;
   actionPlanRequirements: ActionRequirement[];
   hasBrandDomain: boolean;
+  hasCredit: boolean;
   onExpand: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (id: string) => void;
@@ -55,9 +57,13 @@ export function ActionPlan({
   onReopen: (id: string) => void;
 }) {
   const isFirstBuild = !board || board.tasks.length === 0;
-  const expandBlocked = !actionPlanReady;
+  const expandBlocked = !actionPlanReady || !hasCredit;
   const expandDisabled = expandBlocked || busyExpand || discovering;
-  const domainTipActive = actionPlanReady && !hasBrandDomain;
+  const domainTipActive = actionPlanReady && hasCredit && !hasBrandDomain;
+  const tipRequirements = [
+    ...actionPlanRequirements,
+    { label: "Get credit", done: hasCredit },
+  ];
 
   return (
     <>
@@ -72,7 +78,7 @@ export function ActionPlan({
             action={
               isFirstBuild ? "build an action plan" : "expand the action plan"
             }
-            requirements={actionPlanRequirements}
+            requirements={tipRequirements}
             active={expandBlocked}
           >
             <button

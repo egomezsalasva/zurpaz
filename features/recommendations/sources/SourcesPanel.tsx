@@ -24,6 +24,7 @@ export function SourcesPanel({
   updatingSourceHost,
   sourcesReady,
   sourcesRequirements,
+  hasCredit,
   onDiscover,
   onSetListTab,
   onDone,
@@ -40,13 +41,18 @@ export function SourcesPanel({
   updatingSourceHost: string | null;
   sourcesReady: boolean;
   sourcesRequirements: ActionRequirement[];
+  hasCredit: boolean;
   onDiscover: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (host: string) => void;
   onClose: (host: string) => void;
 }) {
-  const sourcesBlocked = !sourcesReady;
+  const sourcesBlocked = !sourcesReady || !hasCredit;
   const isFirstDiscover = sources.length === 0;
+  const tipRequirements = [
+    ...sourcesRequirements,
+    { label: "Get credit", done: hasCredit },
+  ];
 
   return (
     <>
@@ -55,7 +61,7 @@ export function SourcesPanel({
           action={
             isFirstDiscover ? "discover sources" : "discover more sources"
           }
-          requirements={sourcesRequirements}
+          requirements={tipRequirements}
           active={sourcesBlocked}
         >
           <button

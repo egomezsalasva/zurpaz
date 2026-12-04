@@ -1,10 +1,5 @@
 "use client";
 
-import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
-import {
-  scheduleLabel,
-  type ScheduleCadence,
-} from "@/features/shared/schedule/schedule";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
   DisabledActionTip,
@@ -27,10 +22,8 @@ export function SourcesPanel({
   discoverStatus,
   busy,
   updatingSourceHost,
-  schedule,
   sourcesReady,
   sourcesRequirements,
-  onOpenSchedule,
   onDiscover,
   onSetListTab,
   onDone,
@@ -45,10 +38,8 @@ export function SourcesPanel({
   discoverStatus: string;
   busy: boolean;
   updatingSourceHost: string | null;
-  schedule: ScheduleCadence;
   sourcesReady: boolean;
   sourcesRequirements: ActionRequirement[];
-  onOpenSchedule: () => void;
   onDiscover: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (host: string) => void;
@@ -60,21 +51,6 @@ export function SourcesPanel({
   return (
     <>
       <div className={reco.recoTabActions}>
-        <DisabledActionTip
-          action="schedule updates"
-          requirements={sourcesRequirements}
-          active={sourcesBlocked}
-        >
-          <button
-            type="button"
-            className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
-            onClick={onOpenSchedule}
-            disabled={sourcesBlocked}
-          >
-            <RecurringIcon />
-            Running {scheduleLabel(schedule)}
-          </button>
-        </DisabledActionTip>
         <DisabledActionTip
           action={
             isFirstDiscover ? "discover sources" : "discover more sources"

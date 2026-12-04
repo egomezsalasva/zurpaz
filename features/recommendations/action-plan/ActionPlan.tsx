@@ -1,10 +1,5 @@
 "use client";
 
-import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
-import {
-  scheduleLabel,
-  type ScheduleCadence,
-} from "@/features/shared/schedule/schedule";
 import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
@@ -29,11 +24,9 @@ export function ActionPlan({
   busyExpand,
   discovering,
   updatingId,
-  schedule,
   actionPlanReady,
   actionPlanRequirements,
   hasBrandDomain,
-  onOpenSchedule,
   onExpand,
   onSetListTab,
   onDone,
@@ -48,11 +41,9 @@ export function ActionPlan({
   busyExpand: boolean;
   discovering: boolean;
   updatingId: string | null;
-  schedule: ScheduleCadence;
   actionPlanReady: boolean;
   actionPlanRequirements: ActionRequirement[];
   hasBrandDomain: boolean;
-  onOpenSchedule: () => void;
   onExpand: () => void;
   onSetListTab: (tab: "open" | "closed") => void;
   onDone: (id: string) => void;
@@ -64,7 +55,6 @@ export function ActionPlan({
   onReopen: (id: string) => void;
 }) {
   const isFirstBuild = !board || board.tasks.length === 0;
-  const scheduleDisabled = !actionPlanReady;
   const expandBlocked = !actionPlanReady;
   const expandDisabled = expandBlocked || busyExpand || discovering;
   const domainTipActive = actionPlanReady && !hasBrandDomain;
@@ -72,21 +62,6 @@ export function ActionPlan({
   return (
     <>
       <div className={reco.recoTabActions}>
-        <DisabledActionTip
-          action="schedule updates"
-          requirements={actionPlanRequirements}
-          active={scheduleDisabled}
-        >
-          <button
-            type="button"
-            className={`${styles.scheduleButton} ${reco.recoTabActionControl}`}
-            onClick={onOpenSchedule}
-            disabled={scheduleDisabled}
-          >
-            <RecurringIcon />
-            Running {scheduleLabel(schedule)}
-          </button>
-        </DisabledActionTip>
         <SoftActionTip
           active={domainTipActive}
           message="Add your brand domain to get website improvement recommendations."

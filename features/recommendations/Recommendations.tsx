@@ -24,8 +24,6 @@ import {
 } from "@/features/recommendations/api/recommendations-api";
 import { RecommendationsOverview } from "@/features/recommendations/overview/RecommendationsOverview";
 import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
-import { type ScheduleCadence } from "@/features/shared/schedule/schedule";
-import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import styles from "@/app/page.module.css";
 
 const BRAND_NAME_REQUIREMENT = {
@@ -128,16 +126,6 @@ export function Recommendations({
     page === "sources"
       ? "/recommendations/sources"
       : "/recommendations/action-plan";
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [schedules, setSchedules] = useState<
-    Record<"action-plan" | "sources", ScheduleCadence>
-  >({
-    "action-plan": "daily",
-    sources: "daily",
-  });
-  const [draftSchedule, setDraftSchedule] = useState<ScheduleCadence>("daily");
-  const schedule = schedules[page];
-
   function setListTab(tab: "open" | "closed") {
     const href = tab === "closed" ? `${pagePath}?tab=closed` : pagePath;
     router.replace(href, { scroll: false });
@@ -383,14 +371,9 @@ export function Recommendations({
           busyExpand={busy === "expand"}
           discovering={discovering}
           updatingId={updatingId}
-          schedule={schedule}
           actionPlanReady={actionPlanReady}
           actionPlanRequirements={actionPlanRequirements}
           hasBrandDomain={hasBrandDomain}
-          onOpenSchedule={() => {
-            setDraftSchedule(schedule);
-            setScheduleOpen(true);
-          }}
           onExpand={() => void generate("expand")}
           onSetListTab={setListTab}
           onDone={(id) => void setTaskStatus(id, "done")}
@@ -409,41 +392,14 @@ export function Recommendations({
           discoverStatus={discoverStatus}
           busy={Boolean(busy)}
           updatingSourceHost={updatingSourceHost}
-          schedule={schedule}
           sourcesReady={sourcesReady}
           sourcesRequirements={sourcesRequirements}
-          onOpenSchedule={() => {
-            setDraftSchedule(schedule);
-            setScheduleOpen(true);
-          }}
           onDiscover={() => void discoverSources()}
           onSetListTab={setListTab}
           onDone={(host) => void setSourceStatus(host, "done")}
           onClose={(host) => void setSourceStatus(host, "closed")}
         />
       )}
-
-      {scheduleOpen ? (
-        <ScheduleModal
-          titleId="reco-schedule-title"
-          radioName="reco-schedule"
-          copy={
-            page === "sources"
-              ? "Choose how often to discover more sources."
-              : "Choose how often to expand the action plan."
-          }
-          value={draftSchedule}
-          onChange={setDraftSchedule}
-          onClose={() => setScheduleOpen(false)}
-          onSave={() => {
-            setSchedules((current) => ({
-              ...current,
-              [page]: draftSchedule,
-            }));
-            setScheduleOpen(false);
-          }}
-        />
-      ) : null}
     </div>
   );
 }

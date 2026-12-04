@@ -35,6 +35,22 @@ export async function setCompanyNameAction(
   return null;
 }
 
+export async function saveCompanySettingsAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await setCompanyName(String(formData.get("companyName") ?? ""));
+    if (formData.has("color")) {
+      await setBrandColor(String(formData.get("color") ?? ""));
+    }
+  } catch (error) {
+    return { error: messageFrom(error) };
+  }
+  revalidatePath("/");
+  return null;
+}
+
 export async function addPromptAction(
   _previous: ActionState,
   formData: FormData,

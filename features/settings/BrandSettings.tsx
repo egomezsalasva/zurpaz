@@ -1,21 +1,26 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   addBrandDomainAction,
   addProductNameAction,
   removeBrandDomainAction,
   removeProductNameAction,
-  setBrandColorAction,
-  setCompanyNameAction,
+  saveCompanySettingsAction,
 } from "@/app/actions";
 import styles from "@/app/page.module.css";
-import { EntityColorModal } from "@/features/settings/EntityColorModal";
-import { type BrandSettings as Brand, brandAliases } from "@/lib/brand-fields";
+import settings from "@/features/settings/settings.module.css";
+import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import {
+  normalizeHexColor,
+  type BrandSettings as Brand,
+  brandAliases,
+} from "@/lib/brand-fields";
 import {
   colorForName,
   landscapeEntities,
   otherEntityColors,
+  pickDistinctColor,
 } from "@/lib/competitors";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
 
@@ -23,22 +28,21 @@ export { SettingsCompetitors } from "@/features/settings/CompetitorSettings";
 
 export function SettingsBrand({ brand }: { brand: Brand }) {
   return (
-    <div className={styles.stack}>
-      <p className={styles.summary}>
-        Company and product names are searched in each answer. Domains are
-        tracked in the answer and its sources. Changing the company name also
-        updates your workspace name.
-      </p>
+    <div className={settings.brandStack}>
       <CompanyEditor brand={brand} />
       <TagEditor
+        formId="settings-product-names"
         title="Product names"
         placeholder="Your Product Name"
         items={brand.productNames}
         addAction={addProductNameAction}
         removeAction={removeProductNameAction}
+        showEmpty={false}
       />
       <TagEditor
+        formId="settings-domains"
         title="Domains"
+        description="This is what is used to check citations and links in prompt answers."
         placeholder="yourdomain.com"
         items={brand.domains}
         addAction={addBrandDomainAction}
@@ -77,8 +81,10 @@ export function SettingsModels() {
 }
 
 function CompanyEditor({ brand }: { brand: Brand }) {
-  const [state, action, pending] = useActionState(setCompanyNameAction, null);
-  const [colorOpen, setColorOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    saveCompanySettingsAction,
+    null,
+  );
   const landscapeNames = landscapeEntities(
     brandAliases(brand),
     brand.competitors,
@@ -86,64 +92,183 @@ function CompanyEditor({ brand }: { brand: Brand }) {
   const brandLabel =
     brandAliases(brand)[0] ?? (brand.companyName.trim() || "Brand");
   const defaultColor = colorForName(brandLabel, landscapeNames);
-  const swatch = brand.color ?? defaultColor;
-  const label = brand.color ?? "Default";
+  const [companyName, setCompanyName] = useState(brand.companyName);
+  const [hex, setHex] = useState(brand.color ?? defaultColor);
+  useEffect(() => {
+    setCompanyName(brand.companyName);
+    setHex(brand.color ?? defaultColor);
+  }, [brand.companyName, brand.color, defaultColor]);
+
+  const normalizedHex = normalizeHexColor(hex);
+  const savedColor = brand.color;
+  const nameDirty = companyName.trim() !== brand.companyName.trim();
+  const colorDirty =
+    (savedColor === null &&
+      normalizedHex !== null &&
+      normalizedHex !== defaultColor) ||
+    (savedColor !== null && normalizedHex !== savedColor);
+  const colorValid =
+    normalizedHex !== null || hex.trim() === "" || hex === defaultColor;
+  const canSave =
+    companyName.trim().length > 0 &&
+    (nameDirty || colorDirty) &&
+    colorValid &&
+    (normalizedHex !== null || !colorDirty);
+
+  const usedColors = otherEntityColors(brand, brandLabel);
+  const swatch = normalizedHex ?? defaultColor;
 
   return (
-    <section className={styles.tagSection}>
-      <h3>Company name</h3>
-      <form action={action} className={styles.tagForm}>
-        <input
-          name="value"
-          required
-          defaultValue={brand.companyName}
-          placeholder="Your Company Name"
-          aria-label="Company name"
-        />
-        <button type="submit" disabled={pending}>
+    <form action={action} className={settings.card}>
+      <div className={settings.cardHeader}>
+        <h3 className={settings.cardTitle}>Company</h3>
+        <p className={settings.cardCopy}>
+          This is the name we track in prompt answers, and it is also your
+          organization name.
+        </p>
+      </div>
+      <div className={settings.companyRows}>
+        <label className={settings.companyRow}>
+          <span className={settings.companyRowLabelBlock}>
+            <span className={settings.companyRowLabel}>Company name</span>
+            <span className={settings.companyRowDescription}>
+              <span className={settings.companyWarningIcon} aria-hidden>
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 14 14"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7 1.5 13 12.5H1L7 1.5Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M7 5.5v3.25M7 10.5h.01"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              If you rename, past answers stay the same, but past visibility
+              metrics are recalculated with the new name. Historical charts can
+              change.
+            </span>
+          </span>
+          <input
+            className={settings.companyRowInput}
+            name="companyName"
+            required
+            value={companyName}
+            onChange={(event) => setCompanyName(event.target.value)}
+            placeholder="Your Company Name"
+            aria-label="Company name"
+          />
+        </label>
+        <div className={settings.companyRow}>
+          <span className={settings.companyRowLabel}>Company color</span>
+          <div className={settings.companyColorRow}>
+            <label className={settings.companyColorPickerWrap}>
+              <span className={settings.companyColorPickerFace} aria-hidden>
+                <span
+                  className={settings.companyColorPickerSwatch}
+                  style={{ background: swatch }}
+                />
+              </span>
+              <input
+                type="color"
+                className={settings.companyColorPickerInput}
+                value={swatch}
+                aria-label="Color picker"
+                onInput={(event) => setHex(event.currentTarget.value)}
+                onChange={(event) => setHex(event.currentTarget.value)}
+              />
+            </label>
+            <input
+              className={settings.companyColorHexInput}
+              value={hex}
+              onChange={(event) => setHex(event.currentTarget.value)}
+              placeholder="#0f8f78"
+              aria-label="Color hex"
+            />
+            <input
+              type="hidden"
+              name="color"
+              value={
+                normalizedHex && normalizedHex !== defaultColor
+                  ? normalizedHex
+                  : ""
+              }
+            />
+            <button
+              type="button"
+              className={settings.companyColorSuggest}
+              onClick={() => {
+                setHex(
+                  pickDistinctColor(usedColors, [
+                    hex,
+                    normalizedHex ?? "",
+                    defaultColor,
+                    savedColor ?? "",
+                  ]),
+                );
+              }}
+              aria-label="Another color"
+              title="Another color"
+            >
+              <RecurringIcon />
+            </button>
+            <button
+              type="button"
+              className={settings.companyColorReset}
+              disabled={savedColor === null && normalizedHex === defaultColor}
+              onClick={() => setHex(defaultColor)}
+            >
+              Reset
+            </button>
+          </div>
+          {hex.trim() && !normalizedHex ? (
+            <p className={settings.companyColorError}>
+              Enter a valid hex color like #0f8f78.
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className={settings.cardFooter}>
+        <p className={settings.cardFooterHint}>See how company info is used</p>
+        {state?.error ? (
+          <p className={settings.cardFooterError}>{state.error}</p>
+        ) : null}
+        <button
+          type="submit"
+          className={settings.cardAction}
+          disabled={pending || !canSave}
+        >
           {pending ? "Saving…" : "Save"}
         </button>
-        <button
-          type="button"
-          className={styles.competitorColorTrigger}
-          onClick={() => setColorOpen(true)}
-        >
-          <span
-            className={styles.competitorColorDot}
-            style={{ background: swatch }}
-            aria-hidden
-          />
-          <span>{label}</span>
-        </button>
-        {state?.error ? <p className={styles.error}>{state.error}</p> : null}
-      </form>
-      {colorOpen ? (
-        <EntityColorModal
-          title={`Color · ${brandLabel}`}
-          titleId="brand-color"
-          currentColor={brand.color}
-          defaultColor={defaultColor}
-          usedColors={otherEntityColors(brand, brandLabel)}
-          onSave={async (value) => {
-            const formData = new FormData();
-            formData.set("value", value);
-            return setBrandColorAction(null, formData);
-          }}
-          onClose={() => setColorOpen(false)}
-        />
-      ) : null}
-    </section>
+      </div>
+    </form>
   );
 }
 
 function TagEditor({
+  formId,
   title,
+  description,
   placeholder,
   items,
   addAction,
   removeAction,
+  showEmpty = true,
 }: {
+  formId: string;
   title?: string;
+  description?: string;
   placeholder: string;
   items: string[];
   addAction: (
@@ -151,35 +276,71 @@ function TagEditor({
     formData: FormData,
   ) => Promise<{ error: string } | null>;
   removeAction: (formData: FormData) => Promise<void>;
+  showEmpty?: boolean;
 }) {
   const [state, action, pending] = useActionState(addAction, null);
+  const [draft, setDraft] = useState("");
+  const canSave = draft.trim().length > 0;
 
   return (
-    <section className={styles.tagSection}>
-      {title ? <h3>{title}</h3> : null}
-      {items.length === 0 ? (
-        <p className={styles.summary}>None yet.</p>
-      ) : (
-        <ul className={styles.tagList}>
-          {items.map((item) => (
-            <li key={item} className={styles.tagRow}>
-              <span>{item}</span>
-              <form action={removeAction}>
-                <input type="hidden" name="value" value={item} />
-                <button type="submit" className={styles.tagRemove}>
-                  Remove
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form action={action} className={styles.tagForm}>
-        <input name="value" required placeholder={placeholder} />
-        <button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add"}
+    <section className={settings.card}>
+      {title ? (
+        <div className={settings.cardHeader}>
+          <h3 className={settings.cardTitle}>{title}</h3>
+          {description ? (
+            <p className={settings.cardCopy}>{description}</p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className={settings.cardBody}>
+        {items.length === 0 ? (
+          showEmpty ? (
+            <p className={settings.cardEmpty}>None yet.</p>
+          ) : null
+        ) : (
+          <ul className={settings.cardList}>
+            {items.map((item) => (
+              <li key={item} className={settings.cardListItem}>
+                <span>{item}</span>
+                <form action={removeAction}>
+                  <input type="hidden" name="value" value={item} />
+                  <button type="submit" className={settings.cardRemove}>
+                    Remove
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input
+          className={settings.companyRowInput}
+          form={formId}
+          name="value"
+          required
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={placeholder}
+          aria-label={title ?? placeholder}
+        />
+      </div>
+      <form
+        id={formId}
+        action={action}
+        className={settings.cardFooter}
+        onSubmit={() => {
+          setDraft("");
+        }}
+      >
+        {state?.error ? (
+          <p className={settings.cardFooterError}>{state.error}</p>
+        ) : null}
+        <button
+          type="submit"
+          className={settings.cardAction}
+          disabled={pending || !canSave}
+        >
+          {pending ? "Saving…" : "Save"}
         </button>
-        {state?.error ? <p className={styles.error}>{state.error}</p> : null}
       </form>
     </section>
   );

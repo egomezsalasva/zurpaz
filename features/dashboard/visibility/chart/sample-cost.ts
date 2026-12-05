@@ -1,6 +1,6 @@
 import { roundUsd } from "@/lib/cost";
-import { ENGINES } from "@/lib/run-fields";
-import type { SamplePoint } from "@/lib/visibility";
+import { ENGINES } from "@/lib/runs/run-fields";
+import type { SamplePoint } from "@/lib/visibility/visibility";
 
 export function sampleCost(sample: SamplePoint): number | null {
   const points = ENGINES.map((engine) => sample[engine]).filter(

@@ -17,7 +17,7 @@ import {
   colorForName,
   formatNameShare,
   ratePercent,
-} from "@/lib/competitors";
+} from "@/lib/brand/competitors";
 
 export function CompetitorChart({
   samples,

@@ -8,13 +8,13 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand-fields";
-import type { GitlabConnection } from "@/lib/gitlab-fields";
+import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand/brand-fields";
+import type { GitlabConnection } from "@/lib/gitlab/gitlab-fields";
 import type {
   OverallRecommendationBoardMeta,
   TaskGitlabLink,
-} from "@/lib/overall-recommendation-fields";
-import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
+} from "@/lib/recommendations/overall-recommendation-fields";
+import type { DiscoveredSourcesStore } from "@/lib/recommendations/recommendation-sources";
 
 export const workspaces = pgTable(
   "workspaces",

@@ -12,16 +12,16 @@ import styles from "@/app/page.module.css";
 import settings from "@/features/settings/settings.module.css";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import {
-  normalizeHexColor,
   type BrandSettings as Brand,
   brandAliases,
-} from "@/lib/brand-fields";
+  normalizeHexColor,
+} from "@/lib/brand/brand-fields";
 import {
   colorForName,
   landscapeEntities,
   otherEntityColors,
   pickDistinctColor,
-} from "@/lib/competitors";
+} from "@/lib/brand/competitors";
 import { ENGINE_LOGOS, ENGINE_MODELS } from "@/lib/models";
 
 export { SettingsCompetitors } from "@/features/settings/CompetitorSettings";

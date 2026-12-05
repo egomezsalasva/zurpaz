@@ -1,20 +1,20 @@
 "use client";
 
+import styles from "@/app/page.module.css";
 import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
+import reco from "@/features/recommendations/recommendations.module.css";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import {
-  DisabledActionTip,
   type ActionRequirement,
+  DisabledActionTip,
 } from "@/features/shared/DisabledActionTip";
-import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import { SlidingTabList } from "@/features/shared/SlidingTabList";
+import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
-} from "@/lib/overall-recommendation-fields";
-import styles from "@/app/page.module.css";
-import reco from "@/features/recommendations/recommendations.module.css";
+} from "@/lib/recommendations/overall-recommendation-fields";
 
 export function ActionPlan({
   listTab,

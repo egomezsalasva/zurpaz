@@ -6,7 +6,7 @@ import {
   colorForName,
   formatNameShare,
   type NameShare,
-} from "@/lib/competitors";
+} from "@/lib/brand/competitors";
 
 export function ShareOfVoiceTable({
   shares,

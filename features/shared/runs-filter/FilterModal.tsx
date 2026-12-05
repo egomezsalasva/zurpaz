@@ -1,5 +1,6 @@
 "use client";
 
+import vis from "@/features/dashboard/visibility/visibility.module.css";
 import { Modal } from "@/features/shared/modal/Modal";
 import {
   clampDayCount,
@@ -9,11 +10,10 @@ import {
   MAX_SAMPLE_FILTER,
   type RunsFilter,
 } from "@/features/shared/runs-filter/runs-filter";
-import shared from "@/features/shared/shared.module.css";
-import vis from "@/features/dashboard/visibility/visibility.module.css";
-import { ENGINE_LOGOS } from "@/lib/models";
-import { ENGINES, type Engine, engineLabel } from "@/lib/run-fields";
 import filterStyles from "@/features/shared/runs-filter/runs-filter.module.css";
+import shared from "@/features/shared/shared.module.css";
+import { ENGINE_LOGOS } from "@/lib/models";
+import { ENGINES, type Engine, engineLabel } from "@/lib/runs/run-fields";
 
 export function FilterModal({
   draftFilter,

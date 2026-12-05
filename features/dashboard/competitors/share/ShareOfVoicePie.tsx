@@ -2,7 +2,7 @@
 
 import { type MouseEvent, useRef, useState } from "react";
 import styles from "@/features/dashboard/competitors/competitors.module.css";
-import { colorForName, type NameShare } from "@/lib/competitors";
+import { colorForName, type NameShare } from "@/lib/brand/competitors";
 
 const OUTER = 120;
 const OUTER_BRAND = 124;

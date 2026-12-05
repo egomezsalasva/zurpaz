@@ -5,7 +5,7 @@ import styles from "@/app/page.module.css";
 import account from "@/features/account/account.module.css";
 import { PersonIcon } from "@/features/shared/icons/PersonIcon";
 import shared from "@/features/shared/shared.module.css";
-import type { OrgMember } from "@/lib/org-members";
+import type { OrgMember } from "@/lib/workspace/org-members";
 
 export function Organization({
   companyName,

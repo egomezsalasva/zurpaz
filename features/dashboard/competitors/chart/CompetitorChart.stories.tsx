@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { CompetitorChart } from "@/features/dashboard/competitors/chart/CompetitorChart";
-import type { CompetitorSample } from "@/lib/competitors";
+import type { CompetitorSample } from "@/lib/brand/competitors";
 
 const NAMES = ["Acme", "Globex", "Initech"] as const;
 

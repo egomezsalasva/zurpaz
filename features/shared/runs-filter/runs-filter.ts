@@ -1,6 +1,6 @@
 import { dateLabel } from "@/features/shared/dates/date-format";
-import type { Run } from "@/lib/run-fields";
-import { samplesOf } from "@/lib/visibility";
+import type { Run } from "@/lib/runs/run-fields";
+import { samplesOf } from "@/lib/visibility/visibility";
 
 export type RunsFilter =
   | { kind: "lastSamples"; count: number }

@@ -1,5 +1,5 @@
-import type { Prompt } from "@/lib/prompt-fields";
-import { ENGINES, type Engine, type Run } from "@/lib/run-fields";
+import type { Prompt } from "@/lib/prompts/prompt-fields";
+import { ENGINES, type Engine, type Run } from "@/lib/runs/run-fields";
 
 export function remainingJobsForSample(
   activePrompts: Prompt[],

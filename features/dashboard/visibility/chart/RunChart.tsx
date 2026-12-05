@@ -2,6 +2,11 @@
 
 import { type MouseEvent, useEffect, useState } from "react";
 import {
+  sampleCost,
+  sampleCostEstimated,
+} from "@/features/dashboard/visibility/chart/sample-cost";
+import styles from "@/features/dashboard/visibility/visibility.module.css";
+import {
   ChartFrame,
   type ChartTipPlacement,
 } from "@/features/shared/chart/ChartFrame";
@@ -11,19 +16,19 @@ import {
   dateLabel,
   timeLabel,
 } from "@/features/shared/dates/date-format";
-import {
-  sampleCost,
-  sampleCostEstimated,
-} from "@/features/dashboard/visibility/chart/sample-cost";
-import styles from "@/features/dashboard/visibility/visibility.module.css";
 import { formatCost } from "@/lib/cost";
-import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
+import {
+  ENGINES,
+  type Engine,
+  engineLabel,
+  type Run,
+} from "@/lib/runs/run-fields";
 import {
   type EngineSample,
   formatShare,
   type SamplePoint,
   samplesOf,
-} from "@/lib/visibility";
+} from "@/lib/visibility/visibility";
 
 type Tip = ChartTipPlacement & {
   sample: SamplePoint;

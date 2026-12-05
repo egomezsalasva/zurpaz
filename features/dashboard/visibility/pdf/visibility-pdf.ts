@@ -3,13 +3,13 @@ import {
   filterLabel,
   type RunsFilter,
 } from "@/features/shared/runs-filter/runs-filter";
-import { ENGINES, engineLabel, type Run } from "@/lib/run-fields";
+import { ENGINES, engineLabel, type Run } from "@/lib/runs/run-fields";
 import {
   type EngineShare,
   formatShare,
   type SamplePoint,
   shareOf,
-} from "@/lib/visibility";
+} from "@/lib/visibility/visibility";
 
 export type PdfExportOptions = {
   overall: boolean;

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
+import styles from "@/app/page.module.css";
 import { Visibility } from "@/features/dashboard/visibility/Visibility";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { readBrand } from "@/lib/brand";
-import { readPrompts } from "@/lib/prompts";
-import { readRuns } from "@/lib/runs";
-import { ensureWorkspace } from "@/lib/workspace";
-import styles from "@/app/page.module.css";
+import { readBrand } from "@/lib/brand/brand";
+import { readPrompts } from "@/lib/prompts/prompts";
+import { readRuns } from "@/lib/runs/runs";
+import { ensureWorkspace } from "@/lib/workspace/workspace";
 
 export const instant = false;
 

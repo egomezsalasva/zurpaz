@@ -1,9 +1,9 @@
 import { connection } from "next/server";
 import {
+  type OpportunitySourceStatus,
   readOpportunitySourceStatuses,
   setOpportunitySourceStatus,
-  type OpportunitySourceStatus,
-} from "@/lib/opportunity-source-statuses";
+} from "@/lib/recommendations/opportunity-source-statuses";
 
 export async function GET() {
   await connection();

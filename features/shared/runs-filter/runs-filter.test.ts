@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Run } from "@/lib/run-fields";
 import {
   clampDayCount,
   clampSampleCount,
@@ -10,6 +9,7 @@ import {
   MAX_DAY_FILTER,
   MAX_SAMPLE_FILTER,
 } from "@/features/shared/runs-filter/runs-filter";
+import type { Run } from "@/lib/runs/run-fields";
 
 function run(
   partial: Partial<Run> & Pick<Run, "id" | "sampleId" | "createdAt">,

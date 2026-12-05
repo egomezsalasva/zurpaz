@@ -9,15 +9,15 @@ import {
   addProductName,
   readBrand,
   setCompanyName,
-} from "@/lib/brand";
-import { markOnboardingComplete } from "@/lib/onboarding";
+} from "@/lib/brand/brand";
 import {
   DEFAULT_COUNTRY,
   inferPromptLanguage,
   isCountry,
   isLanguage,
-} from "@/lib/prompt-fields";
-import { addPrompt } from "@/lib/prompts";
+} from "@/lib/prompts/prompt-fields";
+import { addPrompt } from "@/lib/prompts/prompts";
+import { markOnboardingComplete } from "@/lib/workspace/onboarding";
 
 export type OnboardingActionState = { error: string } | { ok: true } | null;
 

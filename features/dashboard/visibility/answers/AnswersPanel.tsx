@@ -17,21 +17,25 @@ import { CheckMarkIcon } from "@/features/shared/icons/CheckMarkIcon";
 import { Modal } from "@/features/shared/modal/Modal";
 import { SlidingTabList } from "@/features/shared/SlidingTabList";
 import shared from "@/features/shared/shared.module.css";
-import { type Competitor, competitorAliases } from "@/lib/brand-fields";
+import { type Competitor, competitorAliases } from "@/lib/brand/brand-fields";
 import { formatCost } from "@/lib/cost";
 import { type MentionRank, mentionRankOf } from "@/lib/mention-rank";
 import { answerMentionsAlias, sourceMatchesDomain } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
-import { knownNamesKey } from "@/lib/potential-competitors";
 import { isQuotaOrBillingMessage } from "@/lib/rate-limit";
+import { knownNamesKey } from "@/lib/runs/potential-competitors";
 import {
   ENGINES,
   type Engine,
   engineLabel,
   type PotentialCompetitorsCache,
   type Run,
-} from "@/lib/run-fields";
-import { formatShare, type SamplePoint, shareOf } from "@/lib/visibility";
+} from "@/lib/runs/run-fields";
+import {
+  formatShare,
+  type SamplePoint,
+  shareOf,
+} from "@/lib/visibility/visibility";
 
 type RankModalState = {
   runId: string;

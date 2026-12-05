@@ -1,9 +1,9 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { OnboardingWizard } from "@/features/onboarding/OnboardingWizard";
-import { PageLoading } from "@/features/shared/PageLoading";
-import { isOnboardingComplete } from "@/lib/onboarding";
 import styles from "@/features/onboarding/onboarding.module.css";
+import { PageLoading } from "@/features/shared/PageLoading";
+import { isOnboardingComplete } from "@/lib/workspace/onboarding";
 
 /** Completeness check hits the filesystem per request (`connection()`). */
 export const instant = false;

@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { isScheduleCadence } from "@/lib/visibility-autorun";
+import { isScheduleCadence } from "@/lib/visibility/visibility-autorun";
 import {
   readVisibilitySchedule,
   updateVisibilitySchedule,
-} from "@/lib/visibility-schedule";
+} from "@/lib/visibility/visibility-schedule";
 
 export async function GET() {
   await connection();

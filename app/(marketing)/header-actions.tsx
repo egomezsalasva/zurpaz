@@ -1,9 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { SignInButton } from "@/app/sign-in-button";
-import { getPostAuthPath } from "@/lib/onboarding";
-import { RequestAccessButton } from "./RequestAccessButton";
+import { getPostAuthPath } from "@/lib/workspace/onboarding";
 import styles from "./marketing.module.css";
+import { RequestAccessButton } from "./RequestAccessButton";
 
 export async function HeaderActions() {
   const { userId } = await auth();

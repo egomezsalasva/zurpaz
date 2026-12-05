@@ -1,11 +1,14 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import {
   exchangeGitlabCode,
   gitlabRedirectUri,
   writeGitlabConnection,
-} from "@/lib/gitlab";
+} from "@/lib/gitlab/gitlab";
+import {
+  GITLAB_ENABLED,
+  gitlabDisabledResponse,
+} from "@/lib/gitlab/gitlab-feature";
 
 const STATE_COOKIE = "gitlab_oauth_state";
 

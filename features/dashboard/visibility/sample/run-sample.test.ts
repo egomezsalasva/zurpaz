@@ -3,8 +3,8 @@ import {
   remainingJobsForSample,
   sampleAttemptsComplete,
 } from "@/features/dashboard/visibility/sample/run-sample";
-import type { Prompt } from "@/lib/prompt-fields";
-import type { Engine, Run } from "@/lib/run-fields";
+import type { Prompt } from "@/lib/prompts/prompt-fields";
+import type { Engine, Run } from "@/lib/runs/run-fields";
 
 function prompt(id: string): Prompt {
   return {

@@ -6,7 +6,7 @@ import {
   listDueAutorunWorkspaces,
   prepareVisibilityAutorun,
   runVisibilityAutorunPrompt,
-} from "@/lib/visibility-autorun-job";
+} from "@/lib/visibility/visibility-autorun-job";
 
 export const VISIBILITY_AUTORUN_WORKSPACE_EVENT =
   "visibility/autorun.workspace" as const;

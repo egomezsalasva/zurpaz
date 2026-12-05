@@ -1,6 +1,6 @@
-import { Suspense, type ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { ActivateOrg } from "@/app/activate-org";
-import { ensureWorkspace } from "@/lib/workspace";
+import { ensureWorkspace } from "@/lib/workspace/workspace";
 import styles from "./onboarding.module.css";
 
 /** Auth/workspace gate — request-time, no useful static shell above children. */

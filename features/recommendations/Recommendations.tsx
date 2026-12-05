@@ -1,20 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type {
-  OverallRecommendationBoard,
-  TaskStatus,
-} from "@/lib/overall-recommendation-fields";
-import type {
-  OpportunitySourceStatus,
-  OpportunitySourceStatuses,
-} from "@/lib/opportunity-source-statuses";
-import type {
-  OpportunitySource,
-  RecommendationSnapshot,
-} from "@/lib/recommendation-sources";
-import { combinedOpportunitySources } from "@/lib/recommendation-sources";
+import { useMemo, useState } from "react";
+import { useCredits } from "@/app/credits-provider";
+import styles from "@/app/page.module.css";
 import { ActionPlan } from "@/features/recommendations/action-plan/ActionPlan";
 import {
   isBoard,
@@ -24,8 +13,19 @@ import {
 } from "@/features/recommendations/api/recommendations-api";
 import { RecommendationsOverview } from "@/features/recommendations/overview/RecommendationsOverview";
 import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
-import { useCredits } from "@/app/credits-provider";
-import styles from "@/app/page.module.css";
+import type {
+  OpportunitySourceStatus,
+  OpportunitySourceStatuses,
+} from "@/lib/recommendations/opportunity-source-statuses";
+import type {
+  OverallRecommendationBoard,
+  TaskStatus,
+} from "@/lib/recommendations/overall-recommendation-fields";
+import type {
+  OpportunitySource,
+  RecommendationSnapshot,
+} from "@/lib/recommendations/recommendation-sources";
+import { combinedOpportunitySources } from "@/lib/recommendations/recommendation-sources";
 
 const BRAND_NAME_REQUIREMENT = {
   label: "Set your brand name",

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
+import styles from "@/app/page.module.css";
 import { UsagePlan } from "@/features/account/UsagePlan";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { listCreditLedgerEntries } from "@/lib/credit-ledger";
-import { readPrompts } from "@/lib/prompts";
-import { readVisibilitySchedule } from "@/lib/visibility-schedule";
-import styles from "@/app/page.module.css";
+import { listCreditLedgerEntries } from "@/lib/credits/credit-ledger";
+import { readPrompts } from "@/lib/prompts/prompts";
+import { readVisibilitySchedule } from "@/lib/visibility/visibility-schedule";
 
 export default function AccountUsagePage() {
   return (

@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import styles from "@/app/page.module.css";
 import { EventsPanel } from "@/features/recommendations/events/EventsPanel";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { readPrompts } from "@/lib/prompts";
-import { readRecommendationEvents } from "@/lib/recommendation-events";
-import { readRuns } from "@/lib/runs";
+import { readPrompts } from "@/lib/prompts/prompts";
+import { readRecommendationEvents } from "@/lib/recommendations/recommendation-events";
+import { readRuns } from "@/lib/runs/runs";
 
 export default function RecommendationsEventsPage() {
   return (

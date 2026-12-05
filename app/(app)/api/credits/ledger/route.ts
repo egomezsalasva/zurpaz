@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { listCreditLedgerEntries } from "@/lib/credit-ledger";
+import { listCreditLedgerEntries } from "@/lib/credits/credit-ledger";
 
 export async function GET(request: Request) {
   await connection();

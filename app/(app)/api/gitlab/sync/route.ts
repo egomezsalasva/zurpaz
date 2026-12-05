@@ -1,6 +1,9 @@
 import { connection } from "next/server";
-import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
-import { syncOverallTasksFromGitlab } from "@/lib/gitlab-sync";
+import {
+  GITLAB_ENABLED,
+  gitlabDisabledResponse,
+} from "@/lib/gitlab/gitlab-feature";
+import { syncOverallTasksFromGitlab } from "@/lib/gitlab/gitlab-sync";
 
 export async function POST() {
   if (!GITLAB_ENABLED) return gitlabDisabledResponse();

@@ -17,12 +17,12 @@ import {
   type BrandSettings as Brand,
   brandAliases,
   type Competitor,
-} from "@/lib/brand-fields";
+} from "@/lib/brand/brand-fields";
 import {
   colorForName,
   landscapeEntities,
   otherEntityColors,
-} from "@/lib/competitors";
+} from "@/lib/brand/competitors";
 
 const EDITING_STORAGE_KEY = "zurpaz.editingCompetitor";
 

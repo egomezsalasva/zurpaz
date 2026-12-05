@@ -1,16 +1,16 @@
 import { connection } from "next/server";
-import { readBrand } from "@/lib/brand";
-import { rejectIfDemoWorkspace } from "@/lib/demo";
-import type { TaskStatus } from "@/lib/overall-recommendation-fields";
+import { readBrand } from "@/lib/brand/brand";
+import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
+import { readPrompts } from "@/lib/prompts/prompts";
+import type { TaskStatus } from "@/lib/recommendations/overall-recommendation-fields";
 import {
   generateOverallPlan,
   reviseOverallStrategy,
   unlinkOverallTaskGitlab,
   updateOverallTaskContent,
   updateOverallTaskStatus,
-} from "@/lib/overall-recommendations";
-import { readPrompts } from "@/lib/prompts";
-import { readRuns } from "@/lib/runs";
+} from "@/lib/recommendations/overall-recommendations";
+import { readRuns } from "@/lib/runs/runs";
 
 export const maxDuration = 300;
 

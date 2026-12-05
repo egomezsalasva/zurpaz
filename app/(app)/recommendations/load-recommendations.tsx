@@ -1,18 +1,18 @@
 import { Suspense } from "react";
+import styles from "@/app/page.module.css";
 import { Recommendations } from "@/features/recommendations/Recommendations";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { readBrand } from "@/lib/brand";
-import { hasBrandIdentity } from "@/lib/brand-fields";
+import { readBrand } from "@/lib/brand/brand";
+import { hasBrandIdentity } from "@/lib/brand/brand-fields";
+import { readPrompts } from "@/lib/prompts/prompts";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
-} from "@/lib/competitor-source-discovery";
-import { readOverallBoard } from "@/lib/overall-recommendations";
-import { readOpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
-import { buildRecommendationSnapshot } from "@/lib/recommendation-sources";
-import { readPrompts } from "@/lib/prompts";
-import { readRuns } from "@/lib/runs";
-import styles from "@/app/page.module.css";
+} from "@/lib/recommendations/competitor-source-discovery";
+import { readOpportunitySourceStatuses } from "@/lib/recommendations/opportunity-source-statuses";
+import { readOverallBoard } from "@/lib/recommendations/overall-recommendations";
+import { buildRecommendationSnapshot } from "@/lib/recommendations/recommendation-sources";
+import { readRuns } from "@/lib/runs/runs";
 
 export function RecommendationsPageShell({
   page,

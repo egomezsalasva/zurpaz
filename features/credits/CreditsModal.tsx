@@ -8,16 +8,16 @@ import {
 } from "@/features/credits/credit-presets";
 import styles from "@/features/credits/credits.module.css";
 import { Modal } from "@/features/shared/modal/Modal";
+import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import {
   estimateMonthlyChargeUsd,
   estimateSampleChargeUsd,
   SCHEDULE_OPTIONS,
   type ScheduleCadence,
 } from "@/features/shared/schedule/schedule";
-import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import shared from "@/features/shared/shared.module.css";
 import { formatApproxWholeUsd, formatCost, roundUsd } from "@/lib/cost";
-import { isScheduleCadence } from "@/lib/visibility-autorun";
+import { isScheduleCadence } from "@/lib/visibility/visibility-autorun";
 
 type PaymentMode = "one-time" | "recurring";
 

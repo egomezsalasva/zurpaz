@@ -1,8 +1,8 @@
 "use client";
 
-import { SourceContacts } from "@/features/recommendations/sources/SourceContacts";
-import type { OpportunitySource } from "@/lib/recommendation-sources";
 import reco from "@/features/recommendations/recommendations.module.css";
+import { SourceContacts } from "@/features/recommendations/sources/SourceContacts";
+import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
 
 export function SourceCard({
   source,

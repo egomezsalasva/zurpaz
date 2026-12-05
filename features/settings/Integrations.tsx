@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import styles from "@/app/page.module.css";
+import { Modal } from "@/features/shared/modal/Modal";
+import shared from "@/features/shared/shared.module.css";
 import {
   disconnectGitlab,
   fetchGitlabProjects,
   fetchGitlabStatus,
-  saveGitlabRepos,
   type GitlabProjectOption,
   type GitlabStatus,
-} from "@/lib/gitlab-connection";
-import styles from "@/app/page.module.css";
-import { Modal } from "@/features/shared/modal/Modal";
-import shared from "@/features/shared/shared.module.css";
+  saveGitlabRepos,
+} from "@/lib/gitlab/gitlab-connection";
 
 const EMPTY_STATUS: GitlabStatus = {
   configured: false,

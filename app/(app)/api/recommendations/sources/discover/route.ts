@@ -1,13 +1,13 @@
 import { connection } from "next/server";
-import { readBrand } from "@/lib/brand";
+import { readBrand } from "@/lib/brand/brand";
+import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
+import { readPrompts } from "@/lib/prompts/prompts";
 import {
-  discoverCompetitorSources,
   type DiscoveryProgress,
-} from "@/lib/competitor-source-discovery";
-import { rejectIfDemoWorkspace } from "@/lib/demo";
-import { readPrompts } from "@/lib/prompts";
-import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
-import { readRuns } from "@/lib/runs";
+  discoverCompetitorSources,
+} from "@/lib/recommendations/competitor-source-discovery";
+import type { DiscoveredSourcesStore } from "@/lib/recommendations/recommendation-sources";
+import { readRuns } from "@/lib/runs/runs";
 
 export const maxDuration = 300;
 

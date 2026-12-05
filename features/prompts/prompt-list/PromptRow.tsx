@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { setPromptActiveAction } from "@/app/actions";
 import { useCredits } from "@/app/credits-provider";
 import { CreditsNeededModal } from "@/features/prompts/CreditsNeededModal";
 import { ActiveToggle } from "@/features/prompts/prompt-list/ActiveToggle";
+import styles from "@/features/prompts/prompts.module.css";
 import {
   canAffordSample,
   estimateSampleChargeUsd,
 } from "@/features/shared/schedule/schedule";
-import { countryLabel, type Prompt } from "@/lib/prompt-fields";
-import styles from "@/features/prompts/prompts.module.css";
+import { countryLabel, type Prompt } from "@/lib/prompts/prompt-fields";
 
 export function PromptRow({
   prompt,

@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isDemoOrg } from "@/lib/demo";
-import { seedDemoDataset } from "@/lib/demo-seed";
-import { withWorkspace } from "@/lib/workspace";
+import { isDemoOrg } from "@/lib/demo/demo";
+import { seedDemoDataset } from "@/lib/demo/demo-seed";
+import { withWorkspace } from "@/lib/workspace/workspace";
 
 export type DemoSettingsState = {
   error?: string;

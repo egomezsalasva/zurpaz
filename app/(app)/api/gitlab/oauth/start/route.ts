@@ -1,12 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
 import {
   getGitlabAppConfig,
   gitlabAuthorizeUrl,
   gitlabRedirectUri,
-} from "@/lib/gitlab";
+} from "@/lib/gitlab/gitlab";
+import {
+  GITLAB_ENABLED,
+  gitlabDisabledResponse,
+} from "@/lib/gitlab/gitlab-feature";
 
 const STATE_COOKIE = "gitlab_oauth_state";
 

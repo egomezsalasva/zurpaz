@@ -6,13 +6,13 @@ import reco from "@/features/recommendations/recommendations.module.css";
 import { formatDate } from "@/features/shared/dates/date-format";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
-import type { Prompt } from "@/lib/prompt-fields";
+import type { Prompt } from "@/lib/prompts/prompt-fields";
 import type {
   EventImpact,
   RecommendationEvent,
-} from "@/lib/recommendation-event-fields";
-import { eventImpact } from "@/lib/recommendation-event-impact";
-import type { Run } from "@/lib/run-fields";
+} from "@/lib/recommendations/recommendation-event-fields";
+import { eventImpact } from "@/lib/recommendations/recommendation-event-impact";
+import type { Run } from "@/lib/runs/run-fields";
 
 export function EventsPanel({
   initialEvents,

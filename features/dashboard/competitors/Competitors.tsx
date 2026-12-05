@@ -15,10 +15,10 @@ import {
   DEFAULT_SAMPLE_FILTER,
   filterLabel,
   filterRuns,
-  sampleDateRangeOf,
   type RunsFilter,
+  sampleDateRangeOf,
 } from "@/features/shared/runs-filter/runs-filter";
-import { type BrandSettings, brandAliases } from "@/lib/brand-fields";
+import { type BrandSettings, brandAliases } from "@/lib/brand/brand-fields";
 import {
   closestShareOfVoiceRows,
   colorForName,
@@ -26,9 +26,14 @@ import {
   entityColorsByName,
   landscapeEntities,
   overallEntityShares,
-} from "@/lib/competitors";
+} from "@/lib/brand/competitors";
 import { ENGINE_LOGOS } from "@/lib/models";
-import { ENGINES, type Engine, engineLabel, type Run } from "@/lib/run-fields";
+import {
+  ENGINES,
+  type Engine,
+  engineLabel,
+  type Run,
+} from "@/lib/runs/run-fields";
 
 export function Competitors({
   runs,

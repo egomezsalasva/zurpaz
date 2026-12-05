@@ -1,8 +1,8 @@
 import { Suspense } from "react";
+import styles from "@/app/page.module.css";
 import { SettingsBrand } from "@/features/settings/BrandSettings";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { readBrand } from "@/lib/brand";
-import styles from "@/app/page.module.css";
+import { readBrand } from "@/lib/brand/brand";
 
 export default function SettingsBrandPage() {
   return (

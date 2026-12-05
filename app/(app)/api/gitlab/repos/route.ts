@@ -1,6 +1,9 @@
 import { connection } from "next/server";
-import { GITLAB_ENABLED, gitlabDisabledResponse } from "@/lib/gitlab-feature";
-import { setGitlabSelectedProjects, toGitlabStatus } from "@/lib/gitlab";
+import { setGitlabSelectedProjects, toGitlabStatus } from "@/lib/gitlab/gitlab";
+import {
+  GITLAB_ENABLED,
+  gitlabDisabledResponse,
+} from "@/lib/gitlab/gitlab-feature";
 
 export async function PUT(request: Request) {
   if (!GITLAB_ENABLED) return gitlabDisabledResponse();

@@ -5,8 +5,8 @@ import styles from "@/app/page.module.css";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
-import { normalizeHexColor } from "@/lib/brand-fields";
-import { pickDistinctColor } from "@/lib/competitors";
+import { normalizeHexColor } from "@/lib/brand/brand-fields";
+import { pickDistinctColor } from "@/lib/brand/competitors";
 
 export function EntityColorModal({
   title,

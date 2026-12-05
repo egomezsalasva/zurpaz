@@ -1,15 +1,15 @@
 import { connection } from "next/server";
-import { readBrand } from "@/lib/brand";
-import { allCompetitorAliases, brandAliases } from "@/lib/brand-fields";
-import { rejectIfDemoWorkspace } from "@/lib/demo";
+import { readBrand } from "@/lib/brand/brand";
+import { allCompetitorAliases, brandAliases } from "@/lib/brand/brand-fields";
+import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
+import { isQuotaOrBillingMessage } from "@/lib/rate-limit";
 import {
   extractPotentialCompetitors,
   isPotentialCompetitorsPaymentError,
   knownNamesKey,
   normalizeAnswer,
-} from "@/lib/potential-competitors";
-import { isQuotaOrBillingMessage } from "@/lib/rate-limit";
-import { readWorkspaceRun, saveRunPotentialCompetitors } from "@/lib/runs";
+} from "@/lib/runs/potential-competitors";
+import { readWorkspaceRun, saveRunPotentialCompetitors } from "@/lib/runs/runs";
 
 export const maxDuration = 60;
 

@@ -1,16 +1,16 @@
 "use client";
 
-import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
-import {
-  DisabledActionTip,
-  type ActionRequirement,
-} from "@/features/shared/DisabledActionTip";
-import { SourceCard } from "@/features/recommendations/sources/SourceCard";
-import { SlidingTabList } from "@/features/shared/SlidingTabList";
-import type { OpportunitySourceStatuses } from "@/lib/opportunity-source-statuses";
-import type { OpportunitySource } from "@/lib/recommendation-sources";
 import styles from "@/app/page.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
+import { SourceCard } from "@/features/recommendations/sources/SourceCard";
+import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
+import {
+  type ActionRequirement,
+  DisabledActionTip,
+} from "@/features/shared/DisabledActionTip";
+import { SlidingTabList } from "@/features/shared/SlidingTabList";
+import type { OpportunitySourceStatuses } from "@/lib/recommendations/opportunity-source-statuses";
+import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
 
 export function SourcesPanel({
   listTab,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useLayoutEffect, useRef, useState } from "react";
 import {
   completeOnboardingAction,
   saveOnboardingCompanyAction,
@@ -15,14 +15,14 @@ import { AutoGrowTextarea } from "@/features/onboarding/AutoGrowTextarea";
 import styles from "@/features/onboarding/onboarding.module.css";
 import {
   COUNTRIES,
+  type Country,
   countryLabel,
   DEFAULT_COUNTRY,
   inferPromptCountry,
   inferPromptLanguage,
   LANGUAGES,
-  type Country,
   type Language,
-} from "@/lib/prompt-fields";
+} from "@/lib/prompts/prompt-fields";
 
 const STEPS = [
   { id: "company", label: "Company" },

@@ -6,15 +6,6 @@ import { useCredits } from "@/app/credits-provider";
 import styles from "@/app/page.module.css";
 import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
-import { FilterModal } from "@/features/shared/runs-filter/FilterModal";
-import {
-  DEFAULT_DAY_FILTER,
-  DEFAULT_SAMPLE_FILTER,
-  filterLabel,
-  filterRuns,
-  sampleDateRangeOf,
-  type RunsFilter,
-} from "@/features/shared/runs-filter/runs-filter";
 import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";
 import { FilterIcon } from "@/features/dashboard/visibility/icons/FilterIcon";
 import { PdfIcon } from "@/features/dashboard/visibility/icons/PdfIcon";
@@ -32,6 +23,15 @@ import vis from "@/features/dashboard/visibility/visibility.module.css";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import { FilterModal } from "@/features/shared/runs-filter/FilterModal";
+import {
+  DEFAULT_DAY_FILTER,
+  DEFAULT_SAMPLE_FILTER,
+  filterLabel,
+  filterRuns,
+  type RunsFilter,
+  sampleDateRangeOf,
+} from "@/features/shared/runs-filter/runs-filter";
 import { ScheduleModal } from "@/features/shared/schedule/ScheduleModal";
 import {
   canAffordSample,
@@ -43,27 +43,27 @@ import {
   type BrandSettings,
   brandAliases,
   hasBrandIdentity,
-} from "@/lib/brand-fields";
-import type { Credits } from "@/lib/credit-fields";
+} from "@/lib/brand/brand-fields";
 import { formatCredit } from "@/lib/cost";
+import type { Credits } from "@/lib/credits/credit-fields";
 import { answerMentionsAlias } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
-import type { Prompt } from "@/lib/prompt-fields";
+import type { Prompt } from "@/lib/prompts/prompt-fields";
 import {
   ENGINES,
   type Engine,
   engineLabel,
   isRun,
   type Run,
-} from "@/lib/run-fields";
+} from "@/lib/runs/run-fields";
 import {
   type EngineSample,
   formatShare,
   type SamplePoint,
   samplesOf,
   shareOf,
-} from "@/lib/visibility";
-import { isScheduleCadence } from "@/lib/visibility-autorun";
+} from "@/lib/visibility/visibility";
+import { isScheduleCadence } from "@/lib/visibility/visibility-autorun";
 
 const EMPTY_ENGINE_SAMPLE: EngineSample = {
   calls: 0,

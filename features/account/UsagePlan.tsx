@@ -1,14 +1,14 @@
 "use client";
 
 import { useCredits } from "@/app/credits-provider";
+import styles from "@/app/page.module.css";
 import account from "@/features/account/account.module.css";
 import {
-  scheduleLabel,
   type ScheduleCadence,
+  scheduleLabel,
 } from "@/features/shared/schedule/schedule";
-import type { CreditLedgerEntry } from "@/lib/credit-ledger";
 import { formatCredit } from "@/lib/cost";
-import styles from "@/app/page.module.css";
+import type { CreditLedgerEntry } from "@/lib/credits/credit-ledger";
 
 export function UsagePlan({
   activePromptCount,

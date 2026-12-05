@@ -7,7 +7,7 @@ import {
   type DemoSettingsState,
 } from "@/app/demo-settings-actions";
 import settings from "@/features/settings/settings.module.css";
-import type { DemoDatasetInfo } from "@/lib/demo-seed";
+import type { DemoDatasetInfo } from "@/lib/demo/demo-seed";
 import demo from "./demo-settings.module.css";
 
 export function DemoSettings({

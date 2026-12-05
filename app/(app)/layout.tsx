@@ -7,10 +7,10 @@ import { Sidenav } from "@/app/sidenav";
 import { Topbar } from "@/app/topbar";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { roundUsd } from "@/lib/cost";
-import { type Credits, DEFAULT_CREDITS } from "@/lib/credit-fields";
+import { type Credits, DEFAULT_CREDITS } from "@/lib/credits/credit-fields";
 import type { Workspace } from "@/lib/db/schema";
-import { isTemporaryOrgName } from "@/lib/org-name";
-import { withWorkspace } from "@/lib/workspace";
+import { isTemporaryOrgName } from "@/lib/workspace/org-name";
+import { withWorkspace } from "@/lib/workspace/workspace";
 
 /** Auth/workspace/credits are request-time — no useful static shell above pages. */
 export const instant = false;

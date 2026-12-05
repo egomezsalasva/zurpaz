@@ -1,4 +1,4 @@
-import type { Engine } from "@/lib/run-fields";
+import type { Engine } from "@/lib/runs/run-fields";
 
 export type CallUsage = {
   inputTokens: number;

@@ -4,6 +4,8 @@ import { useClerk, useSignIn } from "@clerk/nextjs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
+  type FormEvent,
+  type ReactNode,
   Suspense,
   useCallback,
   useContext,
@@ -11,12 +13,10 @@ import {
   useEffectEvent,
   useMemo,
   useState,
-  type FormEvent,
-  type ReactNode,
 } from "react";
 import { Modal } from "@/features/shared/modal/Modal";
 import shared from "@/features/shared/shared.module.css";
-import { POST_AUTH_PATH } from "@/lib/post-auth-path";
+import { POST_AUTH_PATH } from "@/lib/workspace/post-auth-path";
 import styles from "./auth-modal.module.css";
 
 const CHOOSE_ORG_TASK_PATH = "/session-tasks/choose-organization" as const;

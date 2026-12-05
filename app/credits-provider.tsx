@@ -7,7 +7,7 @@ import {
   useContext,
   useState,
 } from "react";
-import type { Credits } from "@/lib/credit-fields";
+import type { Credits } from "@/lib/credits/credit-fields";
 
 const CreditsContext = createContext<{
   credits: Credits;

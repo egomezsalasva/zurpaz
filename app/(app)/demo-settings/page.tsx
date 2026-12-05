@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import styles from "@/app/page.module.css";
 import { DemoSettings } from "@/features/demo/DemoSettings";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { isDemoOrg } from "@/lib/demo";
-import { listDemoDatasets, resolveDemoDatasetId } from "@/lib/demo-seed";
-import { withWorkspace } from "@/lib/workspace";
+import { isDemoOrg } from "@/lib/demo/demo";
+import { listDemoDatasets, resolveDemoDatasetId } from "@/lib/demo/demo-seed";
+import { withWorkspace } from "@/lib/workspace/workspace";
 
 export default function DemoSettingsPage() {
   return (

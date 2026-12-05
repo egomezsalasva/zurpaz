@@ -3,8 +3,8 @@
 import { useOrganizationList, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { temporaryOrgName } from "@/lib/org-name";
-import { POST_AUTH_PATH } from "@/lib/post-auth-path";
+import { temporaryOrgName } from "@/lib/workspace/org-name";
+import { POST_AUTH_PATH } from "@/lib/workspace/post-auth-path";
 
 /** Completes the choose-organization session task with zero UI choices. */
 export function AutoActivateOrg() {

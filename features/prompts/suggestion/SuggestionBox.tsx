@@ -2,9 +2,9 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { AiSparkleIcon } from "@/features/prompts/icons/AiSparkleIcon";
-import { CheckMarkIcon } from "@/features/shared/icons/CheckMarkIcon";
-import type { SuggestedPrompt } from "@/lib/suggested-prompt";
 import styles from "@/features/prompts/prompts.module.css";
+import { CheckMarkIcon } from "@/features/shared/icons/CheckMarkIcon";
+import type { SuggestedPrompt } from "@/lib/prompts/suggested-prompt";
 
 const VISIBLE_AFTER_SLIDE_PX = 82;
 

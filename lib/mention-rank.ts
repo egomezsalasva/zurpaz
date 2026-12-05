@@ -1,5 +1,5 @@
-import type { Competitor } from "@/lib/brand-fields";
-import { landscapeEntities } from "@/lib/competitors";
+import type { Competitor } from "@/lib/brand/brand-fields";
+import { landscapeEntities } from "@/lib/brand/competitors";
 import { firstAliasIndex } from "@/lib/mentions";
 
 export type MentionRank = {

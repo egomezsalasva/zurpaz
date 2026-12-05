@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import styles from "@/app/page.module.css";
 import { AddPromptForm } from "@/features/prompts/add-prompt/AddPromptForm";
 import { PromptRow } from "@/features/prompts/prompt-list/PromptRow";
-import { SuggestionBox } from "@/features/prompts/suggestion/SuggestionBox";
-import type { Prompt } from "@/lib/prompt-fields";
-import type { SuggestedPrompt } from "@/lib/suggested-prompt";
-import styles from "@/app/page.module.css";
 import prompts from "@/features/prompts/prompts.module.css";
+import { SuggestionBox } from "@/features/prompts/suggestion/SuggestionBox";
+import type { Prompt } from "@/lib/prompts/prompt-fields";
+import type { SuggestedPrompt } from "@/lib/prompts/suggested-prompt";
 
 export function Prompts({
   prompts: promptItems,

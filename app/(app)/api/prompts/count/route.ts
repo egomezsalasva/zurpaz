@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { readPrompts } from "@/lib/prompts";
+import { readPrompts } from "@/lib/prompts/prompts";
 
 export async function GET() {
   await connection();

@@ -4,9 +4,9 @@ import {
   createCreditsCheckoutSession,
   parseCheckoutAmountUsd,
   requestOrigin,
-} from "@/lib/credits-checkout";
-import { rejectIfDemoWorkspace } from "@/lib/demo";
-import { withWorkspace } from "@/lib/workspace";
+} from "@/lib/credits/credits-checkout";
+import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
+import { withWorkspace } from "@/lib/workspace/workspace";
 
 export async function POST(request: Request) {
   await connection();

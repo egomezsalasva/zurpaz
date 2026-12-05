@@ -1,4 +1,4 @@
-import type { Engine } from "@/lib/run-fields";
+import type { Engine } from "@/lib/runs/run-fields";
 
 export const CHATGPT_MODEL = "gpt-5.6-luna";
 export const PERPLEXITY_MODEL = "perplexity/sonar";

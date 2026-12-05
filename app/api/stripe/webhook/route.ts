@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import type Stripe from "stripe";
-import { applyCheckoutSessionPurchase } from "@/lib/credits-purchase";
+import { applyCheckoutSessionPurchase } from "@/lib/credits/credits-purchase";
 import { constructStripeWebhookEvent } from "@/lib/stripe";
 
 export async function POST(request: Request) {

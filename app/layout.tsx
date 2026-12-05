@@ -2,7 +2,7 @@ import { ClerkProvider, RedirectToTasks } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import { AuthModalProvider } from "@/app/auth-modal-provider";
 import { geistMono, suisse } from "@/app/fonts";
-import { POST_AUTH_PATH } from "@/lib/post-auth-path";
+import { POST_AUTH_PATH } from "@/lib/workspace/post-auth-path";
 import "@/styles/globals.css";
 
 export const metadata = {

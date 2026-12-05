@@ -1,19 +1,19 @@
 import { connection } from "next/server";
 import { estimatedChargePerEngineCallUsd } from "@/features/shared/schedule/schedule";
-import { readBrand } from "@/lib/brand";
+import { readBrand } from "@/lib/brand/brand";
 import {
   assertSpendableAtLeast,
   isInsufficientCreditsError,
-} from "@/lib/credit-spendable";
-import { debitCredits } from "@/lib/credits";
-import { rejectIfDemoWorkspace } from "@/lib/demo";
-import { executeEngineRun, publicRunError } from "@/lib/execute-run";
-import { readPrompts } from "@/lib/prompts";
+} from "@/lib/credits/credit-spendable";
+import { debitCredits } from "@/lib/credits/credits";
+import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
+import { readPrompts } from "@/lib/prompts/prompts";
 import { isRetryableRateLimitError } from "@/lib/rate-limit";
-import { replaceFailedRun } from "@/lib/replace-failed-run";
-import { type Engine, isEngine } from "@/lib/run-fields";
-import { appendRun } from "@/lib/runs";
-import { withWorkspace } from "@/lib/workspace";
+import { executeEngineRun, publicRunError } from "@/lib/runs/execute-run";
+import { replaceFailedRun } from "@/lib/runs/replace-failed-run";
+import { type Engine, isEngine } from "@/lib/runs/run-fields";
+import { appendRun } from "@/lib/runs/runs";
+import { withWorkspace } from "@/lib/workspace/workspace";
 
 export const maxDuration = 180;
 

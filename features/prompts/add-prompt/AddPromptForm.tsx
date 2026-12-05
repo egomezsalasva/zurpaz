@@ -1,17 +1,19 @@
 "use client";
 
 import {
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
   useActionState,
   useEffect,
   useRef,
   useState,
-  type Dispatch,
-  type FormEvent,
-  type SetStateAction,
 } from "react";
 import { addPromptAction } from "@/app/actions";
 import { useCredits } from "@/app/credits-provider";
+import page from "@/app/page.module.css";
 import { CreditsNeededModal } from "@/features/prompts/CreditsNeededModal";
+import styles from "@/features/prompts/prompts.module.css";
 import {
   canAffordSample,
   estimateSampleChargeUsd,
@@ -21,9 +23,7 @@ import {
   countryLabel,
   DEFAULT_COUNTRY,
   LANGUAGES,
-} from "@/lib/prompt-fields";
-import styles from "@/features/prompts/prompts.module.css";
-import page from "@/app/page.module.css";
+} from "@/lib/prompts/prompt-fields";
 
 export function AddPromptForm({
   draft,

@@ -15,10 +15,10 @@ import {
   setBrandColor,
   setCompanyName,
   setCompetitorColor,
-} from "@/lib/brand";
-import { assertCanAffordAnotherActivePrompt } from "@/lib/prompt-credit-gate";
-import { addPrompt, readPrompts, setPromptActive } from "@/lib/prompts";
-import { markTodaysSuggestionUsedIfMatches } from "@/lib/suggested-prompt";
+} from "@/lib/brand/brand";
+import { assertCanAffordAnotherActivePrompt } from "@/lib/prompts/prompt-credit-gate";
+import { addPrompt, readPrompts, setPromptActive } from "@/lib/prompts/prompts";
+import { markTodaysSuggestionUsedIfMatches } from "@/lib/prompts/suggested-prompt";
 
 export type ActionState = { error: string } | null;
 

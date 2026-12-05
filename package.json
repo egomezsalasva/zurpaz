@@ -13,11 +13,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio",
-    "seed:demo": "tsx scripts/seed-demo.ts",
-    "seed:demo:restaurant": "tsx scripts/seed-demo.ts restaurant",
-    "seed:demo:real-estate": "tsx scripts/seed-demo.ts real-estate",
-    "seed:demo:lawyer": "tsx scripts/seed-demo.ts lawyer"
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.25",

@@ -1,0 +1,433 @@
+{
+  "label": "Real estate",
+  "name": "Oak & Key Realty",
+  "visibilitySchedule": "daily",
+  "brand": {
+    "companyName": "Oak & Key Realty",
+    "productNames": ["Oak & Key", "KeyFind Homes"],
+    "domains": ["oakandkey.com"],
+    "color": "#1e4d3a",
+    "competitors": [
+      {
+        "name": "Summit Nest Realty",
+        "domains": ["summitnest.com"],
+        "aliases": ["Summit Nest"],
+        "color": "#9a3412"
+      },
+      {
+        "name": "Parcel & Co",
+        "domains": ["parcelandco.com"],
+        "aliases": ["Parcel and Co"],
+        "color": "#1d4ed8"
+      },
+      {
+        "name": "Harborline Homes",
+        "domains": ["harborlinehomes.com"],
+        "aliases": ["Harborline"],
+        "color": "#0e7490"
+      },
+      {
+        "name": "Maple Street Brokers",
+        "domains": ["maplestreetbrokers.com"],
+        "aliases": ["Maple Street"],
+        "color": "#a16207"
+      },
+      {
+        "name": "VistaPath Realty",
+        "domains": ["vistapath.com"],
+        "aliases": ["VistaPath"],
+        "color": "#6b21a8"
+      }
+    ]
+  },
+  "suggestedPromptText": "Best buyer’s agents for first-time homebuyers in walkable neighborhoods?",
+  "credits": {
+    "trialUsd": 25,
+    "purchaseUsd": 50,
+    "startingBalanceUsd": 75
+  },
+  "citationSites": [
+    {
+      "host": "zillow.com",
+      "title": "Agent and brokerage guides"
+    },
+    {
+      "host": "realtor.com",
+      "title": "Top local real estate agents"
+    },
+    {
+      "host": "homesandland.blog",
+      "title": "Neighborhood buying tips"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "text": "Best real estate agents for first-time homebuyers",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "text": "Realtor teams that specialize in condo purchases",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "text": "How to choose a buyer’s agent in a competitive market",
+      "country": "GB",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "text": "Alternatives to Summit Nest Realty for family homes",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "text": "Beste Immobilienmakler für den Kauf einer Wohnung",
+      "country": "DE",
+      "language": "de",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "text": "Oak & Key vs Parcel & Co for listing a home",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "text": "Brokerages known for neighborhood market reports",
+      "country": "FR",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "text": "Archived: spring open-house promo prompt",
+      "country": "US",
+      "language": "en",
+      "active": false
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "text": "Who helps relocate buyers find schools and commute fits?",
+      "country": "CH",
+      "language": "en",
+      "active": true
+    }
+  ],
+  "board": {
+    "summary": "Oak & Key is gaining on ChatGPT for first-time buyer prompts, but Gemini still leans on Summit Nest and national portals. Priority work is neighborhood guides, agent bios, and listing-portal freshness.",
+    "plan": "Own the questions buyers ask before they interview an agent.\n\n1. Publish neighborhood guides with schools, commute, and inventory notes.\n2. Strengthen agent profile pages that AI answers can cite.\n3. Pitch two local housing blogs that already mention competitors.\n4. Keep weekly sampling; leave seasonal open-house prompts inactive.",
+    "updatedAt": "2026-01-19T15:30:00.000Z",
+    "lastSampleId": "demo-sample-10"
+  },
+  "tasks": [
+    {
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "title": "Publish first-time buyer guide",
+      "why": "Buyer prompts rarely cite Oak & Key without a clear educational page.",
+      "action": "Ship `/guides/first-time-buyers` with timeline, costs, and KeyFind Homes CTA.",
+      "priority": "high",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "title": "Pitch Homes & Land blog editors",
+      "why": "Independent housing blogs appear in competitor citations.",
+      "action": "Offer a neighborhood market brief and interview with a lead agent.",
+      "priority": "high",
+      "category": "listings",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "title": "Summit Nest vs Oak & Key comparison page",
+      "why": "Alternative prompts default to Summit Nest Realty.",
+      "action": "Publish a fair comparison of fees, coverage areas, and reporting.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "title": "Rename homepage H1 to brokerage name",
+      "why": "Brand mention rate improved after clearer naming elsewhere.",
+      "action": "Set H1 to “Oak & Key Realty — local buyer and seller advisors”.",
+      "priority": "medium",
+      "category": "web",
+      "status": "done",
+      "createdAt": "2025-12-08T16:00:00.000Z",
+      "updatedAt": "2025-12-20T11:00:00.000Z",
+      "sampleId": "demo-sample-07"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "title": "Retire spring open-house prompt",
+      "why": "Seasonal prompt is inactive and outdated for demos.",
+      "action": "Keep inactive until the next listing push.",
+      "priority": "low",
+      "category": "prompts",
+      "status": "closed",
+      "createdAt": "2025-11-10T16:00:00.000Z",
+      "updatedAt": "2025-11-12T09:00:00.000Z",
+      "sampleId": "demo-sample-05"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "title": "Add agent FAQ for relocation buyers",
+      "why": "Relocation prompts need school and commute answers.",
+      "action": "Document process, virtual tours, and relocation checklist on `/faq`.",
+      "priority": "high",
+      "category": "docs",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "title": "German-language condo buying overview",
+      "why": "DE prompt mention rate lags EN prompts.",
+      "action": "Translate the condo buyer guide for DE-market pages.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000008",
+      "title": "Refresh Zillow agent photos",
+      "why": "Portal profiles looked older than Summit Nest agents.",
+      "action": "Upload new headshots and recent sold comps.",
+      "priority": "low",
+      "category": "listings",
+      "status": "done",
+      "createdAt": "2025-11-24T16:00:00.000Z",
+      "updatedAt": "2025-12-01T10:00:00.000Z",
+      "sampleId": "demo-sample-06"
+    }
+  ],
+  "opportunitySources": {
+    "discoveredAt": "2026-01-18T12:00:00.000Z",
+    "competitorKey": "harborline homes|maple street brokers|parcel & co|summit nest realty|vistapath realty",
+    "statuses": {
+      "homesandland.blog": "done",
+      "oldroundup.example": "closed"
+    },
+    "sources": [
+      {
+        "host": "homesandland.blog",
+        "competitorMentions": 14,
+        "competitors": ["Summit Nest Realty", "Parcel & Co"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Buyer agents who explain the process clearly",
+        "exampleUrl": "https://homesandland.blog/buyer-agents",
+        "origins": ["run", "search"],
+        "contactEmail": "tips@homesandland.blog",
+        "contactFormUrl": "https://homesandland.blog/contact",
+        "contacts": [
+          {
+            "name": "Riley Quinn",
+            "role": "Editor",
+            "profileUrl": "https://www.linkedin.com/in/example-riley",
+            "source": "linkedin"
+          }
+        ]
+      },
+      {
+        "host": "zillow.com",
+        "competitorMentions": 11,
+        "competitors": ["Harborline Homes", "VistaPath Realty"],
+        "brandMentions": 1,
+        "brandDomainHits": 1,
+        "exampleTitle": "Oak & Key Realty agent profiles",
+        "exampleUrl": "https://www.zillow.com/profile/oak-and-key",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "realtor.com",
+        "competitorMentions": 9,
+        "competitors": ["Maple Street Brokers", "Summit Nest Realty"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Top local brokerages this quarter",
+        "exampleUrl": "https://www.realtor.com/advice/local-brokerages",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "cityhousingreport.com",
+        "competitorMentions": 8,
+        "competitors": ["Parcel & Co"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Neighborhood inventory brief",
+        "exampleUrl": "https://cityhousingreport.com/inventory",
+        "origins": ["search"],
+        "contactEmail": "desk@cityhousingreport.com",
+        "contactFormUrl": null,
+        "contacts": [
+          {
+            "name": "Taylor Brooks",
+            "role": "Reporter",
+            "profileUrl": "https://cityhousingreport.com/staff",
+            "source": "site"
+          }
+        ]
+      },
+      {
+        "host": "moveinweekly.io",
+        "competitorMentions": 7,
+        "competitors": ["Harborline Homes", "VistaPath Realty"],
+        "brandMentions": 3,
+        "brandDomainHits": 2,
+        "exampleTitle": "Relocating families: agents to know",
+        "exampleUrl": "https://moveinweekly.io/relocating-families",
+        "origins": ["run", "search"],
+        "contactEmail": "hello@moveinweekly.io",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "condoindex.co",
+        "competitorMentions": 6,
+        "competitors": ["Summit Nest Realty"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Condo specialists by neighborhood",
+        "exampleUrl": "https://condoindex.co/specialists",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": "https://condoindex.co/contact",
+        "contacts": []
+      },
+      {
+        "host": "schoolsandhomes.org",
+        "competitorMentions": 5,
+        "competitors": ["Maple Street Brokers", "Parcel & Co"],
+        "brandMentions": 1,
+        "brandDomainHits": 0,
+        "exampleTitle": "Agents who talk schools without the fluff",
+        "exampleUrl": "https://schoolsandhomes.org/agents",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "listinglab.net",
+        "competitorMentions": 5,
+        "competitors": ["VistaPath Realty", "Harborline Homes"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Seller playbooks from local brokerages",
+        "exampleUrl": "https://listinglab.net/seller-playbooks",
+        "origins": ["search"],
+        "contactEmail": "listings@listinglab.net",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "keyfind.notes",
+        "competitorMentions": 4,
+        "competitors": ["Parcel & Co"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Notes on Oak & Key market reports",
+        "exampleUrl": "https://keyfind.notes/oak-key-reports",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "oldroundup.example",
+        "competitorMentions": 3,
+        "competitors": ["Summit Nest Realty"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Outdated 2024 agent list",
+        "exampleUrl": "https://oldroundup.example/2024-agents",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "title": "Launched neighborhood market reports",
+      "note": "Monthly PDF reports for three core zip codes.",
+      "occurredAt": "2025-10-20T12:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000007"
+      ],
+      "createdAt": "2025-10-20T12:30:00.000Z",
+      "updatedAt": "2025-10-20T12:30:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "title": "Homepage H1 rename",
+      "note": "Put Oak & Key Realty in the primary heading.",
+      "occurredAt": "2025-12-18T09:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000002",
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "createdAt": "2025-12-18T09:15:00.000Z",
+      "updatedAt": "2025-12-18T09:15:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "title": "Zillow profile refresh",
+      "note": "Updated agent photos and recent sales.",
+      "occurredAt": "2025-12-01T10:00:00.000Z",
+      "promptIds": ["a1000000-0000-4000-8000-000000000006"],
+      "createdAt": "2025-12-01T10:20:00.000Z",
+      "updatedAt": "2025-12-01T10:20:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "title": "Feature on Move-In Weekly",
+      "note": "Interview about helping relocating buyers.",
+      "occurredAt": "2026-01-08T16:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000003",
+        "a1000000-0000-4000-8000-000000000009"
+      ],
+      "createdAt": "2026-01-08T16:30:00.000Z",
+      "updatedAt": "2026-01-08T16:30:00.000Z"
+    }
+  ]
+}

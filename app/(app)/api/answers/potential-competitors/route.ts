@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { readBrand } from "@/lib/brand";
 import { allCompetitorAliases, brandAliases } from "@/lib/brand-fields";
+import { rejectIfDemoWorkspace } from "@/lib/demo";
 import {
   extractPotentialCompetitors,
   isPotentialCompetitorsPaymentError,
@@ -14,6 +15,9 @@ export const maxDuration = 60;
 
 export async function POST(request: Request) {
   await connection();
+
+  const demoBlocked = await rejectIfDemoWorkspace();
+  if (demoBlocked) return demoBlocked;
 
   let payload: unknown;
   try {

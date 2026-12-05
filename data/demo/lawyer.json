@@ -1,0 +1,433 @@
+{
+  "label": "Lawyer",
+  "name": "Ashford & Cole LLP",
+  "visibilitySchedule": "daily",
+  "brand": {
+    "companyName": "Ashford & Cole LLP",
+    "productNames": ["Ashford & Cole", "Cole Counsel"],
+    "domains": ["ashfordcole.com"],
+    "color": "#1f2937",
+    "competitors": [
+      {
+        "name": "Brightman Legal",
+        "domains": ["brightmanlegal.com"],
+        "aliases": ["Brightman"],
+        "color": "#9a3412"
+      },
+      {
+        "name": "Harbor Counsel Group",
+        "domains": ["harborcounsel.com"],
+        "aliases": ["Harbor Counsel"],
+        "color": "#1d4ed8"
+      },
+      {
+        "name": "Northbridge Attorneys",
+        "domains": ["northbridge.law"],
+        "aliases": ["Northbridge"],
+        "color": "#0f766e"
+      },
+      {
+        "name": "Pike & Vale Law",
+        "domains": ["pikevale.com"],
+        "aliases": ["Pike and Vale"],
+        "color": "#7c3aed"
+      },
+      {
+        "name": "Redwood Family Law",
+        "domains": ["redwoodfamilylaw.com"],
+        "aliases": ["Redwood Law"],
+        "color": "#b45309"
+      }
+    ]
+  },
+  "suggestedPromptText": "Best employment lawyers for small business founders navigating a first hire dispute?",
+  "credits": {
+    "trialUsd": 25,
+    "purchaseUsd": 50,
+    "startingBalanceUsd": 75
+  },
+  "citationSites": [
+    {
+      "host": "avvo.com",
+      "title": "Lawyer directory and client reviews"
+    },
+    {
+      "host": "findlaw.com",
+      "title": "Legal topic guides"
+    },
+    {
+      "host": "superlawyers.com",
+      "title": "Recognized attorneys by practice"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "text": "Best employment lawyers for small businesses",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "text": "Law firms that help with founder equity agreements",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "text": "How to choose a business attorney for contract reviews",
+      "country": "GB",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "text": "Alternatives to Brightman Legal for employment counsel",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "text": "Beste Anwälte für Arbeitsrecht in kleinen Unternehmen",
+      "country": "DE",
+      "language": "de",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "text": "Ashford & Cole vs Harbor Counsel Group for startups",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "text": "Law firms known for clear flat-fee business packages",
+      "country": "FR",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "text": "Archived: seasonal webinar promo prompt",
+      "country": "US",
+      "language": "en",
+      "active": false
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "text": "Who helps companies with remote-employee handbook updates?",
+      "country": "CH",
+      "language": "en",
+      "active": true
+    }
+  ],
+  "board": {
+    "summary": "Ashford & Cole is rising in ChatGPT for employment and startup counsel prompts, while Gemini still cites Brightman and directory sites. Priority work is practice-area pages, fee transparency, and directory freshness.",
+    "plan": "Win the questions founders ask before booking a consult.\n\n1. Publish clear employment and equity practice pages with FAQs.\n2. Refresh Avvo / FindLaw profiles with recent matters (no confidential detail).\n3. Pitch two legal-business blogs that already mention competitors.\n4. Keep weekly sampling; leave webinar promo prompts inactive.",
+    "updatedAt": "2026-01-19T15:30:00.000Z",
+    "lastSampleId": "demo-sample-10"
+  },
+  "tasks": [
+    {
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "title": "Ship employment law practice page",
+      "why": "Employment prompts rarely cite Ashford & Cole without a dedicated page.",
+      "action": "Publish `/practices/employment` with services, intake steps, and consult CTA.",
+      "priority": "high",
+      "category": "web",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "title": "Pitch legal-business newsletter editors",
+      "why": "Independent legal blogs appear often when competitors are named.",
+      "action": "Offer a founder-focused explainer on first-hire disputes and handbook updates.",
+      "priority": "high",
+      "category": "listings",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "title": "Brightman vs Ashford & Cole comparison",
+      "why": "Alternative prompts default to Brightman Legal.",
+      "action": "Publish a fair comparison of practice focus, fees, and startup fit.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "title": "Update homepage H1 with firm name",
+      "why": "Brand mentions improve when the firm name is in the primary heading.",
+      "action": "Set H1 to “Ashford & Cole LLP — business and employment counsel”.",
+      "priority": "medium",
+      "category": "web",
+      "status": "done",
+      "createdAt": "2025-12-08T16:00:00.000Z",
+      "updatedAt": "2025-12-20T11:00:00.000Z",
+      "sampleId": "demo-sample-07"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "title": "Retire webinar promo prompt",
+      "why": "Seasonal prompt is inactive and no longer useful for demos.",
+      "action": "Keep inactive until the next educational campaign.",
+      "priority": "low",
+      "category": "prompts",
+      "status": "closed",
+      "createdAt": "2025-11-10T16:00:00.000Z",
+      "updatedAt": "2025-11-12T09:00:00.000Z",
+      "sampleId": "demo-sample-05"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "title": "Add flat-fee FAQ for AI citation queries",
+      "why": "Fee-package prompts need clear, citable answers.",
+      "action": "Document package scopes and exclusions on `/fees`.",
+      "priority": "high",
+      "category": "docs",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "title": "German-language employment overview",
+      "why": "DE prompt mention rate lags EN prompts.",
+      "action": "Translate the employment practice summary for DE-market pages.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000008",
+      "title": "Refresh Avvo profile bios",
+      "why": "Directory bios looked thinner than Brightman profiles.",
+      "action": "Update practice descriptions and recent speaking topics.",
+      "priority": "low",
+      "category": "listings",
+      "status": "done",
+      "createdAt": "2025-11-24T16:00:00.000Z",
+      "updatedAt": "2025-12-01T10:00:00.000Z",
+      "sampleId": "demo-sample-06"
+    }
+  ],
+  "opportunitySources": {
+    "discoveredAt": "2026-01-18T12:00:00.000Z",
+    "competitorKey": "brightman legal|harbor counsel group|northbridge attorneys|pike & vale law|redwood family law",
+    "statuses": {
+      "avvo.com": "done",
+      "oldroundup.example": "closed"
+    },
+    "sources": [
+      {
+        "host": "avvo.com",
+        "competitorMentions": 14,
+        "competitors": ["Brightman Legal", "Harbor Counsel Group"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Employment attorneys for small companies",
+        "exampleUrl": "https://www.avvo.com/employment-lawyer",
+        "origins": ["run", "search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "findlaw.com",
+        "competitorMentions": 11,
+        "competitors": ["Northbridge Attorneys", "Pike & Vale Law"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Choosing business counsel",
+        "exampleUrl": "https://www.findlaw.com/smallbusiness",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "superlawyers.com",
+        "competitorMentions": 9,
+        "competitors": ["Redwood Family Law", "Brightman Legal"],
+        "brandMentions": 1,
+        "brandDomainHits": 0,
+        "exampleTitle": "Recognized business and employment lawyers",
+        "exampleUrl": "https://www.superlawyers.com/business-employment",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "founderscounsel.blog",
+        "competitorMentions": 8,
+        "competitors": ["Harbor Counsel Group"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Startup counsel shortlist",
+        "exampleUrl": "https://founderscounsel.blog/shortlist",
+        "origins": ["search"],
+        "contactEmail": "pitch@founderscounsel.blog",
+        "contactFormUrl": "https://founderscounsel.blog/contact",
+        "contacts": [
+          {
+            "name": "Jordan Lee",
+            "role": "Editor",
+            "profileUrl": "https://www.linkedin.com/in/example-jordan",
+            "source": "linkedin"
+          }
+        ]
+      },
+      {
+        "host": "hrlawweekly.io",
+        "competitorMentions": 7,
+        "competitors": ["Northbridge Attorneys", "Pike & Vale Law"],
+        "brandMentions": 3,
+        "brandDomainHits": 2,
+        "exampleTitle": "Handbook updates for remote teams",
+        "exampleUrl": "https://hrlawweekly.io/handbooks",
+        "origins": ["run", "search"],
+        "contactEmail": "tips@hrlawweekly.io",
+        "contactFormUrl": null,
+        "contacts": [
+          {
+            "name": "Casey Morgan",
+            "role": "Publisher",
+            "profileUrl": "https://hrlawweekly.io/about",
+            "source": "site"
+          }
+        ]
+      },
+      {
+        "host": "equityagreements.co",
+        "competitorMentions": 6,
+        "competitors": ["Brightman Legal"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Firms that draft founder equity cleanly",
+        "exampleUrl": "https://equityagreements.co/firms",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": "https://equityagreements.co/contact",
+        "contacts": []
+      },
+      {
+        "host": "flatfeelaw.org",
+        "competitorMentions": 5,
+        "competitors": ["Harbor Counsel Group", "Redwood Family Law"],
+        "brandMentions": 1,
+        "brandDomainHits": 1,
+        "exampleTitle": "Transparent business law packages",
+        "exampleUrl": "https://flatfeelaw.org/packages",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "contractdesk.net",
+        "competitorMentions": 5,
+        "competitors": ["Pike & Vale Law", "Northbridge Attorneys"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Contract review counsel directory",
+        "exampleUrl": "https://contractdesk.net/directory",
+        "origins": ["search"],
+        "contactEmail": "listings@contractdesk.net",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "colecounsel.notes",
+        "competitorMentions": 4,
+        "competitors": ["Harbor Counsel Group"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Notes on Ashford & Cole intake process",
+        "exampleUrl": "https://colecounsel.notes/ashford-cole",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "oldroundup.example",
+        "competitorMentions": 3,
+        "competitors": ["Brightman Legal"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Outdated 2024 law firm list",
+        "exampleUrl": "https://oldroundup.example/2024-firms",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "title": "Launched employment practice FAQ",
+      "note": "Published intake FAQ covering handbooks and disputes.",
+      "occurredAt": "2025-10-20T12:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000009"
+      ],
+      "createdAt": "2025-10-20T12:30:00.000Z",
+      "updatedAt": "2025-10-20T12:30:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "title": "Homepage H1 rename",
+      "note": "Put Ashford & Cole LLP in the primary heading.",
+      "occurredAt": "2025-12-18T09:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000002",
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "createdAt": "2025-12-18T09:15:00.000Z",
+      "updatedAt": "2025-12-18T09:15:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "title": "Avvo profile refresh",
+      "note": "Updated bios and practice descriptions.",
+      "occurredAt": "2025-12-01T10:00:00.000Z",
+      "promptIds": ["a1000000-0000-4000-8000-000000000006"],
+      "createdAt": "2025-12-01T10:20:00.000Z",
+      "updatedAt": "2025-12-01T10:20:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "title": "Feature on HR Law Weekly",
+      "note": "Interview about remote-employee handbook updates.",
+      "occurredAt": "2026-01-08T16:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000003",
+        "a1000000-0000-4000-8000-000000000009"
+      ],
+      "createdAt": "2026-01-08T16:30:00.000Z",
+      "updatedAt": "2026-01-08T16:30:00.000Z"
+    }
+  ]
+}

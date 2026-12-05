@@ -6,6 +6,7 @@ import {
   isInsufficientCreditsError,
 } from "@/lib/credit-spendable";
 import { debitCredits } from "@/lib/credits";
+import { rejectIfDemoWorkspace } from "@/lib/demo";
 import { executeEngineRun, publicRunError } from "@/lib/execute-run";
 import { readPrompts } from "@/lib/prompts";
 import { isRetryableRateLimitError } from "@/lib/rate-limit";
@@ -18,6 +19,9 @@ export const maxDuration = 180;
 
 export async function POST(request: Request) {
   await connection();
+
+  const demoBlocked = await rejectIfDemoWorkspace();
+  if (demoBlocked) return demoBlocked;
 
   let payload: unknown;
   try {

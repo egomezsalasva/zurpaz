@@ -4,6 +4,7 @@ import {
   discoverCompetitorSources,
   type DiscoveryProgress,
 } from "@/lib/competitor-source-discovery";
+import { rejectIfDemoWorkspace } from "@/lib/demo";
 import { readPrompts } from "@/lib/prompts";
 import type { DiscoveredSourcesStore } from "@/lib/recommendation-sources";
 import { readRuns } from "@/lib/runs";
@@ -17,6 +18,9 @@ type StreamEvent =
 
 export async function POST() {
   await connection();
+
+  const demoBlocked = await rejectIfDemoWorkspace();
+  if (demoBlocked) return demoBlocked;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

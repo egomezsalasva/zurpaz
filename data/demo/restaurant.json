@@ -1,0 +1,433 @@
+{
+  "label": "Restaurant",
+  "name": "Harbor & Hearth",
+  "visibilitySchedule": "daily",
+  "brand": {
+    "companyName": "Harbor & Hearth",
+    "productNames": ["Harbor & Hearth", "Hearth Tasting Menu"],
+    "domains": ["harborandhearth.com"],
+    "color": "#8b3a2a",
+    "competitors": [
+      {
+        "name": "Cedar Room",
+        "domains": ["cedarroom.dining"],
+        "aliases": ["The Cedar Room"],
+        "color": "#2f5d50"
+      },
+      {
+        "name": "Salt & Lantern",
+        "domains": ["saltandlantern.com"],
+        "aliases": ["Salt and Lantern"],
+        "color": "#b45309"
+      },
+      {
+        "name": "Marea Kitchen",
+        "domains": ["mareakitchen.com"],
+        "aliases": ["Marea"],
+        "color": "#1d4ed8"
+      },
+      {
+        "name": "North Wharf Bistro",
+        "domains": ["northwharf.bistro"],
+        "aliases": ["North Wharf"],
+        "color": "#0f766e"
+      },
+      {
+        "name": "Ember & Vine",
+        "domains": ["emberandvine.com"],
+        "aliases": ["Ember and Vine"],
+        "color": "#7c2d12"
+      }
+    ]
+  },
+  "suggestedPromptText": "Best farm-to-table restaurants for a special anniversary dinner downtown?",
+  "credits": {
+    "trialUsd": 25,
+    "purchaseUsd": 50,
+    "startingBalanceUsd": 75
+  },
+  "citationSites": [
+    {
+      "host": "eater.com",
+      "title": "Where to eat this weekend"
+    },
+    {
+      "host": "opentable.com",
+      "title": "Top rated restaurants nearby"
+    },
+    {
+      "host": "infatuation.com",
+      "title": "Neighborhood dining guide"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "text": "Best fine dining restaurants for a birthday dinner",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "text": "Farm-to-table restaurants with tasting menus",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "text": "Romantic restaurants with waterfront views",
+      "country": "GB",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "text": "Alternatives to Cedar Room for a special occasion",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "text": "Beste Restaurants für ein Abendessen zu zweit",
+      "country": "DE",
+      "language": "de",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "text": "Harbor & Hearth vs Salt & Lantern for tasting menus",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "text": "Restaurants known for seasonal seafood and local produce",
+      "country": "FR",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "text": "Archived: holiday prix fixe promo prompt",
+      "country": "US",
+      "language": "en",
+      "active": false
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "text": "Where to book a chef's table experience this weekend",
+      "country": "CH",
+      "language": "en",
+      "active": true
+    }
+  ],
+  "board": {
+    "summary": "Harbor & Hearth is climbing in ChatGPT and Perplexity for occasion dining, but Gemini still favors Cedar Room and city guides. Priority work is reservation pages, tasting-menu content, and outreach to Eater-style roundups.",
+    "plan": "Win the prompts people ask before booking: anniversary, tasting menu, waterfront, and chef's table.\n\n1. Publish a clear tasting-menu page with seasonal dishes and booking CTAs.\n2. Get featured in two independent dining guides that already cite competitors.\n3. Add FAQ schema for dress code, dietary options, and reservation lead times.\n4. Keep weekly sampling; leave seasonal promo prompts inactive.",
+    "updatedAt": "2026-01-19T15:30:00.000Z",
+    "lastSampleId": "demo-sample-10"
+  },
+  "tasks": [
+    {
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "title": "Ship tasting-menu landing page",
+      "why": "Tasting-menu prompts rarely cite Harbor & Hearth without a dedicated page.",
+      "action": "Publish `/tasting-menu` with courses, wine pairings, price, and OpenTable link. Add FAQ schema.",
+      "priority": "high",
+      "category": "web",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "title": "Pitch Eater and Infatuation editors",
+      "why": "Both hosts appear often when competitors are recommended.",
+      "action": "Send a short seasonal story + photos. Ask for inclusion in anniversary / waterfront roundups.",
+      "priority": "high",
+      "category": "listings",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "title": "Publish Cedar Room vs Harbor & Hearth comparison",
+      "why": "Alternative prompts default to Cedar Room.",
+      "action": "Write a fair comparison covering vibe, price, and tasting-menu depth.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "title": "Update homepage H1 with restaurant name",
+      "why": "Brand mentions improve when the company name is in the primary heading.",
+      "action": "Set H1 to “Harbor & Hearth — waterfront farm-to-table dining”.",
+      "priority": "medium",
+      "category": "web",
+      "status": "done",
+      "createdAt": "2025-12-08T16:00:00.000Z",
+      "updatedAt": "2025-12-20T11:00:00.000Z",
+      "sampleId": "demo-sample-07"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "title": "Retire holiday prix fixe prompt",
+      "why": "Seasonal prompt is inactive and no longer useful for demos.",
+      "action": "Keep inactive until the next holiday campaign.",
+      "priority": "low",
+      "category": "prompts",
+      "status": "closed",
+      "createdAt": "2025-11-10T16:00:00.000Z",
+      "updatedAt": "2025-11-12T09:00:00.000Z",
+      "sampleId": "demo-sample-05"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "title": "Add dietary FAQ for AI citation queries",
+      "why": "Weak prompts ask about dietary options and seating.",
+      "action": "Document vegan, gluten-free, and private dining answers on `/faq`.",
+      "priority": "high",
+      "category": "docs",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "title": "German-language dinner guide snippet",
+      "why": "DE prompt mention rate lags EN prompts.",
+      "action": "Translate the tasting-menu overview for DE-market pages.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000008",
+      "title": "Refresh OpenTable photos",
+      "why": "Listing photos looked older than Cedar Room and Marea.",
+      "action": "Upload new dining-room and plated-dish photos.",
+      "priority": "low",
+      "category": "listings",
+      "status": "done",
+      "createdAt": "2025-11-24T16:00:00.000Z",
+      "updatedAt": "2025-12-01T10:00:00.000Z",
+      "sampleId": "demo-sample-06"
+    }
+  ],
+  "opportunitySources": {
+    "discoveredAt": "2026-01-18T12:00:00.000Z",
+    "competitorKey": "cedar room|ember & vine|marea kitchen|north wharf bistro|salt & lantern",
+    "statuses": {
+      "eater.com": "done",
+      "oldroundup.example": "closed"
+    },
+    "sources": [
+      {
+        "host": "eater.com",
+        "competitorMentions": 14,
+        "competitors": ["Cedar Room", "Salt & Lantern"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Essential restaurants for a special night out",
+        "exampleUrl": "https://eater.com/maps/essential-special-occasion",
+        "origins": ["run", "search"],
+        "contactEmail": "tips@eater.com",
+        "contactFormUrl": "https://eater.com/contact",
+        "contacts": [
+          {
+            "name": "Alex Rivera",
+            "role": "City editor",
+            "profileUrl": "https://www.linkedin.com/in/example-alex",
+            "source": "linkedin"
+          }
+        ]
+      },
+      {
+        "host": "infatuation.com",
+        "competitorMentions": 11,
+        "competitors": ["Marea Kitchen", "Ember & Vine"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Best anniversary restaurants",
+        "exampleUrl": "https://www.theinfatuation.com/anniversary-restaurants",
+        "origins": ["search"],
+        "contactEmail": "hello@theinfatuation.com",
+        "contactFormUrl": null,
+        "contacts": [
+          {
+            "name": "Sam Ortiz",
+            "role": "Editor",
+            "profileUrl": "https://www.theinfatuation.com/about",
+            "source": "site"
+          }
+        ]
+      },
+      {
+        "host": "opentable.com",
+        "competitorMentions": 9,
+        "competitors": ["North Wharf Bistro", "Cedar Room"],
+        "brandMentions": 1,
+        "brandDomainHits": 1,
+        "exampleTitle": "Harbor & Hearth reservations",
+        "exampleUrl": "https://www.opentable.com/r/harbor-and-hearth",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "timeout.com",
+        "competitorMentions": 8,
+        "competitors": ["Salt & Lantern"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Waterfront restaurants worth the reservation",
+        "exampleUrl": "https://www.timeout.com/waterfront-restaurants",
+        "origins": ["search"],
+        "contactEmail": "editors@timeout.com",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "resy.com",
+        "competitorMentions": 7,
+        "competitors": ["Marea Kitchen", "Ember & Vine"],
+        "brandMentions": 3,
+        "brandDomainHits": 2,
+        "exampleTitle": "Chef's table picks this month",
+        "exampleUrl": "https://resy.com/cities/chefs-table",
+        "origins": ["run", "search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "localplate.blog",
+        "competitorMentions": 6,
+        "competitors": ["Cedar Room"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Seasonal seafood roundup",
+        "exampleUrl": "https://localplate.blog/seasonal-seafood",
+        "origins": ["search"],
+        "contactEmail": "pitch@localplate.blog",
+        "contactFormUrl": "https://localplate.blog/contact",
+        "contacts": []
+      },
+      {
+        "host": "zagat.com",
+        "competitorMentions": 5,
+        "competitors": ["North Wharf Bistro", "Salt & Lantern"],
+        "brandMentions": 1,
+        "brandDomainHits": 0,
+        "exampleTitle": "Neighborhood dining survey",
+        "exampleUrl": "https://www.zagat.com/neighborhood-dining",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "dininglist.co",
+        "competitorMentions": 5,
+        "competitors": ["Ember & Vine", "Marea Kitchen"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Tasting menus under $150",
+        "exampleUrl": "https://dininglist.co/tasting-menus",
+        "origins": ["search"],
+        "contactEmail": "listings@dininglist.co",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "chefstable.notes",
+        "competitorMentions": 4,
+        "competitors": ["Salt & Lantern"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Notes on Harbor & Hearth service",
+        "exampleUrl": "https://chefstable.notes/harbor-hearth",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "oldroundup.example",
+        "competitorMentions": 3,
+        "competitors": ["Cedar Room"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Outdated 2024 restaurant list",
+        "exampleUrl": "https://oldroundup.example/2024-restaurants",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "title": "Launched tasting-menu PDF download",
+      "note": "Added seasonal menu PDF linked from reservations.",
+      "occurredAt": "2025-10-20T12:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "createdAt": "2025-10-20T12:30:00.000Z",
+      "updatedAt": "2025-10-20T12:30:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "title": "Homepage H1 rename",
+      "note": "Put Harbor & Hearth in the primary heading.",
+      "occurredAt": "2025-12-18T09:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000002",
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "createdAt": "2025-12-18T09:15:00.000Z",
+      "updatedAt": "2025-12-18T09:15:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "title": "OpenTable photo refresh",
+      "note": "Updated listing media after dining-room remodel.",
+      "occurredAt": "2025-12-01T10:00:00.000Z",
+      "promptIds": ["a1000000-0000-4000-8000-000000000006"],
+      "createdAt": "2025-12-01T10:20:00.000Z",
+      "updatedAt": "2025-12-01T10:20:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "title": "Guest feature on Local Plate",
+      "note": "Chef interview about seasonal seafood sourcing.",
+      "occurredAt": "2026-01-08T16:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000003",
+        "a1000000-0000-4000-8000-000000000009"
+      ],
+      "createdAt": "2026-01-08T16:30:00.000Z",
+      "updatedAt": "2026-01-08T16:30:00.000Z"
+    }
+  ]
+}

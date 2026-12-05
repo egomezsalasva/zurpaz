@@ -10,6 +10,7 @@ import type { BrandSettings } from "@/lib/brand-fields";
 import { roundUsd } from "@/lib/cost";
 import { clampCreditsToSpendable } from "@/lib/credit-spendable";
 import { getAdminDb } from "@/lib/db/admin";
+import { isDemoOrg } from "@/lib/demo";
 import {
   creditLedger,
   prompts,
@@ -109,6 +110,7 @@ export async function listDueAutorunWorkspaces(
 
     return rows
       .filter((row) => isWorkspaceAutorunDue(row, now))
+      .filter((row) => !isDemoOrg(row.clerkOrgId))
       .map((row) => ({ id: row.id, clerkOrgId: row.clerkOrgId }));
   } catch (error) {
     rethrowNeonQuota(error);
@@ -132,6 +134,14 @@ export async function prepareVisibilityAutorun(
       ok: false,
       status: "skipped",
       reason: "Workspace not found.",
+    };
+  }
+
+  if (isDemoOrg(workspace.clerkOrgId)) {
+    return {
+      ok: false,
+      status: "skipped",
+      reason: "Demo workspace.",
     };
   }
 

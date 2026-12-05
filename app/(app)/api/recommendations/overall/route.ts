@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { readBrand } from "@/lib/brand";
+import { rejectIfDemoWorkspace } from "@/lib/demo";
 import type { TaskStatus } from "@/lib/overall-recommendation-fields";
 import {
   generateOverallPlan,
@@ -15,6 +16,9 @@ export const maxDuration = 300;
 
 export async function POST(request: Request) {
   await connection();
+
+  const demoBlocked = await rejectIfDemoWorkspace();
+  if (demoBlocked) return demoBlocked;
 
   let sampleId: string | undefined;
   let mode: "expand" | "strategy" = "expand";
@@ -72,6 +76,8 @@ export async function PATCH(request: Request) {
   const record = payload as Record<string, unknown>;
 
   if (typeof record.prompt === "string") {
+    const demoBlocked = await rejectIfDemoWorkspace();
+    if (demoBlocked) return demoBlocked;
     try {
       const board = await reviseOverallStrategy({ prompt: record.prompt });
       return Response.json(board);

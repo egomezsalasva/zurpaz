@@ -6,6 +6,7 @@ import {
 } from "@/lib/brand-fields";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
+import { isDemoOrg } from "@/lib/demo";
 import { CHATGPT_MODEL } from "@/lib/models";
 import type { Prompt } from "@/lib/prompt-fields";
 import { withWorkspace } from "@/lib/workspace";
@@ -51,6 +52,12 @@ export async function readTodaysSuggestion(input: {
     }
     return cached;
   }
+
+  // Demo account: never call OpenAI; only the seeded cache (above) is shown.
+  const demo = await withWorkspace(async ({ workspace }) =>
+    isDemoOrg(workspace.clerkOrgId),
+  );
+  if (demo) return null;
 
   // Keep the OpenAI call outside the DB transaction.
   const text = await generateSuggestion(input).catch(() => null);

@@ -5,10 +5,14 @@ import {
   parseCheckoutAmountUsd,
   requestOrigin,
 } from "@/lib/credits-checkout";
+import { rejectIfDemoWorkspace } from "@/lib/demo";
 import { withWorkspace } from "@/lib/workspace";
 
 export async function POST(request: Request) {
   await connection();
+
+  const demoBlocked = await rejectIfDemoWorkspace();
+  if (demoBlocked) return demoBlocked;
 
   let payload: unknown;
   try {

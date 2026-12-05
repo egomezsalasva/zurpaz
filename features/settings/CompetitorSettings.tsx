@@ -13,6 +13,7 @@ import {
 import styles from "@/app/shell/app-chrome.module.css";
 import { EntityColorModal } from "@/features/settings/EntityColorModal";
 import { ExternalLinkIcon } from "@/features/shared/icons/ExternalLinkIcon";
+import { ConfirmRemoveModal } from "@/features/shared/modal/ConfirmRemoveModal";
 import {
   type BrandSettings as Brand,
   brandAliases,
@@ -47,6 +48,7 @@ function writeStoredEditingName(name: string | null): void {
 export function SettingsCompetitors({ brand }: { brand: Brand }) {
   const [editingName, setEditingNameState] = useState<string | null>(null);
   const [colorTarget, setColorTarget] = useState<Competitor | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
   const [addState, addAction, addPending] = useActionState(
     addCompetitorAction,
     null,
@@ -132,16 +134,13 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
                           ? "Edit"
                           : "Add more info"}
                     </button>
-                    <form action={removeCompetitorAction}>
-                      <input
-                        type="hidden"
-                        name="value"
-                        value={competitor.name}
-                      />
-                      <button type="submit" className={styles.tagRemove}>
-                        Remove
-                      </button>
-                    </form>
+                    <button
+                      type="button"
+                      className={styles.tagRemove}
+                      onClick={() => setPendingRemove(competitor.name)}
+                    >
+                      Remove
+                    </button>
                   </div>
                 </div>
                 {!editing && hasExtras(competitor) ? (
@@ -248,6 +247,26 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
           onClose={() => setColorTarget(null)}
         />
       ) : null}
+
+      {pendingRemove ? (
+        <ConfirmRemoveModal
+          title="Are you sure you want to remove this competitor?"
+          titleId="competitor-remove-confirm"
+          copy={
+            <>
+              Are you sure you want to remove <strong>{pendingRemove}</strong>{" "}
+              from your competitor list?
+            </>
+          }
+          onClose={() => setPendingRemove(null)}
+          onConfirm={async () => {
+            const formData = new FormData();
+            formData.set("value", pendingRemove);
+            await removeCompetitorAction(formData);
+            if (editingName === pendingRemove) setEditingName(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -273,6 +292,7 @@ function CompetitorFieldEditor({
   externalLinks?: boolean;
 }) {
   const [state, action, pending] = useActionState(addAction, null);
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
   return (
     <section className={styles.competitorField}>
@@ -297,13 +317,13 @@ function CompetitorFieldEditor({
                   </a>
                 ) : null}
               </span>
-              <form action={removeAction}>
-                <input type="hidden" name="competitor" value={competitorName} />
-                <input type="hidden" name="value" value={item} />
-                <button type="submit" className={styles.tagRemove}>
-                  Remove
-                </button>
-              </form>
+              <button
+                type="button"
+                className={styles.tagRemove}
+                onClick={() => setPendingRemove(item)}
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ul>
@@ -316,6 +336,25 @@ function CompetitorFieldEditor({
         </button>
         {state?.error ? <p className={styles.error}>{state.error}</p> : null}
       </form>
+      {pendingRemove ? (
+        <ConfirmRemoveModal
+          title="Are you sure you want to remove this?"
+          titleId={`competitor-field-remove-${title.replace(/\s+/g, "-").toLowerCase()}`}
+          copy={
+            <>
+              Are you sure you want to remove <strong>{pendingRemove}</strong>{" "}
+              from {competitorName}?
+            </>
+          }
+          onClose={() => setPendingRemove(null)}
+          onConfirm={async () => {
+            const formData = new FormData();
+            formData.set("competitor", competitorName);
+            formData.set("value", pendingRemove);
+            await removeAction(formData);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

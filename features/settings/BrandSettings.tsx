@@ -11,6 +11,7 @@ import {
 import styles from "@/app/shell/app-chrome.module.css";
 import settings from "@/features/settings/settings.module.css";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
+import { ConfirmRemoveModal } from "@/features/shared/modal/ConfirmRemoveModal";
 import {
   type BrandSettings as Brand,
   brandAliases,
@@ -131,34 +132,36 @@ function CompanyEditor({ brand }: { brand: Brand }) {
         <label className={settings.companyRow}>
           <span className={settings.companyRowLabelBlock}>
             <span className={settings.companyRowLabel}>Company name</span>
-            <span className={settings.companyRowDescription}>
-              <span className={settings.companyWarningIcon} aria-hidden>
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 14 14"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M7 1.5 13 12.5H1L7 1.5Z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M7 5.5v3.25M7 10.5h.01"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                  />
-                </svg>
+            {nameDirty ? (
+              <span className={settings.companyRowDescription}>
+                <span className={settings.companyWarningIcon} aria-hidden>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 14 14"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M7 1.5 13 12.5H1L7 1.5Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M7 5.5v3.25M7 10.5h.01"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                If you rename, past answers stay the same, but past visibility
+                metrics are recalculated with the new name. Historical charts
+                can change.
               </span>
-              If you rename, past answers stay the same, but past visibility
-              metrics are recalculated with the new name. Historical charts can
-              change.
-            </span>
+            ) : null}
           </span>
           <input
             className={settings.companyRowInput}
@@ -280,7 +283,9 @@ function TagEditor({
 }) {
   const [state, action, pending] = useActionState(addAction, null);
   const [draft, setDraft] = useState("");
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
   const canSave = draft.trim().length > 0;
+  const itemLabel = title?.toLowerCase().replace(/s$/, "") ?? "item";
 
   return (
     <section className={settings.card}>
@@ -302,12 +307,13 @@ function TagEditor({
             {items.map((item) => (
               <li key={item} className={settings.cardListItem}>
                 <span>{item}</span>
-                <form action={removeAction}>
-                  <input type="hidden" name="value" value={item} />
-                  <button type="submit" className={settings.cardRemove}>
-                    Remove
-                  </button>
-                </form>
+                <button
+                  type="button"
+                  className={settings.cardRemove}
+                  onClick={() => setPendingRemove(item)}
+                >
+                  Remove
+                </button>
               </li>
             ))}
           </ul>
@@ -342,6 +348,23 @@ function TagEditor({
           {pending ? "Saving…" : "Save"}
         </button>
       </form>
+      {pendingRemove ? (
+        <ConfirmRemoveModal
+          title={`Are you sure you want to remove this ${itemLabel}?`}
+          titleId={`${formId}-remove-confirm`}
+          copy={
+            <>
+              Are you sure you want to remove <strong>{pendingRemove}</strong>?
+            </>
+          }
+          onClose={() => setPendingRemove(null)}
+          onConfirm={async () => {
+            const formData = new FormData();
+            formData.set("value", pendingRemove);
+            await removeAction(formData);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

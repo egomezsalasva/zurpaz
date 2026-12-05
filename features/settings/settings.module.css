@@ -306,8 +306,12 @@
 
 .cardAction:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
-  background: var(--color-text-muted, #8a8a8a);
-  border-color: var(--color-text-muted, #8a8a8a);
-  color: var(--color-bg);
+  opacity: 1;
+  background: color-mix(in srgb, var(--color-text-muted) 3%, var(--color-bg));
+  border-color: color-mix(
+    in srgb,
+    var(--color-text-muted) 12%,
+    var(--color-line)
+  );
+  color: color-mix(in srgb, var(--color-text-muted) 82%, var(--color-bg));
 }

@@ -34,6 +34,14 @@ const TRAILS: Record<string, { href?: string; label: string }[]> = {
     { href: "/settings/brand", label: "Settings" },
     { label: "Competitors" },
   ],
+  "/account/organization": [
+    { href: "/account/organization", label: "Account" },
+    { label: "Organization" },
+  ],
+  "/account/usage": [
+    { href: "/account/organization", label: "Account" },
+    { label: "Usage" },
+  ],
   "/demo-settings": [{ label: "Demo settings" }],
 };
 

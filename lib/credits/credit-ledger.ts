@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { roundUsd } from "@/lib/cost";
 import { getDb } from "@/lib/db";
 import { type CreditLedgerEntryType, creditLedger } from "@/lib/db/schema";
+import { type Engine, isEngine } from "@/lib/runs/run-fields";
 import { withWorkspace } from "@/lib/workspace/workspace";
 
 export type CreditLedgerEntry = {
@@ -9,6 +10,8 @@ export type CreditLedgerEntry = {
   entryType: CreditLedgerEntryType;
   amountUsd: number;
   runId: string | null;
+  sampleId: string | null;
+  engine: Engine | null;
   note: string | null;
   stripeVerified: boolean;
   createdAt: string;
@@ -29,6 +32,8 @@ export async function listCreditLedgerEntries(options?: {
         entryType: creditLedger.entryType,
         amountUsd: creditLedger.amountUsd,
         runId: creditLedger.runId,
+        sampleId: creditLedger.sampleId,
+        engine: creditLedger.engine,
         note: creditLedger.note,
         stripeVerifiedAt: creditLedger.stripeVerifiedAt,
         createdAt: creditLedger.createdAt,
@@ -43,6 +48,11 @@ export async function listCreditLedgerEntries(options?: {
       entryType: row.entryType,
       amountUsd: roundUsd(Number(row.amountUsd)),
       runId: row.runId,
+      sampleId: row.sampleId,
+      engine:
+        typeof row.engine === "string" && isEngine(row.engine)
+          ? row.engine
+          : null,
       note: row.note,
       stripeVerified: row.stripeVerifiedAt != null,
       createdAt: row.createdAt.toISOString(),

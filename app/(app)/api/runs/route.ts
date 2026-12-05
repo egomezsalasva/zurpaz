@@ -75,8 +75,12 @@ export async function POST(request: Request) {
           await appendRun(next);
         }
       },
-      onCharge: async (amountUsd) => {
-        credits = await debitCredits(amountUsd);
+      onCharge: async (amountUsd, run) => {
+        credits = await debitCredits(amountUsd, {
+          runId: run.id,
+          sampleId: run.sampleId ?? job.sampleId,
+          engine: run.engine,
+        });
       },
     });
     return Response.json({

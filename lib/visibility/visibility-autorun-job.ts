@@ -237,7 +237,7 @@ export async function runVisibilityAutorunPrompt(input: {
 
   let completedRuns = 0;
   let chargeChain: Promise<void> = Promise.resolve();
-  const enqueueCharge = (amountUsd: number): Promise<void> => {
+  const enqueueCharge = (amountUsd: number, run: Run): Promise<void> => {
     chargeChain = chargeChain.then(async () => {
       const amount = roundUsd(amountUsd);
       if (amount === 0) return;
@@ -279,11 +279,14 @@ export async function runVisibilityAutorunPrompt(input: {
         );
       }
       creditsBalance = roundUsd(Number(updated[0].creditsBalanceUsd));
-      await db.insert(creditLedger).values({
+      await recordAutorunDebit({
         workspaceId: input.workspaceId,
         clerkOrgId,
-        entryType: "debit",
-        amountUsd: amountSql,
+        amount,
+        amountSql,
+        runId: run.id,
+        sampleId: run.sampleId ?? input.sampleId,
+        engine: run.engine,
       });
     });
     return chargeChain;
@@ -440,6 +443,56 @@ export async function finalizeVisibilityAutorun(input: {
     status: "ran",
     scrubbedEngines,
   };
+}
+
+async function recordAutorunDebit(input: {
+  workspaceId: string;
+  clerkOrgId: string;
+  amount: number;
+  amountSql: string;
+  runId: string;
+  sampleId: string;
+  engine: Engine;
+}): Promise<void> {
+  const db = getAdminDb();
+  const existing = await db
+    .select({
+      id: creditLedger.id,
+      amountUsd: creditLedger.amountUsd,
+    })
+    .from(creditLedger)
+    .where(
+      and(
+        eq(creditLedger.workspaceId, input.workspaceId),
+        eq(creditLedger.entryType, "debit"),
+        eq(creditLedger.sampleId, input.sampleId),
+        eq(creditLedger.engine, input.engine),
+      ),
+    )
+    .limit(1);
+
+  const row = existing[0];
+  if (row) {
+    const nextAmount = roundUsd(Number(row.amountUsd) + input.amount);
+    await db
+      .update(creditLedger)
+      .set({
+        amountUsd: nextAmount.toFixed(6),
+        runId: input.runId,
+      })
+      .where(eq(creditLedger.id, row.id));
+    return;
+  }
+
+  await db.insert(creditLedger).values({
+    workspaceId: input.workspaceId,
+    clerkOrgId: input.clerkOrgId,
+    entryType: "debit",
+    amountUsd: input.amountSql,
+    runId: input.runId,
+    sampleId: input.sampleId,
+    engine: input.engine,
+  });
 }
 
 async function insertAdminRun(workspaceId: string, run: Run): Promise<void> {

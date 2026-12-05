@@ -13,7 +13,7 @@ export async function executeEngineRun(input: {
   sampleId: string;
   brand: BrandSettings;
   persist: (run: Run) => Promise<void>;
-  onCharge?: (amountUsd: number) => Promise<void>;
+  onCharge?: (amountUsd: number, run: Run) => Promise<void>;
 }): Promise<Run> {
   const base = {
     id: randomUUID(),
@@ -46,7 +46,7 @@ export async function executeEngineRun(input: {
     };
     await input.persist(run);
     if (run.costUsd !== null && input.onCharge) {
-      await input.onCharge(chargeUsd(run.costUsd));
+      await input.onCharge(chargeUsd(run.costUsd), run);
     }
     return run;
   } catch (error) {

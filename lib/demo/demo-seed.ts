@@ -30,8 +30,6 @@ const DEMO_DIR = join(process.cwd(), "data/demo");
 const SAMPLE_CONFIG_PATH = join(DEMO_DIR, "sample-config.json");
 /** Rough chars-per-token for demo cost estimates. */
 const CHARS_PER_TOKEN = 4;
-/** System / tool instruction overhead included in provider input. */
-const SYSTEM_INPUT_TOKENS = 220;
 
 export type DemoDatasetInfo = {
   id: string;
@@ -390,23 +388,56 @@ export async function seedDemoDataset(input: {
     },
   ]);
 
-  for (const chunk of chunkArray(runRows, 80)) {
-    await db.insert(creditLedger).values(
-      chunk.map((run) => {
-        const cost = Number(run.costUsd ?? 0);
-        const fee = Number(run.feeUsd ?? 0);
-        return {
-          id: randomUUID(),
-          workspaceId,
-          clerkOrgId: input.clerkOrgId,
-          entryType: "debit" as const,
-          amountUsd: roundUsd(cost + fee).toFixed(6),
-          runId: run.id,
-          note: "Demo run charge",
-          createdAt: run.createdAt,
-        };
-      }),
-    );
+  const debitBySampleEngine = new Map<
+    string,
+    {
+      sampleId: string;
+      engine: string;
+      amountUsd: number;
+      runId: string;
+      createdAt: Date;
+    }
+  >();
+  for (const run of runRows) {
+    const sampleId = run.sampleId ?? "";
+    if (!sampleId) continue;
+    const cost = Number(run.costUsd ?? 0);
+    const fee = Number(run.feeUsd ?? 0);
+    const amount = roundUsd(cost + fee);
+    if (amount <= 0) continue;
+    const key = `${sampleId}|${run.engine}`;
+    const existing = debitBySampleEngine.get(key);
+    if (existing) {
+      existing.amountUsd = roundUsd(existing.amountUsd + amount);
+      existing.runId = run.id;
+      if (run.createdAt > existing.createdAt) {
+        existing.createdAt = run.createdAt;
+      }
+    } else {
+      debitBySampleEngine.set(key, {
+        sampleId,
+        engine: run.engine,
+        amountUsd: amount,
+        runId: run.id,
+        createdAt: run.createdAt,
+      });
+    }
+  }
+
+  const debitRows = [...debitBySampleEngine.values()].map((debit) => ({
+    id: randomUUID(),
+    workspaceId,
+    clerkOrgId: input.clerkOrgId,
+    entryType: "debit" as const,
+    amountUsd: debit.amountUsd.toFixed(6),
+    runId: debit.runId,
+    sampleId: debit.sampleId,
+    engine: debit.engine,
+    note: "Demo visibility run",
+    createdAt: debit.createdAt,
+  }));
+  for (const chunk of chunkArray(debitRows, 80)) {
+    await db.insert(creditLedger).values(chunk);
   }
 
   return {
@@ -508,6 +539,11 @@ function clampRate(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+/**
+ * Provider usage shaped like real web-search visibility calls.
+ * Stub answers are short, so we expand toward typical retrieved-context +
+ * cited-answer sizes instead of billing the stub text alone.
+ */
 function estimateDemoRunCost(input: {
   engine: Engine;
   promptText: string;
@@ -515,16 +551,29 @@ function estimateDemoRunCost(input: {
   key: string;
 }): { costUsd: number; feeUsd: number } {
   const promptTokens = Math.ceil(input.promptText.length / CHARS_PER_TOKEN);
-  const answerTokens = Math.max(
-    80,
-    Math.ceil(input.answer.length / CHARS_PER_TOKEN),
-  );
-  const inputTokens = SYSTEM_INPUT_TOKENS + promptTokens;
+  const stubAnswerTokens = Math.ceil(input.answer.length / CHARS_PER_TOKEN);
+  const answerTokens =
+    420 + stubAnswerTokens + Math.floor(hashUnit(`${input.key}|out`) * 380);
+
+  // Tool/system instructions + retrieved search snippets billed as input.
+  const systemTokens = 900 + Math.floor(hashUnit(`${input.key}|sys`) * 500);
+  const searchContentTokens =
+    input.engine === "chatgpt"
+      ? 4200 + Math.floor(hashUnit(`${input.key}|ctx`) * 3800)
+      : input.engine === "gemini"
+        ? 2800 + Math.floor(hashUnit(`${input.key}|ctx`) * 2600)
+        : 900 + Math.floor(hashUnit(`${input.key}|ctx`) * 1400);
+
+  const inputTokens = systemTokens + promptTokens + searchContentTokens;
   const cachedTokens = Math.floor(
-    inputTokens * (0.05 + hashUnit(`${input.key}|cache`) * 0.2),
+    inputTokens * (0.08 + hashUnit(`${input.key}|cache`) * 0.18),
   );
-  // Web-enabled calls almost always search once; sometimes twice.
-  const searchCalls = 1 + (hashUnit(`${input.key}|search`) < 0.3 ? 1 : 0);
+  // Web-enabled calls almost always search once; often twice; rarely three.
+  const searchCalls =
+    1 +
+    (hashUnit(`${input.key}|search`) < 0.42 ? 1 : 0) +
+    (hashUnit(`${input.key}|search2`) < 0.1 ? 1 : 0);
+
   const usage: CallUsage = {
     inputTokens,
     cachedTokens: Math.min(cachedTokens, inputTokens),

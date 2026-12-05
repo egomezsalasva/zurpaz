@@ -190,6 +190,9 @@ export const creditLedger = pgTable(
     /** HMAC of trial grant (server secret). Null = not spendable as trial. */
     grantSignature: text("grant_signature"),
     runId: uuid("run_id").references(() => runs.id, { onDelete: "set null" }),
+    /** Visibility sample — debits for the same sample+engine are accumulated. */
+    sampleId: text("sample_id"),
+    engine: text("engine"),
     note: text("note"),
     createdBy: text("created_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -202,6 +205,11 @@ export const creditLedger = pgTable(
       table.createdAt,
     ),
     index("credit_ledger_clerk_org_id_idx").on(table.clerkOrgId),
+    index("credit_ledger_workspace_sample_engine_idx").on(
+      table.workspaceId,
+      table.sampleId,
+      table.engine,
+    ),
   ],
 );
 

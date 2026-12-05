@@ -29,7 +29,12 @@ const SETTINGS_CHILDREN = [
   { href: "/settings/models", label: "Models" },
 ] as const;
 
-type AccordionId = "dashboard" | "recommendations" | "settings";
+const ACCOUNT_CHILDREN = [
+  { href: "/account/organization", label: "Organization" },
+  { href: "/account/usage", label: "Usage" },
+] as const;
+
+type AccordionId = "dashboard" | "recommendations" | "settings" | "account";
 
 type NavItem = { href: string; label: string };
 
@@ -37,6 +42,7 @@ function sectionFromPath(pathname: string): AccordionId | null {
   if (pathname.startsWith("/dashboard")) return "dashboard";
   if (pathname.startsWith("/recommendations")) return "recommendations";
   if (pathname.startsWith("/settings")) return "settings";
+  if (pathname.startsWith("/account")) return "account";
   return null;
 }
 
@@ -107,6 +113,16 @@ export function Sidenav({ companyName }: { companyName: string }) {
           active={activeSection === "settings"}
           pathname={pathname}
           onToggle={() => toggleAccordion("settings")}
+        />
+
+        <NavSection
+          id="account"
+          label="Account"
+          items={ACCOUNT_CHILDREN}
+          open={isOpen("account")}
+          active={activeSection === "account"}
+          pathname={pathname}
+          onToggle={() => toggleAccordion("account")}
         />
       </nav>
 

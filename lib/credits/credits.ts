@@ -4,9 +4,16 @@ import type { Credits } from "@/lib/credits/credit-fields";
 import { clampCreditsToSpendable } from "@/lib/credits/credit-spendable";
 import { getDb } from "@/lib/db";
 import { creditLedger, type Workspace, workspaces } from "@/lib/db/schema";
+import type { Engine } from "@/lib/runs/run-fields";
 import { withWorkspace } from "@/lib/workspace/workspace";
 
 export type { Credits } from "@/lib/credits/credit-fields";
+
+export type DebitCreditsOptions = {
+  runId?: string;
+  sampleId?: string;
+  engine?: Engine;
+};
 
 function creditsFromWorkspace(workspace: Workspace): Credits {
   return {
@@ -24,7 +31,7 @@ export async function readCredits(): Promise<Credits> {
 
 export async function debitCredits(
   amountUsd: number,
-  options?: { runId?: string },
+  options?: DebitCreditsOptions,
 ): Promise<Credits> {
   if (!Number.isFinite(amountUsd) || amountUsd < 0) {
     throw new Error("Debit amount must be a non-negative number.");
@@ -62,14 +69,70 @@ export async function debitCredits(
       );
     }
 
-    await db.insert(creditLedger).values({
+    await recordDebit(db, {
       workspaceId: workspace.id,
       clerkOrgId: workspace.clerkOrgId,
-      entryType: "debit",
-      amountUsd: amountSql,
+      amountSql,
+      amount,
       runId: options?.runId ?? null,
+      sampleId: options?.sampleId ?? null,
+      engine: options?.engine ?? null,
     });
 
     return creditsFromWorkspace(updated[0]);
+  });
+}
+
+async function recordDebit(
+  db: ReturnType<typeof getDb>,
+  input: {
+    workspaceId: string;
+    clerkOrgId: string;
+    amountSql: string;
+    amount: number;
+    runId: string | null;
+    sampleId: string | null;
+    engine: Engine | null;
+  },
+): Promise<void> {
+  if (input.sampleId && input.engine) {
+    const existing = await db
+      .select({
+        id: creditLedger.id,
+        amountUsd: creditLedger.amountUsd,
+      })
+      .from(creditLedger)
+      .where(
+        and(
+          eq(creditLedger.workspaceId, input.workspaceId),
+          eq(creditLedger.entryType, "debit"),
+          eq(creditLedger.sampleId, input.sampleId),
+          eq(creditLedger.engine, input.engine),
+        ),
+      )
+      .limit(1);
+
+    const row = existing[0];
+    if (row) {
+      const nextAmount = roundUsd(Number(row.amountUsd) + input.amount);
+      await db
+        .update(creditLedger)
+        .set({
+          amountUsd: nextAmount.toFixed(6),
+          runId: input.runId,
+        })
+        .where(eq(creditLedger.id, row.id));
+      return;
+    }
+  }
+
+  await db.insert(creditLedger).values({
+    workspaceId: input.workspaceId,
+    clerkOrgId: input.clerkOrgId,
+    entryType: "debit",
+    amountUsd: input.amountSql,
+    runId: input.runId,
+    sampleId: input.sampleId,
+    engine: input.engine,
   });
 }

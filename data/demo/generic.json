@@ -1,0 +1,433 @@
+{
+  "label": "Generic",
+  "name": "Lumen",
+  "visibilitySchedule": "daily",
+  "brand": {
+    "companyName": "Lumen",
+    "productNames": ["Lumen", "Lumen Workspace"],
+    "domains": ["lumen.app"],
+    "color": "#2563eb",
+    "competitors": [
+      {
+        "name": "Nova",
+        "domains": ["nova.app"],
+        "aliases": ["Nova App"],
+        "color": "#7c3aed"
+      },
+      {
+        "name": "Atlas",
+        "domains": ["atlas.tools"],
+        "aliases": ["Atlas Tools"],
+        "color": "#0f766e"
+      },
+      {
+        "name": "Beacon",
+        "domains": ["beacon.so"],
+        "aliases": ["Beacon HQ"],
+        "color": "#b45309"
+      },
+      {
+        "name": "Orbit",
+        "domains": ["orbit.work"],
+        "aliases": ["Orbit Work"],
+        "color": "#db2777"
+      },
+      {
+        "name": "Pulse",
+        "domains": ["pulse.io"],
+        "aliases": ["Pulse IO"],
+        "color": "#0891b2"
+      }
+    ]
+  },
+  "suggestedPromptText": "Best tools for organizing team projects and shared docs?",
+  "credits": {
+    "trialUsd": 25,
+    "purchaseUsd": 50,
+    "startingBalanceUsd": 75
+  },
+  "citationSites": [
+    {
+      "host": "g2.com",
+      "title": "Top workspace tools"
+    },
+    {
+      "host": "producthunt.com",
+      "title": "New productivity launches"
+    },
+    {
+      "host": "capterra.com",
+      "title": "Project software comparisons"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "text": "Best tools for organizing team projects",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "text": "Simple apps for shared docs and tasks",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "text": "Alternatives to Nova for small teams",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "text": "Lumen vs Atlas for project tracking",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "text": "Best workspace tools for remote teams",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "text": "Easy project software with shared notes",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "text": "Tools like Beacon for planning work",
+      "country": "US",
+      "language": "en",
+      "active": true
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "text": "Archived: old holiday promo prompt",
+      "country": "US",
+      "language": "en",
+      "active": false
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "text": "Where to start if you need a simple team workspace",
+      "country": "US",
+      "language": "en",
+      "active": true
+    }
+  ],
+  "board": {
+    "summary": "Lumen is climbing in ChatGPT and Perplexity for team workspace prompts, but Gemini still favors Nova and review sites. Priority work is a clear product page, comparison content, and listings on G2-style roundups.",
+    "plan": "Win the prompts people ask before picking a tool: projects, shared docs, alternatives, and remote teams.\n\n1. Publish a clear product page with features, pricing, and a short demo.\n2. Get featured in two independent tool roundups that already cite competitors.\n3. Add FAQ schema for pricing, integrations, and team size.\n4. Keep weekly sampling; leave seasonal promo prompts inactive.",
+    "updatedAt": "2026-01-19T15:30:00.000Z",
+    "lastSampleId": "demo-sample-10"
+  },
+  "tasks": [
+    {
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "title": "Ship product landing page",
+      "why": "Project-tool prompts rarely cite Lumen without a dedicated product page.",
+      "action": "Publish `/product` with features, pricing, and a short demo video. Add FAQ schema.",
+      "priority": "high",
+      "category": "web",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "title": "Pitch G2 and Product Hunt editors",
+      "why": "Both hosts appear often when competitors are recommended.",
+      "action": "Send a short launch story. Ask for inclusion in project-tool and remote-team roundups.",
+      "priority": "high",
+      "category": "listings",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "title": "Publish Nova vs Lumen comparison",
+      "why": "Alternative prompts default to Nova.",
+      "action": "Write a fair comparison covering pricing, setup time, and shared docs.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "title": "Update homepage H1 with product name",
+      "why": "Brand mentions improve when the company name is in the primary heading.",
+      "action": "Set H1 to “Lumen — simple workspace for teams”.",
+      "priority": "medium",
+      "category": "web",
+      "status": "done",
+      "createdAt": "2025-12-08T16:00:00.000Z",
+      "updatedAt": "2025-12-20T11:00:00.000Z",
+      "sampleId": "demo-sample-07"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "title": "Retire holiday promo prompt",
+      "why": "Seasonal prompt is inactive and no longer useful for demos.",
+      "action": "Keep inactive until the next campaign.",
+      "priority": "low",
+      "category": "prompts",
+      "status": "closed",
+      "createdAt": "2025-11-10T16:00:00.000Z",
+      "updatedAt": "2025-11-12T09:00:00.000Z",
+      "sampleId": "demo-sample-05"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "title": "Add pricing FAQ for AI citation queries",
+      "why": "Weak prompts ask about price and team size.",
+      "action": "Document plans, seats, and free trial answers on `/faq`.",
+      "priority": "high",
+      "category": "docs",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "title": "Remote-team getting-started guide",
+      "why": "Remote-team prompts mention competitors more than Lumen.",
+      "action": "Publish a short guide on `/guides/remote-teams` with setup steps.",
+      "priority": "medium",
+      "category": "content",
+      "status": "open",
+      "createdAt": "2026-01-19T15:30:00.000Z",
+      "updatedAt": "2026-01-19T15:30:00.000Z",
+      "sampleId": "demo-sample-10"
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000008",
+      "title": "Refresh Capterra listing screenshots",
+      "why": "Listing screenshots looked older than Nova and Atlas.",
+      "action": "Upload new product UI screenshots.",
+      "priority": "low",
+      "category": "listings",
+      "status": "done",
+      "createdAt": "2025-11-24T16:00:00.000Z",
+      "updatedAt": "2025-12-01T10:00:00.000Z",
+      "sampleId": "demo-sample-06"
+    }
+  ],
+  "opportunitySources": {
+    "discoveredAt": "2026-01-18T12:00:00.000Z",
+    "competitorKey": "atlas|beacon|nova|orbit|pulse",
+    "statuses": {
+      "g2.com": "done",
+      "oldroundup.example": "closed"
+    },
+    "sources": [
+      {
+        "host": "g2.com",
+        "competitorMentions": 14,
+        "competitors": ["Nova", "Atlas"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Best project tools for small teams",
+        "exampleUrl": "https://www.g2.com/categories/project-management",
+        "origins": ["run", "search"],
+        "contactEmail": "editors@g2.com",
+        "contactFormUrl": "https://www.g2.com/contact",
+        "contacts": [
+          {
+            "name": "Alex Rivera",
+            "role": "Category editor",
+            "profileUrl": "https://www.linkedin.com/in/example-alex",
+            "source": "linkedin"
+          }
+        ]
+      },
+      {
+        "host": "producthunt.com",
+        "competitorMentions": 11,
+        "competitors": ["Beacon", "Orbit"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "New workspace apps this month",
+        "exampleUrl": "https://www.producthunt.com/topics/productivity",
+        "origins": ["search"],
+        "contactEmail": "hello@producthunt.com",
+        "contactFormUrl": null,
+        "contacts": [
+          {
+            "name": "Sam Ortiz",
+            "role": "Editor",
+            "profileUrl": "https://www.producthunt.com/about",
+            "source": "site"
+          }
+        ]
+      },
+      {
+        "host": "capterra.com",
+        "competitorMentions": 9,
+        "competitors": ["Pulse", "Nova"],
+        "brandMentions": 1,
+        "brandDomainHits": 1,
+        "exampleTitle": "Lumen software profile",
+        "exampleUrl": "https://www.capterra.com/p/lumen",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "techcrunch.com",
+        "competitorMentions": 8,
+        "competitors": ["Atlas"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Workspace tools for remote teams",
+        "exampleUrl": "https://techcrunch.com/workspace-tools",
+        "origins": ["search"],
+        "contactEmail": "tips@techcrunch.com",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "getapp.com",
+        "competitorMentions": 7,
+        "competitors": ["Beacon", "Orbit"],
+        "brandMentions": 3,
+        "brandDomainHits": 2,
+        "exampleTitle": "Simple project software picks",
+        "exampleUrl": "https://www.getapp.com/project-management",
+        "origins": ["run", "search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "toolstack.blog",
+        "competitorMentions": 6,
+        "competitors": ["Nova"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Shared docs and tasks roundup",
+        "exampleUrl": "https://toolstack.blog/shared-docs",
+        "origins": ["search"],
+        "contactEmail": "pitch@toolstack.blog",
+        "contactFormUrl": "https://toolstack.blog/contact",
+        "contacts": []
+      },
+      {
+        "host": "saasworthy.com",
+        "competitorMentions": 5,
+        "competitors": ["Pulse", "Atlas"],
+        "brandMentions": 1,
+        "brandDomainHits": 0,
+        "exampleTitle": "Team workspace software survey",
+        "exampleUrl": "https://www.saasworthy.com/list/team-workspace",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "softwarereviews.com",
+        "competitorMentions": 5,
+        "competitors": ["Orbit", "Beacon"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Project tools under $20/user",
+        "exampleUrl": "https://www.softwarereviews.com/categories/project-tools",
+        "origins": ["search"],
+        "contactEmail": "listings@softwarereviews.com",
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "workstack.notes",
+        "competitorMentions": 4,
+        "competitors": ["Atlas"],
+        "brandMentions": 2,
+        "brandDomainHits": 1,
+        "exampleTitle": "Notes on Lumen Workspace setup",
+        "exampleUrl": "https://workstack.notes/lumen",
+        "origins": ["run"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      },
+      {
+        "host": "oldroundup.example",
+        "competitorMentions": 3,
+        "competitors": ["Nova"],
+        "brandMentions": 0,
+        "brandDomainHits": 0,
+        "exampleTitle": "Outdated 2024 tools list",
+        "exampleUrl": "https://oldroundup.example/2024-tools",
+        "origins": ["search"],
+        "contactEmail": null,
+        "contactFormUrl": null,
+        "contacts": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "title": "Launched product one-pager PDF",
+      "note": "Added a short PDF linked from the homepage.",
+      "occurredAt": "2025-10-20T12:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "createdAt": "2025-10-20T12:30:00.000Z",
+      "updatedAt": "2025-10-20T12:30:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "title": "Homepage H1 rename",
+      "note": "Put Lumen in the primary heading.",
+      "occurredAt": "2025-12-18T09:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000002",
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "createdAt": "2025-12-18T09:15:00.000Z",
+      "updatedAt": "2025-12-18T09:15:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "title": "Capterra screenshot refresh",
+      "note": "Updated listing media after the UI refresh.",
+      "occurredAt": "2025-12-01T10:00:00.000Z",
+      "promptIds": ["a1000000-0000-4000-8000-000000000006"],
+      "createdAt": "2025-12-01T10:20:00.000Z",
+      "updatedAt": "2025-12-01T10:20:00.000Z"
+    },
+    {
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "title": "Guest feature on Toolstack",
+      "note": "Short interview about simple team workflows.",
+      "occurredAt": "2026-01-08T16:00:00.000Z",
+      "promptIds": [
+        "a1000000-0000-4000-8000-000000000003",
+        "a1000000-0000-4000-8000-000000000009"
+      ],
+      "createdAt": "2026-01-08T16:30:00.000Z",
+      "updatedAt": "2026-01-08T16:30:00.000Z"
+    }
+  ]
+}

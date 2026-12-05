@@ -152,13 +152,19 @@ export function listDemoDatasetIds(): string[] {
 }
 
 export function listDemoDatasets(): DemoDatasetInfo[] {
-  return listDemoDatasetIds().map((id) => {
+  const datasets = listDemoDatasetIds().map((id) => {
     const fixture = loadFixture(id);
     return {
       id,
       label: fixture.label ?? id,
       companyName: fixture.brand.companyName,
     };
+  });
+  // Put the video-friendly generic dataset first; keep others alphabetical.
+  return datasets.sort((left, right) => {
+    if (left.id === "generic") return -1;
+    if (right.id === "generic") return 1;
+    return left.id.localeCompare(right.id);
   });
 }
 

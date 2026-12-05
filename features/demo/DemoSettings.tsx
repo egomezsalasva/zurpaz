@@ -33,7 +33,7 @@ export function DemoSettings({
         <div className={settings.cardBody}>
           <div className={demo.form}>
             <fieldset className={demo.fieldset} disabled={pending}>
-              <legend className={demo.legend}>Industry dataset</legend>
+              <legend className={demo.legend}>Dataset</legend>
               <ul className={demo.list}>
                 {datasets.map((dataset) => {
                   const selected = activeId === dataset.id;

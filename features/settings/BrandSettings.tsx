@@ -55,29 +55,38 @@ export function SettingsBrand({ brand }: { brand: Brand }) {
 
 export function SettingsModels() {
   return (
-    <section className={styles.tagSection}>
-      <p className={styles.summary}>
-        These are the defaults a free user gets. Each question is sent on its
-        own, with no conversation history.
-      </p>
-      <ul className={styles.tagList}>
-        {ENGINE_MODELS.map((item) => (
-          <li key={item.label} className={styles.tagRow}>
-            <span className={styles.modelLabel}>
-              <img
-                src={ENGINE_LOGOS[item.engine]}
-                alt=""
-                width={18}
-                height={18}
-                className={styles.modelLogo}
-              />
-              {item.label}
-            </span>
-            <span className={styles.modelName}>{item.model}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className={settings.brandStack}>
+      <section className={settings.card}>
+        <div className={settings.cardHeader}>
+          <h2 className={settings.cardTitle}>Models</h2>
+          <p className={settings.cardCopy}>
+            These are the defaults a free user gets. Each question is sent on
+            its own, with no conversation history.
+          </p>
+        </div>
+        <div className={settings.cardBody}>
+          <div className={settings.nestedCardStack}>
+            {ENGINE_MODELS.map((item) => (
+              <article key={item.label} className={settings.nestedCard}>
+                <div className={settings.modelCardHeader}>
+                  <span className={settings.modelLabel}>
+                    <img
+                      src={ENGINE_LOGOS[item.engine]}
+                      alt=""
+                      width={18}
+                      height={18}
+                      className={settings.modelLogo}
+                    />
+                    {item.label}
+                  </span>
+                  <span className={settings.modelName}>{item.model}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { type BrandSettings, DEFAULT_BRAND } from "@/lib/brand/brand-fields";
+import type { CreditLedgerEntryType } from "@/lib/credits/credit-ledger-fields";
 import type { GitlabConnection } from "@/lib/gitlab/gitlab-fields";
 import type {
   OverallRecommendationBoardMeta,
@@ -172,7 +173,7 @@ export const runs = pgTable("runs", {
   } | null>(),
 });
 
-export type CreditLedgerEntryType = "purchase" | "trial" | "debit";
+export type { CreditLedgerEntryType };
 
 export const creditLedger = pgTable(
   "credit_ledger",

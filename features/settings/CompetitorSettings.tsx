@@ -10,7 +10,7 @@ import {
   removeCompetitorDomainAction,
   setCompetitorColorAction,
 } from "@/app/actions";
-import styles from "@/app/shell/app-chrome.module.css";
+import settings from "@/features/settings/settings.module.css";
 import { EntityColorModal } from "@/features/settings/EntityColorModal";
 import { ExternalLinkIcon } from "@/features/shared/icons/ExternalLinkIcon";
 import { ConfirmRemoveModal } from "@/features/shared/modal/ConfirmRemoveModal";
@@ -49,6 +49,7 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
   const [editingName, setEditingNameState] = useState<string | null>(null);
   const [colorTarget, setColorTarget] = useState<Competitor | null>(null);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
   const [addState, addAction, addPending] = useActionState(
     addCompetitorAction,
     null,
@@ -57,6 +58,7 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
     brandAliases(brand),
     brand.competitors,
   ).map((entity) => entity.label);
+  const canAdd = draft.trim().length > 0;
 
   useEffect(() => {
     const stored = readStoredEditingName();
@@ -94,141 +96,164 @@ export function SettingsCompetitors({ brand }: { brand: Brand }) {
   }
 
   return (
-    <div className={styles.stack}>
-      <p className={styles.summary}>
-        Competitors are searched in each answer. Add websites and other names so
-        aliases count too.
-      </p>
+    <div className={settings.brandStack}>
+      <section className={settings.card}>
+        <div className={settings.cardHeader}>
+          <h2 className={settings.cardTitle}>Competitors</h2>
+          <p className={settings.cardCopy}>
+            Competitors are searched in each answer. Add websites and other
+            names so aliases count too.
+          </p>
+        </div>
 
-      {brand.competitors.length === 0 ? (
-        <p className={styles.summary}>None yet.</p>
-      ) : (
-        <ul className={styles.tagList}>
-          {brand.competitors.map((competitor) => {
-            const editing = editingName === competitor.name;
-            const defaultColor = colorForName(competitor.name, landscapeNames);
-            const swatch = competitor.color ?? defaultColor;
-            const label = competitor.color ?? "Default";
-            return (
-              <li key={competitor.name} className={styles.competitorCard}>
-                <div className={styles.competitorCardTop}>
-                  <span className={styles.competitorName}>
-                    <span
-                      className={styles.competitorColorDot}
-                      style={{ background: swatch }}
-                      aria-hidden
-                    />
-                    {competitor.name}
-                  </span>
-                  <div className={styles.competitorCardActions}>
-                    <button
-                      type="button"
-                      className={styles.tagRemove}
-                      onClick={() =>
-                        setEditingName(editing ? null : competitor.name)
-                      }
-                    >
-                      {editing
-                        ? "Done"
-                        : hasExtras(competitor)
-                          ? "Edit"
-                          : "Add more info"}
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.tagRemove}
-                      onClick={() => setPendingRemove(competitor.name)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                {!editing && hasExtras(competitor) ? (
-                  <div className={styles.competitorExtras}>
-                    {competitor.domains.length > 0 ? (
-                      <div className={styles.competitorExtrasRow}>
-                        {competitor.domains.map((domain) => (
-                          <a
-                            key={`d-${domain}`}
-                            href={domainHref(domain)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.competitorChip}
-                            aria-label={`Open ${domain}`}
-                          >
-                            {domain}
-                            <ExternalLinkIcon size={12} />
-                          </a>
-                        ))}
-                      </div>
-                    ) : null}
-                    {competitor.aliases.length > 0 ? (
-                      <div className={styles.competitorExtrasRow}>
-                        {competitor.aliases.map((alias) => (
+        <div className={settings.cardBody}>
+          {brand.competitors.length === 0 ? (
+            <p className={settings.cardEmpty}>None yet.</p>
+          ) : (
+            <div className={settings.nestedCardStack}>
+              {brand.competitors.map((competitor) => {
+                const editing = editingName === competitor.name;
+                const defaultColor = colorForName(
+                  competitor.name,
+                  landscapeNames,
+                );
+                const swatch = competitor.color ?? defaultColor;
+                const label = competitor.color ?? "Default";
+                return (
+                  <article
+                    key={competitor.name}
+                    className={settings.nestedCard}
+                  >
+                    <div className={settings.competitorCardHeader}>
+                      <h3
+                        className={`${settings.nestedCardTitle} ${settings.competitorTitle}`}
+                      >
+                        <span
+                          className={settings.competitorColorDot}
+                          style={{ background: swatch }}
+                          aria-hidden
+                        />
+                        {competitor.name}
+                      </h3>
+                      {!editing && hasExtras(competitor) ? (
+                        <div className={settings.competitorChipRow}>
+                          {competitor.domains.map((domain) => (
+                            <a
+                              key={`d-${domain}`}
+                              href={domainHref(domain)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={settings.competitorChip}
+                              aria-label={`Open ${domain}`}
+                            >
+                              {domain}
+                              <ExternalLinkIcon size={12} />
+                            </a>
+                          ))}
+                          {competitor.aliases.map((alias) => (
+                            <span
+                              key={`a-${alias}`}
+                              className={settings.competitorChip}
+                            >
+                              {alias}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {editing ? (
+                      <div className={settings.nestedCardBody}>
+                        <CompetitorFieldEditor
+                          title="Website"
+                          placeholder="competitor.com"
+                          competitorName={competitor.name}
+                          items={competitor.domains}
+                          addAction={addCompetitorDomainAction}
+                          removeAction={removeCompetitorDomainAction}
+                          externalLinks
+                        />
+                        <CompetitorFieldEditor
+                          title="Also known as"
+                          placeholder="Product or other company name"
+                          competitorName={competitor.name}
+                          items={competitor.aliases}
+                          addAction={addCompetitorAliasAction}
+                          removeAction={removeCompetitorAliasAction}
+                        />
+                        <button
+                          type="button"
+                          className={settings.competitorColorTrigger}
+                          onClick={() => setColorTarget(competitor)}
+                        >
                           <span
-                            key={`a-${alias}`}
-                            className={styles.competitorChip}
-                          >
-                            {alias}
-                          </span>
-                        ))}
+                            className={settings.competitorColorDot}
+                            style={{ background: swatch }}
+                            aria-hidden
+                          />
+                          <span>{label}</span>
+                        </button>
                       </div>
                     ) : null}
-                  </div>
-                ) : null}
-                {editing ? (
-                  <div className={styles.competitorEditBody}>
-                    <CompetitorFieldEditor
-                      title="Website"
-                      placeholder="competitor.com"
-                      competitorName={competitor.name}
-                      items={competitor.domains}
-                      addAction={addCompetitorDomainAction}
-                      removeAction={removeCompetitorDomainAction}
-                      externalLinks
-                    />
-                    <CompetitorFieldEditor
-                      title="Also known as"
-                      placeholder="Product or other company name"
-                      competitorName={competitor.name}
-                      items={competitor.aliases}
-                      addAction={addCompetitorAliasAction}
-                      removeAction={removeCompetitorAliasAction}
-                    />
-                    <button
-                      type="button"
-                      className={styles.competitorColorTrigger}
-                      onClick={() => setColorTarget(competitor)}
-                    >
-                      <span
-                        className={styles.competitorColorDot}
-                        style={{ background: swatch }}
-                        aria-hidden
-                      />
-                      <span>{label}</span>
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
 
-      <form action={addAction} className={styles.tagForm}>
-        <input
-          name="value"
-          required
-          placeholder="Your Competitor Name"
-          aria-label="Competitor name"
-        />
-        <button type="submit" disabled={addPending}>
-          {addPending ? "Adding…" : "Add"}
-        </button>
-        {addState?.error ? (
-          <p className={styles.error}>{addState.error}</p>
-        ) : null}
-      </form>
+                    <div className={settings.nestedCardFooter}>
+                      <button
+                        type="button"
+                        className={settings.cardRemove}
+                        onClick={() =>
+                          setEditingName(editing ? null : competitor.name)
+                        }
+                      >
+                        {editing
+                          ? "Done"
+                          : hasExtras(competitor)
+                            ? "Edit"
+                            : "Add more info"}
+                      </button>
+                      <button
+                        type="button"
+                        className={settings.cardRemove}
+                        onClick={() => setPendingRemove(competitor.name)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          <input
+            className={settings.companyRowInput}
+            form="settings-add-competitor"
+            name="value"
+            required
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Your Competitor Name"
+            aria-label="Competitor name"
+          />
+        </div>
+
+        <form
+          id="settings-add-competitor"
+          action={addAction}
+          className={settings.cardFooter}
+          onSubmit={() => setDraft("")}
+        >
+          {addState?.error ? (
+            <p className={settings.cardFooterError}>{addState.error}</p>
+          ) : null}
+          <button
+            type="submit"
+            className={settings.cardAction}
+            disabled={addPending || !canAdd}
+          >
+            {addPending ? "Adding…" : "Add"}
+          </button>
+        </form>
+      </section>
 
       {colorTarget ? (
         <EntityColorModal
@@ -292,25 +317,28 @@ function CompetitorFieldEditor({
   externalLinks?: boolean;
 }) {
   const [state, action, pending] = useActionState(addAction, null);
+  const [draft, setDraft] = useState("");
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const formId = `competitor-${competitorName}-${title.replace(/\s+/g, "-").toLowerCase()}`;
+  const canAdd = draft.trim().length > 0;
 
   return (
-    <section className={styles.competitorField}>
-      <h3>{title}</h3>
+    <div className={settings.competitorField}>
+      <h4 className={settings.competitorFieldTitle}>{title}</h4>
       {items.length === 0 ? (
-        <p className={styles.summary}>None yet.</p>
+        <p className={settings.cardEmpty}>None yet.</p>
       ) : (
-        <ul className={styles.competitorFieldList}>
+        <ul className={settings.cardList}>
           {items.map((item) => (
-            <li key={item} className={styles.competitorFieldRow}>
-              <span className={styles.competitorFieldLabel}>
+            <li key={item} className={settings.cardListItem}>
+              <span className={settings.competitorFieldLabel}>
                 {item}
                 {externalLinks ? (
                   <a
                     href={domainHref(item)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={styles.competitorDomainLink}
+                    className={settings.competitorDomainLink}
                     aria-label={`Open ${item}`}
                   >
                     <ExternalLinkIcon size={14} />
@@ -319,7 +347,7 @@ function CompetitorFieldEditor({
               </span>
               <button
                 type="button"
-                className={styles.tagRemove}
+                className={settings.cardRemove}
                 onClick={() => setPendingRemove(item)}
               >
                 Remove
@@ -328,13 +356,33 @@ function CompetitorFieldEditor({
           ))}
         </ul>
       )}
-      <form action={action} className={styles.tagForm}>
+      <input
+        className={settings.companyRowInput}
+        form={formId}
+        name="value"
+        required
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={placeholder}
+        aria-label={title}
+      />
+      <form
+        id={formId}
+        action={action}
+        className={settings.competitorFieldActions}
+        onSubmit={() => setDraft("")}
+      >
         <input type="hidden" name="competitor" value={competitorName} />
-        <input name="value" required placeholder={placeholder} />
-        <button type="submit" disabled={pending}>
+        {state?.error ? (
+          <p className={settings.cardFooterError}>{state.error}</p>
+        ) : null}
+        <button
+          type="submit"
+          className={settings.cardAction}
+          disabled={pending || !canAdd}
+        >
           {pending ? "Adding…" : "Add"}
         </button>
-        {state?.error ? <p className={styles.error}>{state.error}</p> : null}
       </form>
       {pendingRemove ? (
         <ConfirmRemoveModal
@@ -355,7 +403,7 @@ function CompetitorFieldEditor({
           }}
         />
       ) : null}
-    </section>
+    </div>
   );
 }
 

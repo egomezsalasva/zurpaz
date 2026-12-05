@@ -1,5 +1,12 @@
+.statLabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
 .statValue {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -7,11 +14,11 @@
 }
 
 .orgName {
-  margin: 4px 0 0;
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
   color: var(--color-text);
 }
 
@@ -21,13 +28,89 @@
   color: var(--color-text-muted);
 }
 
+.monthBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.monthStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.monthStatValue {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.monthStatLabel {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.engineList {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.engineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.engineRow:last-child {
+  border-bottom: none;
+}
+
+.engineLabel {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.engineModel {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .monthStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .ledgerList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 10px 0 0;
+  gap: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface, var(--color-bg));
+  overflow: hidden;
 }
 
 .ledgerRow {
@@ -35,7 +118,7 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: baseline;
-  padding: 8px 0;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--color-line);
   font-size: var(--text-sm);
 }
@@ -45,8 +128,21 @@
 }
 
 .ledgerType {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ledgerTypePrimary {
   color: var(--color-text);
   font-weight: 500;
+}
+
+.ledgerTypeSecondary {
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .ledgerAmount {
@@ -57,6 +153,56 @@
 .ledgerWhen {
   color: var(--color-text-muted);
   white-space: nowrap;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pageButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pageButton:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.pageButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.pageButtonActive {
+  border-color: var(--color-text);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  font-weight: 600;
+}
+
+.pageEllipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 32px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .inviteRow {

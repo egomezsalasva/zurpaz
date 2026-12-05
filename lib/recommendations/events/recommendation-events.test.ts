@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventImpact } from "@/lib/recommendations/recommendation-event-impact";
+import { eventImpact } from "@/lib/recommendations/events/impact";
 import type { Engine, Run } from "@/lib/runs/run-fields";
 
 function run(

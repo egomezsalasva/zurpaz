@@ -1,7 +1,7 @@
 import { MetricLabel } from "@/features/recommendations/overview/MetricLabel";
 import reco from "@/features/recommendations/recommendations.module.css";
 import { formatDate, formatTime } from "@/features/shared/dates/date-format";
-import type { RecommendationSnapshot } from "@/lib/recommendations/recommendation-sources";
+import type { RecommendationSnapshot } from "@/lib/recommendations/sources/recommendation-sources";
 import { ENGINES, engineLabel } from "@/lib/runs/run-fields";
 import { formatShare } from "@/lib/visibility/visibility";
 

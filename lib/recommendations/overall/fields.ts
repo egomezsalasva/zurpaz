@@ -1,4 +1,4 @@
-import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySource } from "@/lib/recommendations/sources/recommendation-sources";
 
 export type TaskStatus = "open" | "done" | "closed";
 export type TaskPriority = "high" | "medium" | "low";

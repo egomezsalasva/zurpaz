@@ -15,8 +15,8 @@ import {
   type OpportunityContact,
   type OpportunitySource,
   type OpportunitySourceStatuses,
-} from "@/lib/recommendations/recommendation-sources";
-import { enrichSourceContacts } from "@/lib/recommendations/source-contact-enrichment";
+} from "@/lib/recommendations/sources/recommendation-sources";
+import { enrichSourceContacts } from "@/lib/recommendations/sources/source-contact-enrichment";
 import { webSearchCitations } from "@/lib/runs/ask";
 import type { Run } from "@/lib/runs/run-fields";
 import { ensureWorkspace, withWorkspace } from "@/lib/workspace/workspace";

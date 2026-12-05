@@ -5,13 +5,13 @@ import type {
   DiscoveredSourcesStore,
   OpportunitySourceStatus,
   OpportunitySourceStatuses,
-} from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/sources/recommendation-sources";
 import { ensureWorkspace, withWorkspace } from "@/lib/workspace/workspace";
 
 export type {
   OpportunitySourceStatus,
   OpportunitySourceStatuses,
-} from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/sources/recommendation-sources";
 
 export async function readOpportunitySourceStatuses(): Promise<OpportunitySourceStatuses> {
   const { workspace } = await ensureWorkspace();

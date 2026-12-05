@@ -10,8 +10,8 @@ import type { Prompt } from "@/lib/prompts/prompt-fields";
 import type {
   EventImpact,
   RecommendationEvent,
-} from "@/lib/recommendations/recommendation-event-fields";
-import { eventImpact } from "@/lib/recommendations/recommendation-event-impact";
+} from "@/lib/recommendations/events/fields";
+import { eventImpact } from "@/lib/recommendations/events/impact";
 import type { Run } from "@/lib/runs/run-fields";
 
 export function EventsPanel({

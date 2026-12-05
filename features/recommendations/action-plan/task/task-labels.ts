@@ -1,5 +1,5 @@
 import reco from "@/features/recommendations/recommendations.module.css";
-import type { TaskCategory } from "@/lib/recommendations/overall-recommendation-fields";
+import type { TaskCategory } from "@/lib/recommendations/overall/fields";
 
 export const CATEGORY_LABEL: Record<TaskCategory, string> = {
   web: "Web",

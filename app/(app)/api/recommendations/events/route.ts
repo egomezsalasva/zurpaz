@@ -4,7 +4,7 @@ import {
   deleteRecommendationEvent,
   readRecommendationEvents,
   updateRecommendationEvent,
-} from "@/lib/recommendations/recommendation-events";
+} from "@/lib/recommendations/events/recommendation-events";
 
 export async function GET() {
   await connection();

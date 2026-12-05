@@ -14,7 +14,7 @@ import { SoftActionTip } from "@/features/shared/SoftActionTip";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
-} from "@/lib/recommendations/overall-recommendation-fields";
+} from "@/lib/recommendations/overall/fields";
 
 export function ActionPlan({
   listTab,

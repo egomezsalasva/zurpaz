@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
-import type { RecommendationTask } from "@/lib/recommendations/overall-recommendation-fields";
+import type { RecommendationTask } from "@/lib/recommendations/overall/fields";
 
 function task(
   partial: Partial<RecommendationTask> &

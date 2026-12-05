@@ -3,7 +3,7 @@ import { getGitlabIssue } from "@/lib/gitlab/gitlab";
 import type {
   OverallRecommendationBoard,
   TaskStatus,
-} from "@/lib/recommendations/overall-recommendation-fields";
+} from "@/lib/recommendations/overall/fields";
 import {
   readOverallBoard,
   unlinkOverallTaskGitlab,

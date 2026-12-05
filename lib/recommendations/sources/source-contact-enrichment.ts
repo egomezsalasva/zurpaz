@@ -1,4 +1,4 @@
-import type { OpportunityContact } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunityContact } from "@/lib/recommendations/sources/recommendation-sources";
 import { webSearchCitations } from "@/lib/runs/ask";
 
 export type SourceContacts = {

@@ -1,6 +1,6 @@
-import type { OpportunitySourceStatuses } from "@/lib/recommendations/opportunity-source-statuses";
-import type { OverallRecommendationBoard } from "@/lib/recommendations/overall-recommendation-fields";
-import type { DiscoveredSourcesStore } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySourceStatuses } from "@/lib/recommendations/sources/opportunity-source-statuses";
+import type { OverallRecommendationBoard } from "@/lib/recommendations/overall/fields";
+import type { DiscoveredSourcesStore } from "@/lib/recommendations/sources/recommendation-sources";
 
 export type DiscoverEvent =
   | {

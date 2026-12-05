@@ -5,8 +5,8 @@ import { readPrompts } from "@/lib/prompts/prompts";
 import {
   type DiscoveryProgress,
   discoverCompetitorSources,
-} from "@/lib/recommendations/competitor-source-discovery";
-import type { DiscoveredSourcesStore } from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/sources/competitor-source-discovery";
+import type { DiscoveredSourcesStore } from "@/lib/recommendations/sources/recommendation-sources";
 import { readRuns } from "@/lib/runs/runs";
 
 export const maxDuration = 300;

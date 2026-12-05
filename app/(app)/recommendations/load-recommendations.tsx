@@ -8,10 +8,10 @@ import { readPrompts } from "@/lib/prompts/prompts";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
-} from "@/lib/recommendations/competitor-source-discovery";
-import { readOpportunitySourceStatuses } from "@/lib/recommendations/opportunity-source-statuses";
+} from "@/lib/recommendations/sources/competitor-source-discovery";
+import { readOpportunitySourceStatuses } from "@/lib/recommendations/sources/opportunity-source-statuses";
 import { readOverallBoard } from "@/lib/recommendations/overall-recommendations";
-import { buildRecommendationSnapshot } from "@/lib/recommendations/recommendation-sources";
+import { buildRecommendationSnapshot } from "@/lib/recommendations/sources/recommendation-sources";
 import { readRuns } from "@/lib/runs/runs";
 
 export function RecommendationsPageShell({

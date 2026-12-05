@@ -16,16 +16,16 @@ import { SourcesPanel } from "@/features/recommendations/sources/SourcesPanel";
 import type {
   OpportunitySourceStatus,
   OpportunitySourceStatuses,
-} from "@/lib/recommendations/opportunity-source-statuses";
+} from "@/lib/recommendations/sources/opportunity-source-statuses";
 import type {
   OverallRecommendationBoard,
   TaskStatus,
-} from "@/lib/recommendations/overall-recommendation-fields";
+} from "@/lib/recommendations/overall/fields";
 import type {
   OpportunitySource,
   RecommendationSnapshot,
-} from "@/lib/recommendations/recommendation-sources";
-import { combinedOpportunitySources } from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/sources/recommendation-sources";
+import { combinedOpportunitySources } from "@/lib/recommendations/sources/recommendation-sources";
 
 const BRAND_NAME_REQUIREMENT = {
   label: "Set your brand name",

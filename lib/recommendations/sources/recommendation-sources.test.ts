@@ -6,7 +6,7 @@ import {
   isMaterialCompetitorGap,
   isMaterialVisibilityGap,
   MATERIAL_ENGINE_GAP_PP,
-} from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/sources/recommendation-sources";
 import type { Engine, Run } from "@/lib/runs/run-fields";
 
 const brand: BrandSettings = {

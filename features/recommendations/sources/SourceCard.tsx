@@ -2,7 +2,7 @@
 
 import reco from "@/features/recommendations/recommendations.module.css";
 import { SourceContacts } from "@/features/recommendations/sources/SourceContacts";
-import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySource } from "@/lib/recommendations/sources/recommendation-sources";
 
 export function SourceCard({
   source,

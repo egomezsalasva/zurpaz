@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { readBrand } from "@/lib/brand/brand";
 import { rejectIfDemoWorkspace } from "@/lib/demo/demo";
 import { readPrompts } from "@/lib/prompts/prompts";
-import type { TaskStatus } from "@/lib/recommendations/overall-recommendation-fields";
+import type { TaskStatus } from "@/lib/recommendations/overall/fields";
 import {
   generateOverallPlan,
   reviseOverallStrategy,

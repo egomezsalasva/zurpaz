@@ -7,7 +7,7 @@ import {
   priorityClass,
 } from "@/features/recommendations/action-plan/task/task-labels";
 import reco from "@/features/recommendations/recommendations.module.css";
-import type { RecommendationTask } from "@/lib/recommendations/overall-recommendation-fields";
+import type { RecommendationTask } from "@/lib/recommendations/overall/fields";
 
 export function TaskCard({
   task,

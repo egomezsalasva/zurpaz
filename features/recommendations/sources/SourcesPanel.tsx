@@ -9,8 +9,8 @@ import {
   DisabledActionTip,
 } from "@/features/shared/DisabledActionTip";
 import { SlidingTabList } from "@/features/shared/SlidingTabList";
-import type { OpportunitySourceStatuses } from "@/lib/recommendations/opportunity-source-statuses";
-import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySourceStatuses } from "@/lib/recommendations/sources/opportunity-source-statuses";
+import type { OpportunitySource } from "@/lib/recommendations/sources/recommendation-sources";
 
 export function SourcesPanel({
   listTab,

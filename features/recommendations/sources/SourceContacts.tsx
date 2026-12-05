@@ -2,7 +2,7 @@ import reco from "@/features/recommendations/recommendations.module.css";
 import { EmailContactIcon } from "@/features/recommendations/sources/icons/EmailContactIcon";
 import { GlobeContactIcon } from "@/features/recommendations/sources/icons/GlobeContactIcon";
 import { LinkedInContactIcon } from "@/features/recommendations/sources/icons/LinkedInContactIcon";
-import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySource } from "@/lib/recommendations/sources/recommendation-sources";
 
 export function SourceContacts({ source }: { source: OpportunitySource }) {
   const person = source.contacts[0] ?? null;

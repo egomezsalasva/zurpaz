@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { SourceCard } from "@/features/recommendations/sources/SourceCard";
-import type { OpportunitySource } from "@/lib/recommendations/recommendation-sources";
+import type { OpportunitySource } from "@/lib/recommendations/sources/recommendation-sources";
 
 function source(
   partial: Partial<OpportunitySource> & Pick<OpportunitySource, "host">,

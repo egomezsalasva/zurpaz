@@ -5,15 +5,15 @@ import {
   type RecommendationEventRow,
   recommendationEvents,
 } from "@/lib/db/schema";
-import type { RecommendationEvent } from "@/lib/recommendations/recommendation-event-fields";
+import type { RecommendationEvent } from "@/lib/recommendations/events/fields";
 import { withWorkspace } from "@/lib/workspace/workspace";
 
 export type {
   EventImpact,
   EventImpactWindow,
   RecommendationEvent,
-} from "@/lib/recommendations/recommendation-event-fields";
-export { eventImpact } from "@/lib/recommendations/recommendation-event-impact";
+} from "@/lib/recommendations/events/fields";
+export { eventImpact } from "@/lib/recommendations/events/impact";
 
 export async function readRecommendationEvents(): Promise<
   RecommendationEvent[]

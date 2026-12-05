@@ -15,10 +15,7 @@ import {
   downloadVisibilityPdf,
   type PdfExportOptions,
 } from "@/features/dashboard/visibility/pdf/visibility-pdf";
-import {
-  remainingJobsForSample,
-  sampleAttemptsComplete,
-} from "@/features/dashboard/visibility/sample/run-sample";
+import { useVisibilityRuns } from "@/features/dashboard/visibility/useVisibilityRuns";
 import vis from "@/features/dashboard/visibility/visibility.module.css";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";
 import { DisabledActionTip } from "@/features/shared/DisabledActionTip";
@@ -45,7 +42,6 @@ import {
   hasBrandIdentity,
 } from "@/lib/brand/brand-fields";
 import { formatCredit } from "@/lib/cost";
-import type { Credits } from "@/lib/credits/credit-fields";
 import { answerMentionsAlias } from "@/lib/mentions";
 import { ENGINE_LOGOS } from "@/lib/models";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
@@ -53,7 +49,6 @@ import {
   ENGINES,
   type Engine,
   engineLabel,
-  isRun,
   type Run,
 } from "@/lib/runs/run-fields";
 import {
@@ -89,24 +84,7 @@ export function Visibility({
   initialRuns: Run[];
   brand: BrandSettings;
 }) {
-  const [runs, setRuns] = useState(initialRuns);
-  // Soft nav / org switch can reuse this client tree; never keep another
-  // workspace's runs after the server sends a fresh initialRuns.
-  const [runsFromServer, setRunsFromServer] = useState(initialRuns);
-  if (initialRuns !== runsFromServer) {
-    setRunsFromServer(initialRuns);
-    setRuns(initialRuns);
-  }
-  const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [fetchPromptText, setFetchPromptText] = useState("");
-  const [fetchEngines, setFetchEngines] = useState<
-    Partial<Record<Engine, "pending" | "ok" | "failed">>
-  >({});
-  const [runStartedAt, setRunStartedAt] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   const [answerEngine, setAnswerEngine] = useState<Engine>("chatgpt");
-  const [chosenSampleId, setChosenSampleId] = useState<string | null>(null);
   const [focusEngines, setFocusEngines] = useState<Engine[]>([]);
   const [offNames, setOffNames] = useState<string[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -158,6 +136,33 @@ export function Visibility({
   const aliases = brandAliases(brand);
   const hasBrand = hasBrandIdentity(brand);
   const hasActivePrompts = active.length > 0;
+  const setupBlocked = !hasBrand || !hasActivePrompts;
+
+  const {
+    runs,
+    setRuns,
+    running,
+    progress,
+    fetchPromptText,
+    fetchEngines,
+    runStartedAt,
+    note,
+    setNote,
+    chosenSampleId,
+    setChosenSampleId,
+    runSample,
+    runRemaining,
+    retryFailedRun,
+    remainingForSample,
+    isSampleComplete,
+  } = useVisibilityRuns({
+    activePrompts: active,
+    initialRuns,
+    setupBlocked,
+    credits,
+    setCredits,
+  });
+
   const hasRuns = runs.length > 0;
   const canAffordRun = canAffordSample(credits.balanceUsd, active.length);
   const creditsBlocked = hasActivePrompts && !canAffordRun;
@@ -188,7 +193,6 @@ export function Visibility({
       done: hasRuns,
     },
   ];
-  const setupBlocked = !hasBrand || !hasActivePrompts;
   const runBlocked = setupBlocked || creditsBlocked;
   const selectedNames = aliases.filter((name) => !offNames.includes(name));
   const pdfRequirements = [
@@ -230,10 +234,10 @@ export function Visibility({
   const overall = shareOf(scopedRuns);
   const newestFirst = [...scopedRuns].reverse();
   const remainingJobs = activeSample
-    ? remainingJobsForSample(active, runs, activeSample.sampleId)
+    ? remainingForSample(activeSample.sampleId)
     : [];
   const sampleComplete = activeSample
-    ? sampleAttemptsComplete(active, runs, activeSample.sampleId)
+    ? isSampleComplete(activeSample.sampleId)
     : false;
 
   function toggleFocusEngine(engine: Engine) {
@@ -242,136 +246,6 @@ export function Visibility({
         ? current.filter((item) => item !== engine)
         : [...current, engine],
     );
-  }
-
-  function beginPromptFetch(
-    label: string,
-    promptText: string,
-    engines: Engine[],
-  ) {
-    setProgress(label);
-    setFetchPromptText(promptText);
-    setFetchEngines(
-      Object.fromEntries(
-        engines.map((engine) => [engine, "pending"]),
-      ) as Partial<Record<Engine, "pending" | "ok" | "failed">>,
-    );
-  }
-
-  function clearPromptFetch() {
-    setProgress("");
-    setFetchPromptText("");
-    setFetchEngines({});
-  }
-
-  function markEngineFetch(engine: Engine, status: "ok" | "failed") {
-    setFetchEngines((current) => ({ ...current, [engine]: status }));
-  }
-
-  async function runSample() {
-    if (running || setupBlocked) return;
-    if (!canAffordSample(credits.balanceUsd, active.length)) {
-      const needed = estimateSampleChargeUsd(active.length);
-      setNote(
-        `Not enough credit for a full sample (need ≈${formatCredit(needed)}, have ${formatCredit(credits.balanceUsd)}). Top up or deactivate some prompts.`,
-      );
-      return;
-    }
-    const sampleId = crypto.randomUUID();
-    setChosenSampleId(sampleId);
-    setRunStartedAt(new Date().toISOString());
-    setRunning(true);
-    setNote("");
-    for (let index = 0; index < active.length; index += 1) {
-      const prompt = active[index];
-      beginPromptFetch(`Asking ${index + 1} of ${active.length}`, prompt.text, [
-        ...ENGINES,
-      ]);
-      await Promise.all(
-        ENGINES.map((engine) => askPrompt(prompt.id, engine, sampleId)),
-      );
-    }
-    clearPromptFetch();
-    setRunStartedAt(null);
-    setRunning(false);
-  }
-
-  async function runRemaining() {
-    if (running || !activeSample || remainingJobs.length === 0) return;
-    const sampleId = activeSample.sampleId;
-    setChosenSampleId(sampleId);
-    setRunStartedAt(activeSample.startedAt);
-    setRunning(true);
-    setNote("");
-    for (let index = 0; index < remainingJobs.length; index += 1) {
-      const job = remainingJobs[index];
-      beginPromptFetch(
-        `Remaining ${index + 1} of ${remainingJobs.length}`,
-        job.prompt.text,
-        job.engines,
-      );
-      await Promise.all(
-        job.engines.map((engine) => askPrompt(job.prompt.id, engine, sampleId)),
-      );
-    }
-    clearPromptFetch();
-    setRunStartedAt(null);
-    setRunning(false);
-  }
-
-  async function askPrompt(
-    promptId: string,
-    engine: Engine,
-    sampleId: string,
-  ): Promise<Run | null> {
-    try {
-      const response = await fetch("/api/runs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ promptId, engine, sampleId }),
-      });
-      const payload: unknown = await response.json();
-      const credits = readCreditsPayload(payload);
-      if (credits) setCredits(credits);
-      if (isRun(payload)) {
-        setRuns((current) => [...current, payload]);
-        markEngineFetch(engine, payload.status === "failed" ? "failed" : "ok");
-        return payload;
-      }
-      setNote(readError(payload));
-      markEngineFetch(engine, "failed");
-      return null;
-    } catch {
-      setNote(`${engineLabel(engine)} could not be reached.`);
-      markEngineFetch(engine, "failed");
-      return null;
-    }
-  }
-
-  async function retryFailedRun(failed: Run): Promise<void> {
-    if (failed.status !== "failed" || !failed.sampleId) {
-      throw new Error("That run cannot be retried.");
-    }
-    const response = await fetch("/api/runs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        promptId: failed.promptId,
-        engine: failed.engine,
-        sampleId: failed.sampleId,
-        replaceRunId: failed.id,
-      }),
-    });
-    const payload: unknown = await response.json();
-    const credits = readCreditsPayload(payload);
-    if (credits) setCredits(credits);
-    if (!response.ok || !isRun(payload)) {
-      throw new Error(readError(payload));
-    }
-    setRuns((current) => [
-      ...current.filter((run) => run.id !== failed.id),
-      payload,
-    ]);
   }
 
   const sampleNeededUsd = estimateSampleChargeUsd(active.length);
@@ -692,7 +566,9 @@ export function Visibility({
           progress={progress}
           fetchPromptText={fetchPromptText}
           fetchEngines={fetchEngines}
-          onRunRemaining={runRemaining}
+          onRunRemaining={() => {
+            if (activeSample) void runRemaining(activeSample);
+          }}
           onRetryFailedRun={retryFailedRun}
           onPotentialCompetitorsSaved={(runId, cache) => {
             setRuns((current) =>
@@ -707,37 +583,4 @@ export function Visibility({
       ) : null}
     </div>
   );
-}
-
-function readCreditsPayload(payload: unknown): Credits | null {
-  if (typeof payload !== "object" || payload === null) return null;
-  if (!("credits" in payload)) return null;
-  const credits = payload.credits;
-  if (typeof credits !== "object" || credits === null) return null;
-  const record = credits as Record<string, unknown>;
-  if (
-    typeof record.balanceUsd !== "number" ||
-    !Number.isFinite(record.balanceUsd) ||
-    typeof record.startingBalanceUsd !== "number" ||
-    !Number.isFinite(record.startingBalanceUsd)
-  ) {
-    return null;
-  }
-  return {
-    balanceUsd: record.balanceUsd,
-    startingBalanceUsd: record.startingBalanceUsd,
-  };
-}
-
-function readError(payload: unknown): string {
-  if (
-    typeof payload === "object" &&
-    payload !== null &&
-    "error" in payload &&
-    typeof payload.error === "string" &&
-    payload.error
-  ) {
-    return payload.error;
-  }
-  return "The request failed.";
 }

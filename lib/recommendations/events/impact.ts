@@ -2,7 +2,7 @@ import type {
   EventImpact,
   EventImpactWindow,
   RecommendationEvent,
-} from "@/lib/recommendations/recommendation-event-fields";
+} from "@/lib/recommendations/events/fields";
 import type { Run } from "@/lib/runs/run-fields";
 import { formatShare, runGroupsOf, shareOf } from "@/lib/visibility/visibility";
 

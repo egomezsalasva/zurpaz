@@ -13,8 +13,8 @@ import type { GitlabConnection } from "@/lib/gitlab/gitlab-fields";
 import type {
   OverallRecommendationBoardMeta,
   TaskGitlabLink,
-} from "@/lib/recommendations/overall-recommendation-fields";
-import type { DiscoveredSourcesStore } from "@/lib/recommendations/recommendation-sources";
+} from "@/lib/recommendations/overall/fields";
+import type { DiscoveredSourcesStore } from "@/lib/recommendations/sources/recommendation-sources";
 
 export const workspaces = pgTable(
   "workspaces",

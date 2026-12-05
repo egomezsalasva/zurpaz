@@ -3,7 +3,7 @@ import {
   type OpportunitySourceStatus,
   readOpportunitySourceStatuses,
   setOpportunitySourceStatus,
-} from "@/lib/recommendations/opportunity-source-statuses";
+} from "@/lib/recommendations/sources/opportunity-source-statuses";
 
 export async function GET() {
   await connection();

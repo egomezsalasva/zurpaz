@@ -584,7 +584,13 @@ function buildRuns(input: {
       const key = `${sample.id}|${prompt.id}|${engine}`;
       const slotKey = `${prompt.id}|${engine}`;
       const wantMention = hashUnit(key) < sample.mentionRate;
-      const namedCompetitors = (competitorHits.get(slotKey) ?? []).slice(0, 3);
+      // Always name real options in the answer body — empty competitor lists look
+      // like a failed model response in demos (especially restaurant).
+      const hitCompetitors = (competitorHits.get(slotKey) ?? []).slice(0, 3);
+      const namedCompetitors =
+        hitCompetitors.length > 0
+          ? hitCompetitors
+          : input.competitors.slice(0, Math.min(2, input.competitors.length));
       const citationCompetitor =
         namedCompetitors[0] ?? input.competitors[0] ?? "a competitor";
       const createdAt = new Date(
@@ -600,6 +606,9 @@ function buildRuns(input: {
         mentioned: wantMention,
         engine,
       });
+      if (!answer.trim()) {
+        throw new Error(`Demo seed produced an empty answer for ${key}`);
+      }
       // Match production: mentioned is derived from answer text, not the intent flag.
       const mentioned = answerMentionsBrand(answer, input.brandAliases);
       const { costUsd, feeUsd } = estimateDemoRunCost({
@@ -707,17 +716,20 @@ function buildAnswer(input: {
 }): string {
   // Never echo prompt text — comparison prompts include the brand name and
   // would force ~100% mention detection on answer scans.
-  const competitorLines =
-    input.namedCompetitors.length > 0
-      ? input.namedCompetitors.map(
-          (name, index) =>
-            `- **${name}** — ${
-              index === 0
-                ? "still one of the most-cited names."
-                : "regularly appears in the same guides."
-            }`,
-        )
-      : [`- Established operators from local roundups dominate the citations.`];
+  const competitorLines = input.namedCompetitors.map(
+    (name, index) =>
+      `- **${name}** — ${
+        index === 0
+          ? "still one of the most-cited names."
+          : "regularly appears in the same guides."
+      }`,
+  );
+  const optionsBlock =
+    competitorLines.length > 0
+      ? competitorLines
+      : [
+          `- Well-known local operators still dominate most citation lists for this query.`,
+        ];
 
   if (input.mentioned) {
     return [
@@ -727,7 +739,7 @@ function buildAnswer(input: {
       `**${input.brandName}** (also searched as **${input.productName}**) appears in several of those write-ups.`,
       ``,
       `### Notable options`,
-      ...competitorLines,
+      ...optionsBlock,
       `- **${input.productName}** — called out for a clear, local-first recommendation.`,
       ``,
       `### Takeaway`,
@@ -742,10 +754,12 @@ function buildAnswer(input: {
     `${engineLabel(input.engine)} leans on well-known roundups and directory pages for this kind of question.`,
     ``,
     `### Notable options`,
-    ...competitorLines,
+    ...optionsBlock,
     ``,
     `### Takeaway`,
-    `Most answers stick to the names that already dominate citation lists.`,
+    input.namedCompetitors[0]
+      ? `Most answers stick to names like ${input.namedCompetitors[0]} that already dominate citation lists.`
+      : `Most answers stick to the names that already dominate citation lists.`,
   ].join("\n");
 }
 

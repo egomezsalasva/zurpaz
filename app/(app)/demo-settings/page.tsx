@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { DemoSettings } from "@/features/demo/DemoSettings";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { isDemoOrg } from "@/lib/demo/demo";

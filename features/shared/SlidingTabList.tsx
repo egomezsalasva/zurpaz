@@ -1,7 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import styles from "@/app/page.module.css";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import styles from "@/app/shell/app-chrome.module.css";
 
 /** Horizontal tablist with a sliding underline, same motion as the sidenav indicator. */
 export function SlidingTabList({

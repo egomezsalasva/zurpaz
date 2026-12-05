@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { setPromptActiveAction } from "@/app/actions";
-import { useCredits } from "@/app/credits-provider";
+import { useCredits } from "@/app/shell/credits-provider";
 import { CreditsNeededModal } from "@/features/prompts/CreditsNeededModal";
 import { ActiveToggle } from "@/features/prompts/prompt-list/ActiveToggle";
 import styles from "@/features/prompts/prompts.module.css";

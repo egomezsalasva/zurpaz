@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { SignInButton } from "@/app/sign-in-button";
+import { SignInButton } from "@/app/shell/sign-in-button";
 import { getPostAuthPath } from "@/lib/workspace/onboarding";
 import styles from "./marketing.module.css";
 

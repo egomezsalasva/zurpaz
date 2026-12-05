@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import account from "@/features/account/account.module.css";
 import { PersonIcon } from "@/features/shared/icons/PersonIcon";
 import shared from "@/features/shared/shared.module.css";

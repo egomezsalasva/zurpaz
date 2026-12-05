@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import styles from "./page.module.css";
+import styles from "./app-chrome.module.css";
 
 const TRAILS: Record<string, { href?: string; label: string }[]> = {
   "/dashboard/visibility": [

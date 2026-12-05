@@ -2,8 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useCredits } from "@/app/credits-provider";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
+import { useCredits } from "@/app/shell/credits-provider";
 import { ActionPlan } from "@/features/recommendations/action-plan/ActionPlan";
 import {
   isBoard,

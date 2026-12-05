@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import { formatDate } from "@/features/shared/dates/date-format";
 import { Modal } from "@/features/shared/modal/Modal";

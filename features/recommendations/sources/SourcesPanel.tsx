@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import reco from "@/features/recommendations/recommendations.module.css";
 import { SourceCard } from "@/features/recommendations/sources/SourceCard";
 import { ActionRequirementsGuide } from "@/features/shared/ActionRequirementsGuide";

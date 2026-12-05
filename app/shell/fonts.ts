@@ -2,7 +2,7 @@ import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
 export const suisse = localFont({
-  src: "../public/fonts/SuisseIntl-Regular.woff",
+  src: "../../public/fonts/SuisseIntl-Regular.woff",
   weight: "400",
   style: "normal",
   variable: "--font-suisse",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { AddPromptForm } from "@/features/prompts/add-prompt/AddPromptForm";
 import { PromptRow } from "@/features/prompts/prompt-list/PromptRow";
 import prompts from "@/features/prompts/prompts.module.css";

@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
-import { ActivateOrg } from "@/app/activate-org";
-import { CreditsProvider } from "@/app/credits-provider";
-import styles from "@/app/page.module.css";
-import { Sidenav } from "@/app/sidenav";
-import { Topbar } from "@/app/topbar";
+import { ActivateOrg } from "@/app/shell/activate-org";
+import styles from "@/app/shell/app-chrome.module.css";
+import { CreditsProvider } from "@/app/shell/credits-provider";
+import { Sidenav } from "@/app/shell/sidenav";
+import { Topbar } from "@/app/shell/topbar";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { roundUsd } from "@/lib/cost";
 import { type Credits, DEFAULT_CREDITS } from "@/lib/credits/credit-fields";

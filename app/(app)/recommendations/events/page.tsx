@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { EventsPanel } from "@/features/recommendations/events/EventsPanel";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { readPrompts } from "@/lib/prompts/prompts";

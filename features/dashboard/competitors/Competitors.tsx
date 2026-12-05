@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { CompetitorChart } from "@/features/dashboard/competitors/chart/CompetitorChart";
 import comp from "@/features/dashboard/competitors/competitors.module.css";
 import { ShareOfVoicePie } from "@/features/dashboard/competitors/share/ShareOfVoicePie";

@@ -4,13 +4,13 @@ import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
-import styles from "./page.module.css";
+import styles from "./app-chrome.module.css";
 
 const DASHBOARD_CHILDREN = [
   { href: "/dashboard/visibility", label: "Brand Visibility" },

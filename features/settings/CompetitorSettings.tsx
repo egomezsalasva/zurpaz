@@ -10,7 +10,7 @@ import {
   removeCompetitorDomainAction,
   setCompetitorColorAction,
 } from "@/app/actions";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { EntityColorModal } from "@/features/settings/EntityColorModal";
 import { ExternalLinkIcon } from "@/features/shared/icons/ExternalLinkIcon";
 import {

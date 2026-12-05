@@ -1,6 +1,6 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import { useEffect } from "react";
-import { geistMono, suisse } from "@/app/fonts";
+import { geistMono, suisse } from "@/app/shell/fonts";
 import "@/styles/globals.css";
 
 function FontStyles({ children }: { children: React.ReactNode }) {

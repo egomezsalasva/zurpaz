@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { AnswerMarkdown } from "@/features/dashboard/visibility/answers/AnswerMarkdown";
 import {
   sampleCost,

@@ -10,7 +10,7 @@ import {
   saveOnboardingProductAction,
   saveOnboardingPromptsAction,
   updateOnboardingPasswordAction,
-} from "@/app/onboarding-actions";
+} from "@/app/(onboarding)/actions";
 import { AutoGrowTextarea } from "@/features/onboarding/AutoGrowTextarea";
 import styles from "@/features/onboarding/onboarding.module.css";
 import {

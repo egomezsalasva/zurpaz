@@ -10,8 +10,8 @@ import {
   useState,
 } from "react";
 import { addPromptAction } from "@/app/actions";
-import { useCredits } from "@/app/credits-provider";
-import page from "@/app/page.module.css";
+import page from "@/app/shell/app-chrome.module.css";
+import { useCredits } from "@/app/shell/credits-provider";
 import { CreditsNeededModal } from "@/features/prompts/CreditsNeededModal";
 import styles from "@/features/prompts/prompts.module.css";
 import {

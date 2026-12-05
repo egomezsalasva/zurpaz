@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { Organization } from "@/features/account/Organization";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand/brand";

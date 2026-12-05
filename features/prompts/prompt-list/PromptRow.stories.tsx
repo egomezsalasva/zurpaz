@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { CreditsProvider } from "@/app/credits-provider";
+import { CreditsProvider } from "@/app/shell/credits-provider";
 import { PromptRow } from "@/features/prompts/prompt-list/PromptRow";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
 

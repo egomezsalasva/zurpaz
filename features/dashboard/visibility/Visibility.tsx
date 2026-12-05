@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useCredits } from "@/app/credits-provider";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
+import { useCredits } from "@/app/shell/credits-provider";
 import { AnswersPanel } from "@/features/dashboard/visibility/answers/AnswersPanel";
 import { RunChart } from "@/features/dashboard/visibility/chart/RunChart";
 import { VisibilityGauge } from "@/features/dashboard/visibility/gauge/VisibilityGauge";

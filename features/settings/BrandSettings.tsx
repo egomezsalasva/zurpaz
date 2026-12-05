@@ -8,7 +8,7 @@ import {
   removeProductNameAction,
   saveCompanySettingsAction,
 } from "@/app/actions";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import settings from "@/features/settings/settings.module.css";
 import { RecurringIcon } from "@/features/shared/icons/RecurringIcon";
 import {

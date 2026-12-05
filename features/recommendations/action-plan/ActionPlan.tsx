@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { ArchivedTaskCard } from "@/features/recommendations/action-plan/task/ArchivedTaskCard";
 import { TaskCard } from "@/features/recommendations/action-plan/task/TaskCard";
 import reco from "@/features/recommendations/recommendations.module.css";

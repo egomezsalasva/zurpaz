@@ -1,11 +1,11 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Breadcrumb } from "@/app/breadcrumb";
-import { useCredits } from "@/app/credits-provider";
+import { Breadcrumb } from "@/app/shell/breadcrumb";
+import { useCredits } from "@/app/shell/credits-provider";
 import { CreditsModal } from "@/features/credits/CreditsModal";
 import { formatCredit } from "@/lib/cost";
-import styles from "./page.module.css";
+import styles from "./app-chrome.module.css";
 
 export function Topbar() {
   const { credits } = useCredits();

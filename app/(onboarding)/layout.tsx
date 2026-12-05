@@ -1,5 +1,5 @@
 import { type ReactNode, Suspense } from "react";
-import { ActivateOrg } from "@/app/activate-org";
+import { ActivateOrg } from "@/app/shell/activate-org";
 import { ensureWorkspace } from "@/lib/workspace/workspace";
 import styles from "./onboarding.module.css";
 

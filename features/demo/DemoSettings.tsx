@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import {
   applyDemoDatasetAction,
   type DemoSettingsState,
-} from "@/app/demo-settings-actions";
+} from "@/app/(app)/demo-settings/actions";
 import settings from "@/features/settings/settings.module.css";
 import type { DemoDatasetInfo } from "@/lib/demo/demo-seed";
 import demo from "./demo-settings.module.css";

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
 import { UsagePlan } from "@/features/account/UsagePlan";
 import { PageLoading } from "@/features/shared/PageLoading";
 import { listCreditLedgerEntries } from "@/lib/credits/credit-ledger";

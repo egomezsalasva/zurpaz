@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useAuthModal } from "@/app/auth-modal-provider";
+import { useAuthModal } from "@/app/shell/auth-modal-provider";
 
 export function SignInButton({
   className,

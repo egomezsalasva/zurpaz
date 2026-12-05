@@ -1,7 +1,7 @@
 "use client";
 
-import { useCredits } from "@/app/credits-provider";
-import styles from "@/app/page.module.css";
+import styles from "@/app/shell/app-chrome.module.css";
+import { useCredits } from "@/app/shell/credits-provider";
 import account from "@/features/account/account.module.css";
 import {
   type ScheduleCadence,

@@ -253,8 +253,8 @@ export async function seedDemoDataset(input: {
   const purchaseUsd = roundUsd(fixture.credits.purchaseUsd);
   const startingBalanceUsd = roundUsd(trialUsd + purchaseUsd);
 
-  const activePrompts = fixture.prompts.filter((prompt) => prompt.active);
   const aliases = brandAliases(fixture.brand);
+  // Seed every prompt (incl. inactive) so toggling archive never leaves gaps.
   const runRows = buildRuns({
     workspaceId,
     brandName: fixture.brand.companyName,
@@ -263,8 +263,13 @@ export async function seedDemoDataset(input: {
     brandDomain,
     citationSites,
     competitors: fixture.brand.competitors.map((item) => item.name),
-    prompts: activePrompts,
+    prompts: fixture.prompts,
     samples,
+  });
+  assertCompleteDemoRuns({
+    prompts: fixture.prompts,
+    samples,
+    runs: runRows,
   });
 
   const spentUsd = roundUsd(
@@ -848,6 +853,37 @@ function buildCitations(input: {
   }
   const count = 2 + Math.floor(hashUnit(`${input.key}|cite`) * 3);
   return citations.slice(0, Math.min(count, citations.length));
+}
+
+function assertCompleteDemoRuns(input: {
+  prompts: FixturePrompt[];
+  samples: FixtureSample[];
+  runs: {
+    promptId: string;
+    engine: string;
+    sampleId: string;
+    status: string;
+  }[];
+}): void {
+  const present = new Set(
+    input.runs
+      .filter((run) => run.status === "ok" && run.sampleId && run.promptId)
+      .map((run) => `${run.sampleId}|${run.promptId}|${run.engine}`),
+  );
+  const missing: string[] = [];
+  for (const sample of input.samples) {
+    for (const prompt of input.prompts) {
+      for (const engine of ENGINES) {
+        const key = `${sample.id}|${prompt.id}|${engine}`;
+        if (!present.has(key)) missing.push(key);
+      }
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `Demo seed missing ${missing.length} ok run(s); first: ${missing[0]}`,
+    );
+  }
 }
 
 function modelFor(engine: Engine): string {

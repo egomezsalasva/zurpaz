@@ -129,8 +129,6 @@ function SignInModal({ onClose }: { onClose: () => void }) {
             return;
           }
 
-          if (session?.currentTask) return;
-
           goTo(router, decorateUrl(POST_AUTH_PATH));
         },
       });

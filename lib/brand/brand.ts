@@ -7,6 +7,7 @@ import {
   normalizeCompetitors,
   normalizeHexColor,
 } from "@/lib/brand/brand-fields";
+import { otherEntityColors, pickDistinctColor } from "@/lib/brand/competitors";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { isTemporaryOrgName } from "@/lib/workspace/org-name";
@@ -73,14 +74,21 @@ export async function removeBrandDomain(value: string): Promise<void> {
   });
 }
 
-export async function addCompetitor(value: string): Promise<void> {
+export async function addCompetitor(value: string): Promise<Competitor> {
+  let created: Competitor | null = null;
   await updateBrand((brand) => {
     const name = requireName(value);
     if (brand.competitors.some((item) => sameText(item.name, name))) {
       throw new Error("That name is already in the list.");
     }
-    brand.competitors.push(emptyCompetitor(name));
+    created = {
+      ...emptyCompetitor(name),
+      color: pickDistinctColor(otherEntityColors(brand)),
+    };
+    brand.competitors.push(created);
   });
+  if (!created) throw new Error("Could not add competitor.");
+  return created;
 }
 
 export async function removeCompetitor(value: string): Promise<void> {

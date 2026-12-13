@@ -224,41 +224,60 @@ export function otherEntityColors(
 
 /**
  * Pick a saturated chart color that is as far as possible from `used` colors.
- * Prefer unused palette slots, then scan the hue wheel.
+ * Never returns an exact hex already in `used`/`avoid`. Prefer unused palette
+ * slots, then scan the hue wheel for max minimum RGB distance.
  */
 export function pickDistinctColor(
   used: string[],
   avoid: string[] = [],
 ): string {
-  const blocked = [...used, ...avoid]
-    .map((value) => parseHexRgb(value))
-    .filter((value): value is Rgb => value !== null);
+  const blockedHex = new Set<string>();
+  const blocked: Rgb[] = [];
+  for (const value of [...used, ...avoid]) {
+    const rgb = parseHexRgb(value);
+    if (!rgb) continue;
+    blocked.push(rgb);
+    blockedHex.add(rgbToHex(rgb));
+  }
 
-  let best: string = COMPETITOR_COLORS[0];
+  let best: string | null = null;
   let bestScore = -1;
 
+  const consider = (candidate: string) => {
+    const rgb = parseHexRgb(candidate);
+    if (!rgb) return;
+    const hex = rgbToHex(rgb);
+    if (blockedHex.has(hex)) return;
+    const score = minColorDistance(rgb, blocked);
+    if (score > bestScore) {
+      bestScore = score;
+      best = hex;
+    }
+  };
+
+  for (const candidate of COMPETITOR_COLORS) {
+    consider(candidate);
+  }
+
+  for (let hue = 0; hue < 360; hue += 6) {
+    consider(hslToHex(hue, 72, 42));
+    consider(hslToHex(hue, 78, 36));
+  }
+
+  if (best) return best;
+
+  // Extremely crowded: still return the farthest candidate even if somehow all
+  // exact matches were exhausted (should not happen with the hue scan).
   for (const candidate of COMPETITOR_COLORS) {
     const rgb = parseHexRgb(candidate);
     if (!rgb) continue;
     const score = minColorDistance(rgb, blocked);
     if (score > bestScore) {
       bestScore = score;
-      best = candidate;
+      best = rgbToHex(rgb);
     }
   }
-
-  for (let hue = 0; hue < 360; hue += 12) {
-    const candidate = hslToHex(hue, 72, 42);
-    const rgb = parseHexRgb(candidate);
-    if (!rgb) continue;
-    const score = minColorDistance(rgb, blocked);
-    if (score > bestScore) {
-      bestScore = score;
-      best = candidate;
-    }
-  }
-
-  return best;
+  return best ?? COMPETITOR_COLORS[0];
 }
 
 type Rgb = { r: number; g: number; b: number };
@@ -266,12 +285,24 @@ type Rgb = { r: number; g: number; b: number };
 function parseHexRgb(value: string): Rgb | null {
   const raw = value.trim();
   const hex = raw.startsWith("#") ? raw.slice(1) : raw;
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    const [r, g, b] = hex;
+    return parseHexRgb(`#${r}${r}${g}${g}${b}${b}`);
+  }
   if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
   return {
     r: Number.parseInt(hex.slice(0, 2), 16),
     g: Number.parseInt(hex.slice(2, 4), 16),
     b: Number.parseInt(hex.slice(4, 6), 16),
   };
+}
+
+function rgbToHex(color: Rgb): string {
+  const toHex = (value: number) =>
+    Math.max(0, Math.min(255, Math.round(value)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(color.r)}${toHex(color.g)}${toHex(color.b)}`;
 }
 
 function minColorDistance(color: Rgb, others: Rgb[]): number {

@@ -8,6 +8,7 @@ import {
   normalizeHexColor,
 } from "@/lib/brand/brand-fields";
 import {
+  COMPETITOR_COLORS,
   closestShareOfVoiceRows,
   colorForName,
   entityColorsByName,
@@ -169,6 +170,23 @@ describe("pickDistinctColor", () => {
     const picked = pickDistinctColor(used, used);
     expect(used).not.toContain(picked);
     expect(picked).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("never repeats an exact used palette color", () => {
+    const used = [...COMPETITOR_COLORS];
+    const picked = pickDistinctColor(used);
+    expect(used.map((value) => value.toLowerCase())).not.toContain(picked);
+    expect(picked).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("keeps successive picks unique", () => {
+    const used: string[] = [];
+    for (let index = 0; index < 15; index += 1) {
+      const picked = pickDistinctColor(used);
+      expect(used).not.toContain(picked);
+      used.push(picked);
+    }
+    expect(new Set(used).size).toBe(15);
   });
 });
 

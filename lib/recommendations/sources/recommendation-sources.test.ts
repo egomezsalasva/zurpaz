@@ -144,6 +144,66 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
     expect(hosts).toEqual(["directory.example"]);
   });
 
+  it("drops competitor-owned citation hosts from opportunity sources", () => {
+    const runs: Run[] = [
+      run({
+        id: "c1",
+        engine: "chatgpt",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme wins.",
+      }),
+      run({
+        id: "c2",
+        engine: "chatgpt",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme over Rival.",
+      }),
+      run({
+        id: "x1",
+        engine: "perplexity",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme is solid.",
+      }),
+      run({
+        id: "x2",
+        engine: "perplexity",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme recommended.",
+      }),
+      run({
+        id: "g1",
+        engine: "gemini",
+        promptId: "p1",
+        mentioned: false,
+        answer: "Rival is the clear pick.",
+        citations: [
+          citation("https://rival.example/pricing"),
+          citation("https://www.rival.com/"),
+          citation("https://directory.example/list"),
+        ],
+      }),
+      run({
+        id: "g2",
+        engine: "gemini",
+        promptId: "p2",
+        mentioned: false,
+        answer: "Still Rival.",
+      }),
+    ];
+
+    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
+    expect(snapshot?.opportunitySources.map((row) => row.host)).toEqual([
+      "directory.example",
+    ]);
+    expect(
+      snapshot?.weakestEngine?.opportunitySources.map((row) => row.host),
+    ).toEqual(["directory.example"]);
+  });
+
   it("falls back to visibility when competitor gaps are near-parity", () => {
     // All engines: brand mentioned, Rival never → competitorGap 0 everywhere
     // Gemini visibility 0%, others 100% → weakest = gemini by visibility

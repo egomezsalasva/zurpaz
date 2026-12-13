@@ -9,6 +9,7 @@ import {
   sourceMatchesDomain,
 } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
+import { isCompetitorOwnedHost } from "@/lib/recommendations/sources/competitor-owned-host";
 import { ENGINES, type Engine, type Run } from "@/lib/runs/run-fields";
 import {
   type EngineShare,
@@ -506,6 +507,7 @@ function citationGaps(input: {
     for (const citation of run.citations) {
       const host = hostnameOf(citation.url);
       if (!host) continue;
+      if (isCompetitorOwnedHost(host, input.brand)) continue;
       const current = hosts.get(host) ?? {
         competitorMentions: 0,
         competitors: new Set<string>(),

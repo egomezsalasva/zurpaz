@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
+import { isCompetitorOwnedHost } from "@/lib/recommendations/sources/competitor-owned-host";
 import {
   buildRecommendationSnapshot,
   type DiscoveredSourcesStore,
@@ -177,7 +178,7 @@ export async function discoverCompetitorSources(input: {
       ) {
         continue;
       }
-      if (hostLooksLikeCompetitorSite(host, competitor)) continue;
+      if (isCompetitorOwnedHost(host, input.brand)) continue;
 
       const current = hosts.get(host) ?? {
         competitorMentions: 0,
@@ -335,16 +336,6 @@ function qualifyingCompetitors(input: {
 
 function discoveryQuery(competitor: string): string {
   return `List websites, directories, reviews, and articles that mention "${competitor}". Prefer third-party pages, not ${competitor}'s own site.`;
-}
-
-function hostLooksLikeCompetitorSite(
-  host: string,
-  competitor: string,
-): boolean {
-  const slug = competitor.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  if (!slug) return false;
-  const compact = host.replace(/[^a-z0-9]+/g, "");
-  return compact.includes(slug);
 }
 
 function hostnameOf(url: string): string | null {

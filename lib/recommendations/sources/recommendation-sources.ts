@@ -9,6 +9,12 @@ import {
   sourceMatchesDomain,
 } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
+import {
+  competitorsForCitation,
+  competitorsForCitationWithFetch,
+  createCitationFetchBudget,
+  preferDeeperExampleUrl,
+} from "@/lib/recommendations/sources/citation-competitors";
 import { isCompetitorOwnedHost } from "@/lib/recommendations/sources/competitor-owned-host";
 import { ENGINES, type Engine, type Run } from "@/lib/runs/run-fields";
 import {
@@ -18,6 +24,8 @@ import {
   runGroupsOf,
   shareOf,
 } from "@/lib/visibility/visibility";
+
+export type CitationAttributionMode = "full" | "heuristic" | "none";
 
 export type OpportunityOrigin = "run" | "search";
 
@@ -136,12 +144,15 @@ export function pickRecommendationSample(runs: Run[]): RunGroup | null {
   );
 }
 
-export function buildRecommendationSnapshot(input: {
+export async function buildRecommendationSnapshot(input: {
   runs: Run[];
   brand: BrandSettings;
   prompts: Prompt[];
   sampleId?: string;
-}): RecommendationSnapshot | null {
+  /** full = title/path then fetch; heuristic = no network; none = skip sources. */
+  citationAttribution?: CitationAttributionMode;
+  fetchHtml?: (url: string) => Promise<string>;
+}): Promise<RecommendationSnapshot | null> {
   const groups = runGroupsOf(input.runs);
   const group = input.sampleId
     ? (groups.find((item) => item.sampleId === input.sampleId) ?? null)
@@ -156,6 +167,7 @@ export function buildRecommendationSnapshot(input: {
   );
   const brandEntity = entities[0] ?? null;
   const competitorEntities = entities.slice(1);
+  const citationAttribution = input.citationAttribution ?? "full";
 
   const overall = shareOf(okRuns);
   const byEngine = Object.fromEntries(
@@ -176,19 +188,26 @@ export function buildRecommendationSnapshot(input: {
   });
 
   const weakPrompts = weakPromptsForSample(okRuns, active);
-  const opportunitySources = citationGaps({
-    runs: okRuns,
-    brand: input.brand,
-    brandEntity,
-    competitorEntities,
-  });
-  const weakestEngine = buildWeakestEngine({
+  const opportunitySources =
+    citationAttribution === "none"
+      ? []
+      : await citationGaps({
+          runs: okRuns,
+          brand: input.brand,
+          brandEntity,
+          competitorEntities,
+          citationAttribution,
+          fetchHtml: input.fetchHtml,
+        });
+  const weakestEngine = await buildWeakestEngine({
     okRuns,
     byEngine,
     active,
     brand: input.brand,
     brandEntity,
     competitorEntities,
+    citationAttribution,
+    fetchHtml: input.fetchHtml,
   });
 
   return {
@@ -204,14 +223,16 @@ export function buildRecommendationSnapshot(input: {
   };
 }
 
-export function buildWeakestEngine(input: {
+export async function buildWeakestEngine(input: {
   okRuns: Run[];
   byEngine: Record<Engine, EngineShare>;
   active: Prompt[];
   brand: BrandSettings;
   brandEntity: LandscapeEntity | null;
   competitorEntities: LandscapeEntity[];
-}): WeakestEngine | null {
+  citationAttribution?: CitationAttributionMode;
+  fetchHtml?: (url: string) => Promise<string>;
+}): Promise<WeakestEngine | null> {
   const ranked = ENGINES.map((engine) => {
     const share = input.byEngine[engine];
     const engineRuns = input.okRuns.filter((run) => run.engine === engine);
@@ -272,12 +293,17 @@ export function buildWeakestEngine(input: {
     bestCompetitor: weakest.bestCompetitor,
     bestCompetitorShare: weakest.bestCompetitorShare,
     weakPrompts: weakPromptsForSample(engineRuns, input.active),
-    opportunitySources: citationGaps({
-      runs: engineRuns,
-      brand: input.brand,
-      brandEntity: input.brandEntity,
-      competitorEntities: input.competitorEntities,
-    }),
+    opportunitySources:
+      (input.citationAttribution ?? "full") === "none"
+        ? []
+        : await citationGaps({
+            runs: engineRuns,
+            brand: input.brand,
+            brandEntity: input.brandEntity,
+            competitorEntities: input.competitorEntities,
+            citationAttribution: input.citationAttribution ?? "full",
+            fetchHtml: input.fetchHtml,
+          }),
   };
 }
 
@@ -425,15 +451,13 @@ export function mergeOpportunitySources(
       contactFormUrl: row.contactFormUrl,
       contacts: row.contacts.slice(0, 1),
     }))
-    .filter(
-      (row) =>
-        row.competitorMentions > 0 &&
-        row.brandMentions === 0 &&
-        row.brandDomainHits === 0,
-    )
+    .filter((row) => row.brandMentions === 0 && row.brandDomainHits === 0)
     .sort((a, b) => {
       if (b.competitorMentions !== a.competitorMentions) {
         return b.competitorMentions - a.competitorMentions;
+      }
+      if (b.competitors.length !== a.competitors.length) {
+        return b.competitors.length - a.competitors.length;
       }
       return a.host.localeCompare(b.host);
     })
@@ -473,12 +497,14 @@ function weakPromptsForSample(okRuns: Run[], active: Prompt[]): WeakPrompt[] {
     .slice(0, 8);
 }
 
-function citationGaps(input: {
+async function citationGaps(input: {
   runs: Run[];
   brand: BrandSettings;
   brandEntity: LandscapeEntity | null;
   competitorEntities: LandscapeEntity[];
-}): OpportunitySource[] {
+  citationAttribution: CitationAttributionMode;
+  fetchHtml?: (url: string) => Promise<string>;
+}): Promise<OpportunitySource[]> {
   type Acc = {
     competitorMentions: number;
     competitors: Set<string>;
@@ -488,6 +514,8 @@ function citationGaps(input: {
     exampleUrl: string;
   };
   const hosts = new Map<string, Acc>();
+  const budget =
+    input.citationAttribution === "full" ? createCitationFetchBudget() : null;
 
   for (const run of input.runs) {
     if (run.citations.length === 0) continue;
@@ -495,10 +523,9 @@ function citationGaps(input: {
       input.brandEntity !== null
         ? mentionsEntity(run.answer, input.brandEntity)
         : answerMentionsBrand(run.answer, brandAliases(input.brand));
-    const mentionedCompetitors = input.competitorEntities
-      .filter((entity) => mentionsEntity(run.answer, entity))
-      .map((entity) => entity.label);
-    const competitorMentioned = mentionedCompetitors.length > 0;
+    const candidateEntities = input.competitorEntities.filter((entity) =>
+      mentionsEntity(run.answer, entity),
+    );
     const urls = run.citations.map((citation) => citation.url);
     const brandDomainHit = input.brand.domains.some((domain) =>
       sourceMatchesDomain(run.answer, urls, domain),
@@ -508,6 +535,24 @@ function citationGaps(input: {
       const host = hostnameOf(citation.url);
       if (!host) continue;
       if (isCompetitorOwnedHost(host, input.brand)) continue;
+
+      // Only opportunity-relevant when the answer named at least one rival.
+      if (candidateEntities.length === 0) continue;
+
+      const attributed = budget
+        ? await competitorsForCitationWithFetch({
+            citation,
+            candidates: candidateEntities,
+            citationCountInAnswer: run.citations.length,
+            budget,
+            fetchHtml: input.fetchHtml,
+          })
+        : competitorsForCitation({
+            citation,
+            candidates: candidateEntities,
+            citationCountInAnswer: run.citations.length,
+          });
+
       const current = hosts.get(host) ?? {
         competitorMentions: 0,
         competitors: new Set<string>(),
@@ -516,13 +561,17 @@ function citationGaps(input: {
         exampleTitle: citation.title || host,
         exampleUrl: citation.url,
       };
-      if (competitorMentioned) {
+      // Keep the citation host even when no rival is attributed to this link.
+      if (attributed.length > 0) {
         current.competitorMentions += 1;
-        for (const name of mentionedCompetitors) current.competitors.add(name);
+        for (const name of attributed) current.competitors.add(name);
       }
       if (brandMentioned) current.brandMentions += 1;
       if (brandDomainHit) current.brandDomainHits += 1;
-      if (!current.exampleUrl) {
+      if (
+        !current.exampleUrl ||
+        preferDeeperExampleUrl(current.exampleUrl, citation.url)
+      ) {
         current.exampleTitle = citation.title || host;
         current.exampleUrl = citation.url;
       }
@@ -544,15 +593,13 @@ function citationGaps(input: {
       origins: ["run" as const],
       ...emptyOpportunityContacts(),
     }))
-    .filter(
-      (row) =>
-        row.competitorMentions > 0 &&
-        row.brandMentions === 0 &&
-        row.brandDomainHits === 0,
-    )
+    .filter((row) => row.brandMentions === 0 && row.brandDomainHits === 0)
     .sort((left, right) => {
       if (right.competitorMentions !== left.competitorMentions) {
         return right.competitorMentions - left.competitorMentions;
+      }
+      if (right.competitors.length !== left.competitors.length) {
+        return right.competitors.length - left.competitors.length;
       }
       return left.host.localeCompare(right.host);
     })

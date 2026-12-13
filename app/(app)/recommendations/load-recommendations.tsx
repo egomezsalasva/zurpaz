@@ -5,12 +5,12 @@ import { PageLoading } from "@/features/shared/PageLoading";
 import { readBrand } from "@/lib/brand/brand";
 import { hasBrandIdentity } from "@/lib/brand/brand-fields";
 import { readPrompts } from "@/lib/prompts/prompts";
+import { readOverallBoard } from "@/lib/recommendations/overall-recommendations";
 import {
   discoveredSourcesForBrand,
   readDiscoveredSources,
 } from "@/lib/recommendations/sources/competitor-source-discovery";
 import { readOpportunitySourceStatuses } from "@/lib/recommendations/sources/opportunity-source-statuses";
-import { readOverallBoard } from "@/lib/recommendations/overall-recommendations";
 import { buildRecommendationSnapshot } from "@/lib/recommendations/sources/recommendation-sources";
 import { readRuns } from "@/lib/runs/runs";
 
@@ -47,7 +47,11 @@ async function RecommendationsContent({
       readDiscoveredSources(),
       readOpportunitySourceStatuses(),
     ]);
-    const snapshot = buildRecommendationSnapshot({ prompts, runs, brand });
+    const snapshot = await buildRecommendationSnapshot({
+      prompts,
+      runs,
+      brand,
+    });
     const discoveredSources = discoveredSourcesForBrand(discoveredStore, brand);
     return (
       <Suspense fallback={<PageLoading />}>

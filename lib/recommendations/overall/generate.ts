@@ -6,11 +6,11 @@ import {
   readStore,
   saveBoardMeta,
 } from "@/lib/recommendations/overall/board";
+import { fallbackPlan } from "@/lib/recommendations/overall/fallback";
 import type {
   OverallRecommendationBoard,
   RecommendationTask,
 } from "@/lib/recommendations/overall/fields";
-import { fallbackPlan } from "@/lib/recommendations/overall/fallback";
 import {
   askStrategy,
   askStrategyRevision,
@@ -37,7 +37,7 @@ export async function generateOverallPlan(input: {
   mode?: "expand" | "strategy";
 }): Promise<OverallRecommendationBoard> {
   const mode = input.mode === "strategy" ? "strategy" : "expand";
-  const snapshot = buildRecommendationSnapshot(input);
+  const snapshot = await buildRecommendationSnapshot(input);
   if (!snapshot) {
     throw new Error("Run visibility first so there is a sample to analyze.");
   }

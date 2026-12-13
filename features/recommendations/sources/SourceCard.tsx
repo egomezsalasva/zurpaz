@@ -45,15 +45,21 @@ export function SourceCard({
           </span>
         </div>
         <div className={reco.recoSourceMetaBlock}>
-          <span className={reco.recoSourceMeta}>
-            {source.competitorMentions} competitor citation
-            {source.competitorMentions === 1 ? "" : "s"}
-          </span>
-          {!archived && source.competitors.length > 0 ? (
-            <span className={reco.recoSourceCompetitors}>
-              {source.competitors.join(", ")}
-            </span>
-          ) : null}
+          {source.competitors.length > 0 ? (
+            <>
+              <span className={reco.recoSourceMeta}>
+                {source.competitorMentions} competitor citation
+                {source.competitorMentions === 1 ? "" : "s"}
+              </span>
+              {!archived ? (
+                <span className={reco.recoSourceCompetitors}>
+                  {source.competitors.join(", ")}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className={reco.recoSourceMeta}>Cited in AI answers</span>
+          )}
         </div>
       </div>
       {!archived && source.exampleTitle ? (

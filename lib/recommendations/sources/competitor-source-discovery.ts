@@ -4,10 +4,16 @@ import {
   brandAliases,
   competitorNames,
 } from "@/lib/brand/brand-fields";
+import { landscapeEntities } from "@/lib/brand/competitors";
 import { getDb } from "@/lib/db";
 import { workspaces } from "@/lib/db/schema";
 import { answerMentionsBrand, sourceMatchesDomain } from "@/lib/mentions";
 import type { Prompt } from "@/lib/prompts/prompt-fields";
+import {
+  competitorsForCitationWithFetch,
+  createCitationFetchBudget,
+  preferDeeperExampleUrl,
+} from "@/lib/recommendations/sources/citation-competitors";
 import { isCompetitorOwnedHost } from "@/lib/recommendations/sources/competitor-owned-host";
 import {
   buildRecommendationSnapshot,
@@ -67,7 +73,7 @@ export async function discoverCompetitorSources(input: {
       : [];
   const knownHosts = new Set(existingSources.map((source) => source.host));
 
-  const qualifying = qualifyingCompetitors({
+  const qualifying = await qualifyingCompetitors({
     brand: input.brand,
     runs: input.runs,
     prompts: input.prompts,
@@ -117,6 +123,11 @@ export async function discoverCompetitorSources(input: {
     exampleUrl: string;
   };
   const hosts = new Map<string, Acc>();
+  const attributionBudget = createCitationFetchBudget();
+  const entities = landscapeEntities(
+    brandAliases(input.brand),
+    input.brand.competitors,
+  );
   const searchTotal = qualifying.length;
   const enrichBudget = MAX_NEW_HOSTS_PER_RUN;
   const total = searchTotal + enrichBudget + 1;
@@ -167,6 +178,12 @@ export async function discoverCompetitorSources(input: {
       sourceMatchesDomain(result.answer, urls, domain),
     );
 
+    const candidateEntity =
+      entities.find(
+        (entity) =>
+          entity.label.toLocaleLowerCase() === competitor.toLocaleLowerCase(),
+      ) ?? null;
+
     for (const citation of result.citations) {
       const host = hostnameOf(citation.url);
       if (!host) continue;
@@ -180,6 +197,15 @@ export async function discoverCompetitorSources(input: {
       }
       if (isCompetitorOwnedHost(host, input.brand)) continue;
 
+      const attributed = candidateEntity
+        ? await competitorsForCitationWithFetch({
+            citation,
+            candidates: [candidateEntity],
+            citationCountInAnswer: result.citations.length,
+            budget: attributionBudget,
+          })
+        : [];
+
       const current = hosts.get(host) ?? {
         competitorMentions: 0,
         competitors: new Set<string>(),
@@ -188,11 +214,17 @@ export async function discoverCompetitorSources(input: {
         exampleTitle: citation.title || host,
         exampleUrl: citation.url,
       };
-      current.competitorMentions += 1;
-      current.competitors.add(competitor);
+      // Keep the citation even when this page did not match the searched rival.
+      if (attributed.length > 0) {
+        current.competitorMentions += 1;
+        for (const name of attributed) current.competitors.add(name);
+      }
       if (brandMentioned) current.brandMentions += 1;
       if (brandDomainHit) current.brandDomainHits += 1;
-      if (!current.exampleUrl) {
+      if (
+        !current.exampleUrl ||
+        preferDeeperExampleUrl(current.exampleUrl, citation.url)
+      ) {
         current.exampleTitle = citation.title || host;
         current.exampleUrl = citation.url;
       }
@@ -219,15 +251,13 @@ export async function discoverCompetitorSources(input: {
       origins: ["search" as const],
       ...emptyOpportunityContacts(),
     }))
-    .filter(
-      (row) =>
-        row.competitorMentions > 0 &&
-        row.brandMentions === 0 &&
-        row.brandDomainHits === 0,
-    )
+    .filter((row) => row.brandMentions === 0 && row.brandDomainHits === 0)
     .sort((a, b) => {
       if (b.competitorMentions !== a.competitorMentions) {
         return b.competitorMentions - a.competitorMentions;
+      }
+      if (b.competitors.length !== a.competitors.length) {
+        return b.competitors.length - a.competitors.length;
       }
       return a.host.localeCompare(b.host);
     })
@@ -304,16 +334,17 @@ export function discoveredSourcesForBrand(
   return store.sources;
 }
 
-function qualifyingCompetitors(input: {
+async function qualifyingCompetitors(input: {
   brand: BrandSettings;
   runs: Run[];
   prompts: Prompt[];
   competitors: string[];
-}): string[] {
-  const snapshot = buildRecommendationSnapshot({
+}): Promise<string[]> {
+  const snapshot = await buildRecommendationSnapshot({
     runs: input.runs,
     brand: input.brand,
     prompts: input.prompts,
+    citationAttribution: "none",
   });
   if (!snapshot) return [];
 

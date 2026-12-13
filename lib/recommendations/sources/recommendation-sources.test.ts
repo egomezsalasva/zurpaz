@@ -24,6 +24,19 @@ const brand: BrandSettings = {
   color: null,
 };
 
+const brandWithTwo: BrandSettings = {
+  ...brand,
+  competitors: [
+    ...brand.competitors,
+    {
+      name: "Other",
+      domains: ["other.example"],
+      aliases: ["OtherSoft"],
+      color: null,
+    },
+  ],
+};
+
 const prompts: Prompt[] = [
   {
     id: "p1",
@@ -75,7 +88,7 @@ function citation(url: string, title = "Source") {
 }
 
 describe("buildRecommendationSnapshot weakestEngine", () => {
-  it("prefers competitor-weak Gemini over visibility-weak Perplexity", () => {
+  it("prefers competitor-weak Gemini over visibility-weak Perplexity", async () => {
     const runs: Run[] = [
       run({
         id: "c1",
@@ -126,25 +139,30 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
       }),
     ];
 
-    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
-    expect(snapshot!.weakestEngine).not.toBeNull();
-    expect(snapshot!.weakestEngine!.engine).toBe("gemini");
-    expect(snapshot!.weakestEngine!.bestCompetitor).toBe("Rival");
-    expect(snapshot!.weakestEngine!.competitorGapPp).toBe(-50);
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "heuristic",
+    });
+    expect(snapshot?.weakestEngine).not.toBeNull();
+    expect(snapshot?.weakestEngine?.engine).toBe("gemini");
+    expect(snapshot?.weakestEngine?.bestCompetitor).toBe("Rival");
+    expect(snapshot?.weakestEngine?.competitorGapPp).toBe(-50);
     expect(isMaterialCompetitorGap(snapshot!.weakestEngine!)).toBe(true);
     // Visibility secondary: gemini 50% vs chatgpt 100% → 50pp behind
-    expect(snapshot!.weakestEngine!.share).toBe("50%");
-    expect(snapshot!.weakestEngine!.bestEngine).toBe("chatgpt");
-    expect(snapshot!.weakestEngine!.gapVsBestPp).toBe(50);
+    expect(snapshot?.weakestEngine?.share).toBe("50%");
+    expect(snapshot?.weakestEngine?.bestEngine).toBe("chatgpt");
+    expect(snapshot?.weakestEngine?.gapVsBestPp).toBe(50);
 
     // Citation gap hosts come only from this engine's runs where brand is absent.
-    const hosts = snapshot!.weakestEngine!.opportunitySources.map(
+    const hosts = snapshot?.weakestEngine?.opportunitySources.map(
       (row) => row.host,
     );
     expect(hosts).toEqual(["directory.example"]);
   });
 
-  it("drops competitor-owned citation hosts from opportunity sources", () => {
+  it("drops competitor-owned citation hosts from opportunity sources", async () => {
     const runs: Run[] = [
       run({
         id: "c1",
@@ -183,7 +201,7 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
         citations: [
           citation("https://rival.example/pricing"),
           citation("https://www.rival.com/"),
-          citation("https://directory.example/list"),
+          citation("https://directory.example/list", "Rival directory"),
         ],
       }),
       run({
@@ -195,7 +213,12 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
       }),
     ];
 
-    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "heuristic",
+    });
     expect(snapshot?.opportunitySources.map((row) => row.host)).toEqual([
       "directory.example",
     ]);
@@ -204,7 +227,148 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
     ).toEqual(["directory.example"]);
   });
 
-  it("falls back to visibility when competitor gaps are near-parity", () => {
+  it("attributes competitors per citation instead of smearing the answer", async () => {
+    const runs: Run[] = [
+      run({
+        id: "c1",
+        engine: "chatgpt",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme wins.",
+      }),
+      run({
+        id: "c2",
+        engine: "chatgpt",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme over Rival and Other.",
+      }),
+      run({
+        id: "x1",
+        engine: "perplexity",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme is solid.",
+      }),
+      run({
+        id: "x2",
+        engine: "perplexity",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme recommended.",
+      }),
+      run({
+        id: "g1",
+        engine: "gemini",
+        promptId: "p1",
+        mentioned: false,
+        answer: "Rival and Other are the clear picks.",
+        citations: [
+          citation("https://reviews.example/rival-guide", "Rival guide"),
+          citation("https://news.example/industry", "Industry news"),
+          citation("https://directory.example/tools/othersoft", "Tool list"),
+        ],
+      }),
+      run({
+        id: "g2",
+        engine: "gemini",
+        promptId: "p2",
+        mentioned: false,
+        answer: "Still Rival and Other.",
+      }),
+    ];
+
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand: brandWithTwo,
+      prompts,
+      citationAttribution: "heuristic",
+    });
+    const byHost = Object.fromEntries(
+      (snapshot?.opportunitySources ?? []).map((row) => [
+        row.host,
+        row.competitors,
+      ]),
+    );
+    expect(byHost["reviews.example"]).toEqual(["Rival"]);
+    expect(byHost["directory.example"]).toEqual(["Other"]);
+    // Kept without claiming a competitor mention on that link.
+    expect(byHost["news.example"]).toEqual([]);
+  });
+
+  it("attributes from fetched page text when title and path miss", async () => {
+    const runs: Run[] = [
+      run({
+        id: "c1",
+        engine: "chatgpt",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme wins.",
+      }),
+      run({
+        id: "c2",
+        engine: "chatgpt",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme over Rival.",
+      }),
+      run({
+        id: "x1",
+        engine: "perplexity",
+        promptId: "p1",
+        mentioned: true,
+        answer: "Acme is solid.",
+      }),
+      run({
+        id: "x2",
+        engine: "perplexity",
+        promptId: "p2",
+        mentioned: true,
+        answer: "Acme recommended.",
+      }),
+      run({
+        id: "g1",
+        engine: "gemini",
+        promptId: "p1",
+        mentioned: false,
+        answer: "Rival is recommended often.",
+        citations: [
+          citation("https://roundup.example/best", "Best tools"),
+          citation("https://empty.example/page", "Empty page"),
+        ],
+      }),
+      run({
+        id: "g2",
+        engine: "gemini",
+        promptId: "p2",
+        mentioned: false,
+        answer: "Still Rival.",
+      }),
+    ];
+
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "full",
+      fetchHtml: async (url) => {
+        if (url.includes("roundup.example")) {
+          return "<html><body>We recommend Rival for teams.</body></html>";
+        }
+        return "<html><body>Nothing relevant.</body></html>";
+      },
+    });
+    const byHost = Object.fromEntries(
+      (snapshot?.opportunitySources ?? []).map((row) => [
+        row.host,
+        row.competitors,
+      ]),
+    );
+    expect(byHost["roundup.example"]).toEqual(["Rival"]);
+    expect(byHost["empty.example"]).toEqual([]);
+  });
+
+  it("falls back to visibility when competitor gaps are near-parity", async () => {
     // All engines: brand mentioned, Rival never → competitorGap 0 everywhere
     // Gemini visibility 0%, others 100% → weakest = gemini by visibility
     const runs: Run[] = [
@@ -254,18 +418,23 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
       }),
     ];
 
-    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
-    expect(snapshot!.weakestEngine!.engine).toBe("gemini");
-    expect(snapshot!.weakestEngine!.competitorGapPp).toBe(0);
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "heuristic",
+    });
+    expect(snapshot?.weakestEngine?.engine).toBe("gemini");
+    expect(snapshot?.weakestEngine?.competitorGapPp).toBe(0);
     expect(isMaterialCompetitorGap(snapshot!.weakestEngine!)).toBe(false);
-    expect(snapshot!.weakestEngine!.gapVsBestPp).toBe(100);
+    expect(snapshot?.weakestEngine?.gapVsBestPp).toBe(100);
     expect(isMaterialVisibilityGap(snapshot!.weakestEngine!)).toBe(true);
-    expect(snapshot!.weakestEngine!.gapVsBestPp).toBeGreaterThanOrEqual(
+    expect(snapshot?.weakestEngine?.gapVsBestPp).toBeGreaterThanOrEqual(
       MATERIAL_ENGINE_GAP_PP,
     );
   });
 
-  it("reports near-parity when competitor and visibility gaps are small", () => {
+  it("reports near-parity when competitor and visibility gaps are small", async () => {
     const engines: Engine[] = ["chatgpt", "perplexity", "gemini"];
     const runs = engines.flatMap((engine, index) => [
       run({
@@ -286,15 +455,20 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
       }),
     ]);
 
-    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
-    expect(snapshot!.weakestEngine).not.toBeNull();
-    expect(snapshot!.weakestEngine!.competitorGapPp).toBe(0);
-    expect(snapshot!.weakestEngine!.gapVsBestPp).toBe(0);
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "none",
+    });
+    expect(snapshot?.weakestEngine).not.toBeNull();
+    expect(snapshot?.weakestEngine?.competitorGapPp).toBe(0);
+    expect(snapshot?.weakestEngine?.gapVsBestPp).toBe(0);
     expect(isMaterialCompetitorGap(snapshot!.weakestEngine!)).toBe(false);
     expect(isMaterialVisibilityGap(snapshot!.weakestEngine!)).toBe(false);
   });
 
-  it("returns null weakestEngine when there are no ok answers", () => {
+  it("returns null weakestEngine when there are no ok answers", async () => {
     const runs: Run[] = [
       run({
         id: "f1",
@@ -304,7 +478,12 @@ describe("buildRecommendationSnapshot weakestEngine", () => {
         status: "failed",
       }),
     ];
-    const snapshot = buildRecommendationSnapshot({ runs, brand, prompts });
+    const snapshot = await buildRecommendationSnapshot({
+      runs,
+      brand,
+      prompts,
+      citationAttribution: "none",
+    });
     if (snapshot) {
       expect(snapshot.weakestEngine).toBeNull();
       expect(snapshot.okCount).toBe(0);

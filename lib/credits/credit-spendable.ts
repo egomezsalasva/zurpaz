@@ -57,6 +57,7 @@ export function computeSpendableBudget(input: {
   let verifiedPurchasesUsd = 0;
   let trialUsd = 0;
   let debitUsd = 0;
+  const seenTrialSignatures = new Set<string>();
   for (const row of input.ledgerRows) {
     const amount = roundUsd(Number(row.amountUsd));
     if (!Number.isFinite(amount) || amount <= 0) continue;
@@ -76,6 +77,9 @@ export function computeSpendableBudget(input: {
       ) {
         continue;
       }
+      const signatureKey = row.grantSignature ?? `${workspaceId}|${amount}`;
+      if (seenTrialSignatures.has(signatureKey)) continue;
+      seenTrialSignatures.add(signatureKey);
       trialUsd = roundUsd(trialUsd + amount);
     } else if (row.entryType === "debit") {
       debitUsd = roundUsd(debitUsd + amount);

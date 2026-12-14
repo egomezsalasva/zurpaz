@@ -190,30 +190,19 @@ export function UsagePlan({
             <p className={settings.cardEmpty}>No credit activity yet.</p>
           ) : (
             <ul className={account.ledgerList}>
-              {ledgerEntries.map((entry) => {
-                const secondary = ledgerSecondary(entry);
-                return (
-                  <li key={entry.id} className={account.ledgerRow}>
-                    <span className={account.ledgerType}>
-                      <span className={account.ledgerTypePrimary}>
-                        {ledgerPrimary(entry)}
-                      </span>
-                      {secondary ? (
-                        <span className={account.ledgerTypeSecondary}>
-                          {secondary}
-                        </span>
-                      ) : null}
+              {ledgerEntries.map((entry) => (
+                <li key={entry.id} className={account.ledgerRow}>
+                  <span className={account.ledgerType}>
+                    <span className={account.ledgerTypePrimary}>
+                      {ledgerPrimary(entry)}
                     </span>
-                    <span className={account.ledgerAmount}>
-                      {entry.entryType === "debit" ? "−" : "+"}
-                      {formatCredit(entry.amountUsd)}
-                    </span>
-                    <span className={account.ledgerWhen}>
-                      {formatLedgerWhen(entry.createdAt)}
-                    </span>
-                  </li>
-                );
-              })}
+                  </span>
+                  <span className={account.ledgerAmount}>
+                    {entry.entryType === "debit" ? "−" : "+"}
+                    {formatCredit(entry.amountUsd)}
+                  </span>
+                </li>
+              ))}
             </ul>
           )}
           {loadError ? (
@@ -270,21 +259,11 @@ export function UsagePlan({
 }
 
 function ledgerPrimary(entry: CreditLedgerEntry): string {
-  if (entry.entryType === "purchase") return "Purchase";
-  if (entry.entryType === "trial") return "Trial credit";
-  return "Visibility run";
-}
-
-function ledgerSecondary(entry: CreditLedgerEntry): string | null {
-  if (entry.entryType !== "debit" || !entry.engine) return null;
-  const parts = [engineLabel(entry.engine)];
-  if (entry.model) parts.push(entry.model);
-  if (entry.promptCount != null && entry.promptCount > 0) {
-    parts.push(
-      `${entry.promptCount} prompt${entry.promptCount === 1 ? "" : "s"}`,
-    );
-  }
-  return parts.join(" · ");
+  const when = formatLedgerWhen(entry.createdAt);
+  if (entry.entryType === "purchase") return `Purchase · ${when}`;
+  if (entry.entryType === "trial") return `Trial credit · ${when}`;
+  if (entry.engine) return `${engineLabel(entry.engine)} run · ${when}`;
+  return `Visibility run · ${when}`;
 }
 
 function formatLedgerWhen(iso: string): string {

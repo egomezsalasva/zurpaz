@@ -1,5 +1,5 @@
 import { clerkClient } from "@clerk/nextjs/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { roundUsd } from "@/lib/cost";
 import type { Credits } from "@/lib/credits/credit-fields";
 import {
@@ -50,6 +50,22 @@ export async function applyTrialCredit(
   });
 
   const db = getDb();
+  // Same grant signature can race from parallel Clerk reads; keep one ledger row.
+  const existing = await db
+    .select({ id: creditLedger.id })
+    .from(creditLedger)
+    .where(
+      and(
+        eq(creditLedger.workspaceId, workspace.id),
+        eq(creditLedger.entryType, "trial"),
+        eq(creditLedger.grantSignature, grantSignature),
+      ),
+    )
+    .limit(1);
+  if (existing[0]) {
+    return creditsFromWorkspace(workspace);
+  }
+
   await db.insert(creditLedger).values({
     workspaceId: workspace.id,
     clerkOrgId: workspace.clerkOrgId,

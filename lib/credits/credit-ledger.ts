@@ -1,11 +1,22 @@
-import { and, count, countDistinct, desc, eq, inArray, max } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  max,
+  sql,
+} from "drizzle-orm";
 import { roundUsd } from "@/lib/cost";
+import { collapseLedgerDebitsForWorkspace } from "@/lib/credits/collapse-ledger-debits";
 import {
   CREDIT_LEDGER_PAGE_SIZE,
   type CreditLedgerEntry,
   type CreditLedgerPage,
 } from "@/lib/credits/credit-ledger-fields";
 import { getDb } from "@/lib/db";
+import { getAdminDb } from "@/lib/db/admin";
 import { creditLedger, runs } from "@/lib/db/schema";
 import { ENGINE_MODELS } from "@/lib/models";
 import { type Engine, isEngine } from "@/lib/runs/run-fields";
@@ -25,6 +36,8 @@ export async function listCreditLedgerEntries(options?: {
   const offset = clampOffset(options?.offset);
   return withWorkspace(async ({ workspace }) => {
     const db = getDb();
+    // Heal legacy per-prompt debit rows (admin DB so RLS cannot block rewrite).
+    await collapseLedgerDebitsForWorkspace(workspace.id, getAdminDb());
     const where = eq(creditLedger.workspaceId, workspace.id);
 
     const [countRow, rows] = await Promise.all([
@@ -39,13 +52,18 @@ export async function listCreditLedgerEntries(options?: {
           entryType: creditLedger.entryType,
           amountUsd: creditLedger.amountUsd,
           runId: creditLedger.runId,
-          sampleId: creditLedger.sampleId,
-          engine: creditLedger.engine,
+          sampleId: sql<
+            string | null
+          >`coalesce(${creditLedger.sampleId}, ${runs.sampleId})`,
+          engine: sql<
+            string | null
+          >`coalesce(${creditLedger.engine}, ${runs.engine})`,
           note: creditLedger.note,
           stripeVerifiedAt: creditLedger.stripeVerifiedAt,
           createdAt: creditLedger.createdAt,
         })
         .from(creditLedger)
+        .leftJoin(runs, eq(creditLedger.runId, runs.id))
         .where(where)
         .orderBy(desc(creditLedger.createdAt))
         .limit(limit)
@@ -70,7 +88,10 @@ export async function listCreditLedgerEntries(options?: {
           typeof row.engine === "string" && isEngine(row.engine)
             ? row.engine
             : null;
-        const sampleId = row.sampleId;
+        const sampleId =
+          typeof row.sampleId === "string" && row.sampleId.trim()
+            ? row.sampleId
+            : null;
         const meta =
           sampleId && engine
             ? runMeta.get(debitMetaKey(sampleId, engine))

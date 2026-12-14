@@ -95,6 +95,21 @@ describe("computeSpendableBudget", () => {
     expect(budget.spentUsd).toBe(chargeUsd(provider));
     expect(budget.spendableUsd).toBe(Math.max(0, 5 - chargeUsd(provider)));
   });
+
+  it("counts duplicate trial grant signatures only once", () => {
+    const trial = signedTrial(10);
+    const budget = computeSpendableBudget({
+      cacheBalanceUsd: 50,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
+      ledgerRows: [trial, trial, trial],
+      runRows: [],
+    });
+
+    expect(budget.trialUsd).toBe(10);
+    expect(budget.spendableUsd).toBe(10);
+  });
 });
 
 describe("isInsufficientCreditsError", () => {

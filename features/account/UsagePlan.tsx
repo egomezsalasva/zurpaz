@@ -190,19 +190,41 @@ export function UsagePlan({
             <p className={settings.cardEmpty}>No credit activity yet.</p>
           ) : (
             <ul className={account.ledgerList}>
-              {ledgerEntries.map((entry) => (
-                <li key={entry.id} className={account.ledgerRow}>
-                  <span className={account.ledgerType}>
-                    <span className={account.ledgerTypePrimary}>
-                      {ledgerPrimary(entry)}
+              {ledgerEntries.map((entry) => {
+                const model =
+                  entry.entryType === "debit" && entry.model?.trim()
+                    ? entry.model.trim()
+                    : null;
+                return (
+                  <li key={entry.id} className={account.ledgerRow}>
+                    <span className={account.ledgerType}>
+                      <span className={account.ledgerTypePrimary}>
+                        {ledgerTitle(entry)}
+                      </span>
+                      {model ? (
+                        <span className={account.ledgerTypeMuted}>
+                          {" "}
+                          · {model}
+                        </span>
+                      ) : null}
+                      <span className={account.ledgerTypeMuted}>
+                        {" "}
+                        · {formatLedgerWhen(entry.createdAt)}
+                      </span>
                     </span>
-                  </span>
-                  <span className={account.ledgerAmount}>
-                    {entry.entryType === "debit" ? "−" : "+"}
-                    {formatCredit(entry.amountUsd)}
-                  </span>
-                </li>
-              ))}
+                    <span
+                      className={
+                        entry.entryType === "debit"
+                          ? account.ledgerAmountDebit
+                          : account.ledgerAmountCredit
+                      }
+                    >
+                      {entry.entryType === "debit" ? "−" : "+"}
+                      {formatCredit(entry.amountUsd)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {loadError ? (
@@ -258,12 +280,11 @@ export function UsagePlan({
   );
 }
 
-function ledgerPrimary(entry: CreditLedgerEntry): string {
-  const when = formatLedgerWhen(entry.createdAt);
-  if (entry.entryType === "purchase") return `Purchase · ${when}`;
-  if (entry.entryType === "trial") return `Trial credit · ${when}`;
-  if (entry.engine) return `${engineLabel(entry.engine)} run · ${when}`;
-  return `Visibility run · ${when}`;
+function ledgerTitle(entry: CreditLedgerEntry): string {
+  if (entry.entryType === "purchase") return "Purchase";
+  if (entry.entryType === "trial") return "Trial credit";
+  if (entry.engine) return `${engineLabel(entry.engine)} run`;
+  return "Visibility run";
 }
 
 function formatLedgerWhen(iso: string): string {

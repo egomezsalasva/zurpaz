@@ -88,6 +88,30 @@ export function fallbackPlan(
     });
   }
   for (const audit of siteAudits) {
+    if (audit.agentsMissingAllow.length > 0) {
+      const agents = audit.agentsMissingAllow.slice(0, 6).join(", ");
+      drafts.push({
+        title: `Allow AI crawlers in robots.txt on ${audit.root}`,
+        why: `robots.txt has no explicit Allow for ${agents}, so answer-engine crawlers may treat the brand site as inactive.`,
+        action: `Edit ${audit.root.replace(/\/$/, "")}/robots.txt and add User-agent blocks with Allow: / for ${agents}${
+          audit.agentsMissingAllow.length > 6
+            ? ` (and ${audit.agentsMissingAllow.length - 6} more)`
+            : ""
+        }. Do not ask a host or CDN for access — publish the Allow rules yourself.`,
+        priority: "high",
+        category: "web",
+      });
+    }
+    if (audit.missingPrioritySchemas.length > 0) {
+      const schemas = audit.missingPrioritySchemas.join(", ");
+      drafts.push({
+        title: `Add ${schemas} JSON-LD on ${audit.root}`,
+        why: `First-party pages are missing priority structured data (${schemas}), so engines have fewer machine-readable brand facts to cite.`,
+        action: `Add JSON-LD <script type="application/ld+json"> blocks for ${schemas} on ${audit.root} (and docs FAQ pages when FAQPage is listed), matching visible page content.`,
+        priority: "high",
+        category: "web",
+      });
+    }
     const thin = audit.pages
       .filter((page) => page.wordCount > 0 && page.wordCount < 250)
       .slice(0, 2);

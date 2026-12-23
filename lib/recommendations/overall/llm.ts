@@ -98,6 +98,8 @@ export async function askTasksFromStrategy(input: {
     "Tasks must be concrete — name a specific URL, host, prompt, or content action. No generic SEO advice.",
     "action may use light Markdown (links, bold, lists) when it helps readability.",
     "Include at least 2–4 tasks grounded in the site audit when pages were available.",
+    "When the site audit lists AI agents under missing Allow, create concrete web tasks to add User-agent + Allow rules in robots.txt for those agents (e.g. Allow: /). Never recommend asking a host/CDN for crawl access.",
+    "When the site audit lists missing priority schemas (Organization, WebSite, FAQPage), create concrete web tasks to add JSON-LD of those types on first-party pages.",
     materialCompetitor
       ? `At least 2 tasks MUST explicitly target ${engineLabel(weakest.engine)} competitive gaps vs ${weakest.bestCompetitor ?? "top competitors"} using that engine's weak prompts and/or citation hosts; name ${engineLabel(weakest.engine)} and the competitor in each task's why.`
       : materialVisibility

@@ -1,3 +1,13 @@
+import {
+  auditAiRobotsAllow,
+  type RobotsAllowAudit,
+} from "@/lib/site-audit-robots";
+import {
+  auditSchemaTypes,
+  extractJsonLdTypes,
+  type SchemaAudit,
+} from "@/lib/site-audit-schema";
+
 export type AuditedPage = {
   url: string;
   title: string;
@@ -9,6 +19,10 @@ export type SiteAudit = {
   root: string;
   pages: AuditedPage[];
   errors: string[];
+  agentsWithAllow: string[];
+  agentsMissingAllow: string[];
+  schemaTypes: string[];
+  missingPrioritySchemas: string[];
 };
 
 const MAX_PAGES_PER_SITE = 30;
@@ -54,6 +68,9 @@ export function formatSiteAuditsForPrompt(audits: SiteAudit[]): string {
         (page) =>
           `- ${page.url} | title="${page.title}" | ~${page.wordCount} words | ${page.summary}`,
       ),
+      `AI robots.txt Allow: present=[${audit.agentsWithAllow.join(", ") || "none"}]; missing=[${audit.agentsMissingAllow.join(", ") || "none"}]`,
+      `JSON-LD schemas found: ${audit.schemaTypes.join(", ") || "none"}`,
+      `Missing priority schemas: ${audit.missingPrioritySchemas.join(", ") || "none"}`,
     ];
     if (audit.errors.length > 0) {
       lines.push(`Fetch issues: ${audit.errors.slice(0, 5).join("; ")}`);
@@ -68,7 +85,9 @@ async function auditSite(root: string): Promise<SiteAudit> {
   const seen = new Set<string>();
   const errors: string[] = [];
   const pages: AuditedPage[] = [];
+  const schemaTypes = new Set<string>();
 
+  const robots = await auditRobots(root, errors);
   const seed = await collectSeedUrls(root, errors);
   const queue = [...seed];
 
@@ -89,6 +108,10 @@ async function auditSite(root: string): Promise<SiteAudit> {
       continue;
     }
 
+    for (const type of extractJsonLdTypes(html)) {
+      schemaTypes.add(type);
+    }
+
     const title = extractTitle(html);
     const text = htmlToText(html);
     const wordCount = text.split(/\s+/).filter(Boolean).length;
@@ -107,7 +130,47 @@ async function auditSite(root: string): Promise<SiteAudit> {
     }
   }
 
-  return { root, pages, errors };
+  const schemas = summarizeSchemas(root, pages, [...schemaTypes]);
+  return {
+    root,
+    pages,
+    errors,
+    agentsWithAllow: robots.agentsWithAllow,
+    agentsMissingAllow: robots.agentsMissingAllow,
+    schemaTypes: schemas.schemaTypes,
+    missingPrioritySchemas: schemas.missingPrioritySchemas,
+  };
+}
+
+async function auditRobots(
+  root: string,
+  errors: string[],
+): Promise<RobotsAllowAudit> {
+  const robotsUrl = `${root.replace(/\/$/, "")}/robots.txt`;
+  try {
+    const text = await fetchText(robotsUrl);
+    return auditAiRobotsAllow(text);
+  } catch (error) {
+    errors.push(
+      `${robotsUrl}: ${error instanceof Error ? error.message : "unavailable"}`,
+    );
+    // No parseable robots.txt → treat AI agents as missing explicit Allow.
+    return auditAiRobotsAllow("");
+  }
+}
+
+function summarizeSchemas(
+  root: string,
+  pages: AuditedPage[],
+  schemaTypes: string[],
+): SchemaAudit {
+  const looksLikeDocs =
+    root.includes("docs.") ||
+    root.includes("/docs") ||
+    pages.some(
+      (page) => page.url.includes("/docs") || page.url.includes("docs."),
+    );
+  return auditSchemaTypes(schemaTypes, { includeFaq: looksLikeDocs });
 }
 
 async function collectSeedUrls(

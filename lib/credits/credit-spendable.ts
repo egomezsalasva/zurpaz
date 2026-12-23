@@ -38,11 +38,13 @@ export type SpendableLedgerRow = {
   grantSignature?: string | null;
   workspaceId?: string;
   clerkOrgId?: string;
+  createdAt?: Date | string | null;
 };
 
 export type SpendableRunRow = {
   costUsd: string | number | null;
   feeUsd: string | number | null;
+  createdAt?: Date | string | null;
 };
 
 /** Pure spendable math (ledger + runs vs cache). */
@@ -57,12 +59,14 @@ export function computeSpendableBudget(input: {
   let verifiedPurchasesUsd = 0;
   let trialUsd = 0;
   let debitUsd = 0;
+  let firstGrantAtMs: number | null = null;
   const seenTrialSignatures = new Set<string>();
   for (const row of input.ledgerRows) {
     const amount = roundUsd(Number(row.amountUsd));
     if (!Number.isFinite(amount) || amount <= 0) continue;
     if (row.entryType === "purchase" && row.stripeVerifiedAt) {
       verifiedPurchasesUsd = roundUsd(verifiedPurchasesUsd + amount);
+      firstGrantAtMs = earlierMs(firstGrantAtMs, row.createdAt);
     } else if (row.entryType === "trial") {
       const workspaceId = row.workspaceId ?? input.workspaceId;
       const clerkOrgId = row.clerkOrgId ?? input.clerkOrgId;
@@ -81,6 +85,7 @@ export function computeSpendableBudget(input: {
       if (seenTrialSignatures.has(signatureKey)) continue;
       seenTrialSignatures.add(signatureKey);
       trialUsd = roundUsd(trialUsd + amount);
+      firstGrantAtMs = earlierMs(firstGrantAtMs, row.createdAt);
     } else if (row.entryType === "debit") {
       debitUsd = roundUsd(debitUsd + amount);
     }
@@ -89,6 +94,7 @@ export function computeSpendableBudget(input: {
   let runChargeUsd = 0;
   for (const row of input.runRows) {
     if (row.costUsd == null) continue;
+    if (isBeforeGrant(row.createdAt, firstGrantAtMs)) continue;
     const cost = Number(row.costUsd);
     if (!Number.isFinite(cost) || cost < 0) continue;
     if (row.feeUsd != null) {
@@ -132,6 +138,7 @@ export async function getSpendableBudget(
         grantSignature: creditLedger.grantSignature,
         workspaceId: creditLedger.workspaceId,
         clerkOrgId: creditLedger.clerkOrgId,
+        createdAt: creditLedger.createdAt,
       })
       .from(creditLedger)
       .where(eq(creditLedger.workspaceId, workspace.id)),
@@ -139,6 +146,7 @@ export async function getSpendableBudget(
       .select({
         costUsd: runs.costUsd,
         feeUsd: runs.feeUsd,
+        createdAt: runs.createdAt,
       })
       .from(runs)
       .where(eq(runs.workspaceId, workspace.id)),
@@ -153,13 +161,13 @@ export async function getSpendableBudget(
   });
 }
 
-/** Lower cache balance when it exceeds ledger-backed spendable. */
+/** Align the cached workspace balance with ledger-backed spendable. */
 export async function clampCreditsToSpendable(
   workspace: Workspace,
   db: SpendableDb = getDb(),
 ): Promise<{ credits: Credits; budget: SpendableBudget }> {
   const budget = await getSpendableBudget(workspace, db);
-  if (budget.cacheBalanceUsd <= budget.spendableUsd) {
+  if (budget.cacheBalanceUsd === budget.spendableUsd) {
     return { credits: creditsFromWorkspace(workspace), budget };
   }
 
@@ -193,4 +201,30 @@ export function isInsufficientCreditsError(error: unknown): boolean {
   return (
     error instanceof Error && error.message.startsWith("Insufficient credits")
   );
+}
+
+function earlierMs(
+  current: number | null,
+  value: Date | string | null | undefined,
+): number | null {
+  const next = toMs(value);
+  if (next == null) return current;
+  if (current == null) return next;
+  return Math.min(current, next);
+}
+
+function isBeforeGrant(
+  createdAt: Date | string | null | undefined,
+  firstGrantAtMs: number | null,
+): boolean {
+  if (firstGrantAtMs == null) return false;
+  const runAt = toMs(createdAt);
+  if (runAt == null) return false;
+  return runAt < firstGrantAtMs;
+}
+
+function toMs(value: Date | string | null | undefined): number | null {
+  if (value == null) return null;
+  const ms = value instanceof Date ? value.getTime() : Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
 }

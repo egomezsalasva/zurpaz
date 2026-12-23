@@ -6,8 +6,8 @@ import { CreditsProvider } from "@/app/shell/credits-provider";
 import { Sidenav } from "@/app/shell/sidenav";
 import { Topbar } from "@/app/shell/topbar";
 import { PageLoading } from "@/features/shared/PageLoading";
-import { roundUsd } from "@/lib/cost";
 import { type Credits, DEFAULT_CREDITS } from "@/lib/credits/credit-fields";
+import { clampCreditsToSpendable } from "@/lib/credits/credit-spendable";
 import type { Workspace } from "@/lib/db/schema";
 import { isTemporaryOrgName } from "@/lib/workspace/org-name";
 import { withWorkspace } from "@/lib/workspace/workspace";
@@ -35,12 +35,14 @@ async function OnboardingAppGate({ children }: { children: ReactNode }) {
       redirect("/onboarding");
     }
 
+    const { credits } = await clampCreditsToSpendable(workspace);
+
     return (
       <>
         {orgIdToActivate ? <ActivateOrg orgId={orgIdToActivate} /> : null}
         <AppShell
           companyName={companyNameFromWorkspace(workspace)}
-          credits={creditsFromWorkspace(workspace)}
+          credits={credits}
         >
           {children}
         </AppShell>
@@ -102,11 +104,4 @@ function companyNameFromWorkspace(workspace: Workspace): string {
   }
   const workspaceName = workspace.name?.trim() ?? "";
   return isTemporaryOrgName(workspaceName) ? "" : workspaceName;
-}
-
-function creditsFromWorkspace(workspace: Workspace): Credits {
-  return {
-    balanceUsd: roundUsd(Number(workspace.creditsBalanceUsd)),
-    startingBalanceUsd: roundUsd(Number(workspace.startingBalanceUsd)),
-  };
 }

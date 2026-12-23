@@ -110,6 +110,65 @@ describe("computeSpendableBudget", () => {
     expect(budget.trialUsd).toBe(10);
     expect(budget.spendableUsd).toBe(10);
   });
+
+  it("ignores run charges from before the first verified grant", () => {
+    const trialAt = new Date("2026-12-13T14:44:41Z");
+    const budget = computeSpendableBudget({
+      cacheBalanceUsd: 0,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
+      ledgerRows: [
+        { ...signedTrial(10), createdAt: trialAt },
+        {
+          entryType: "debit",
+          amountUsd: "2.87",
+          stripeVerifiedAt: null,
+          createdAt: new Date("2026-12-13T16:07:46Z"),
+        },
+      ],
+      runRows: [
+        {
+          costUsd: "20",
+          feeUsd: "6",
+          createdAt: new Date("2026-12-01T00:00:00Z"),
+        },
+        {
+          costUsd: "2.207692",
+          feeUsd: "0.662308",
+          createdAt: new Date("2026-12-13T16:07:46Z"),
+        },
+      ],
+    });
+
+    expect(budget.trialUsd).toBe(10);
+    expect(budget.debitUsd).toBe(2.87);
+    expect(budget.runChargeUsd).toBe(2.87);
+    expect(budget.spendableUsd).toBe(7.13);
+  });
+
+  it("still counts post-grant run charges that exceed ledger debits", () => {
+    const budget = computeSpendableBudget({
+      cacheBalanceUsd: 10,
+      workspaceId,
+      clerkOrgId,
+      trialSecret: secret,
+      ledgerRows: [
+        { ...signedTrial(10), createdAt: new Date("2026-12-13T14:44:41Z") },
+      ],
+      runRows: [
+        {
+          costUsd: "1",
+          feeUsd: "0.3",
+          createdAt: new Date("2026-12-13T16:00:00Z"),
+        },
+      ],
+    });
+
+    expect(budget.runChargeUsd).toBe(1.3);
+    expect(budget.spentUsd).toBe(1.3);
+    expect(budget.spendableUsd).toBe(8.7);
+  });
 });
 
 describe("isInsufficientCreditsError", () => {
